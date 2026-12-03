@@ -12,6 +12,7 @@ export const COMMAND_ERROR_CODES = {
   SCAN_FAILED: 'SCAN_FAILED',
   DOCTOR_FAILED: 'DOCTOR_FAILED',
   LIST_FAILED: 'LIST_FAILED',
+  REPORT_FAILED: 'REPORT_FAILED',
 } as const;
 
 export type CommandErrorCode = typeof COMMAND_ERROR_CODES[keyof typeof COMMAND_ERROR_CODES];

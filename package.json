@@ -1,7 +1,7 @@
 {
   "name": "agentdock-cli",
-  "version": "0.6.0",
-  "description": "Migrate, back up, and version your AI coding assistant environment (Claude Code / Codex) — MCP servers, Skills, Agents, Plugins, Hooks, and memory — as a portable, secret-isolated package.",
+  "version": "0.7.0",
+  "description": "Diagnose, migrate, and back up your AI coding assistant environment (Claude Code / Codex) — Chinese health reports, MCP servers, Skills, Agents, Plugins, Hooks, and memory, with secret isolation.",
   "keywords": [
     "claude-code",
     "codex",
@@ -12,7 +12,12 @@
     "versioning",
     "mcp",
     "skills",
-    "cli"
+    "cli",
+    "report",
+    "diagnostics",
+    "health-check",
+    "audit",
+    "air-gapped"
   ],
   "type": "commonjs",
   "bin": {
@@ -35,17 +40,18 @@
     "release:commits": "node scripts/generate-commit-groups.js"
   },
   "dependencies": {
-    "ajv": "^8.17.1",
+    "ajv": "^8.20.0",
     "diff": "^8.0.4",
-    "minimatch": "^10.2.5",
-    "smol-toml": "^1.7.0",
+    "picomatch": "^4.0.7",
+    "smol-toml": "^1.9.1",
     "yaml": "^2.8.1"
   },
   "devDependencies": {
-    "@types/node": "^24.6.0",
-    "tsx": "^4.20.6",
+    "@types/node": "^24.19.4",
+    "@types/picomatch": "^4.0.3",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "author": "spsz831",
   "license": "MIT",

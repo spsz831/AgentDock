@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { minimatch } from 'minimatch';
+import picomatch from 'picomatch';
 
 export function resolveFrom(baseDir: string, targetPath: string): string {
   return path.resolve(baseDir, targetPath);
@@ -140,10 +140,12 @@ export async function copyDirectoryFiltered(
   const files = await walkDirectoryWithSymlinkPolicy(sourcePath, '', followSymlinks);
   const includePatterns = include?.length ? include : ['**/*'];
   const excludePatterns = exclude ?? [];
+  const includeMatchers = includePatterns.map((pattern) => picomatch(pattern, { dot: true }));
+  const excludeMatchers = excludePatterns.map((pattern) => picomatch(pattern, { dot: true }));
 
   for (const file of files) {
-    const isIncluded = includePatterns.some((pattern) => minimatch(file.relativePath, pattern, { dot: true }));
-    const isExcluded = excludePatterns.some((pattern) => minimatch(file.relativePath, pattern, { dot: true }));
+    const isIncluded = includeMatchers.some((matches) => matches(file.relativePath));
+    const isExcluded = excludeMatchers.some((matches) => matches(file.relativePath));
 
     if (!isIncluded || isExcluded) {
       continue;

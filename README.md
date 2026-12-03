@@ -1,7 +1,7 @@
 # AgentDock
 
-> 你的 AI 编码助手（Claude Code / Codex）的 dotfiles 工具。
-> 把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到哪里都行 —— **而且绝不把 token 一起带走。**
+> 你的 AI 编码助手（Claude Code / Codex）的**诊断 · 迁移 · 交付**工具。
+> 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -33,6 +33,9 @@ npx agentdock-cli --help
 ## 30 秒上手
 
 ```bash
+# 0. 先体检：生成中文 HTML 报告（健康分 + 检查明细 + 修复建议 + 可分享卡片）
+agentdock report --agent all --out ./report
+
 # 1. 扫描当前机器的 AI 助手环境（自动隔离敏感信息）
 agentdock scan --agent all --root ~ --out ./my-env
 
@@ -130,6 +133,7 @@ restore/
 | `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 只预览不落盘 | `agentdock install ./pkg ~` |
 | `validate` | 校验 manifest 合法性 | `agentdock validate ./pkg/manifest.resolved.json` |
 | `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
+| `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
 | `diff` | 对比「包内容」与「目标机现状」：哪些新增 / 相同 / 变更 / 需合并 / 会冲突（不落盘） | `agentdock diff ./pkg ~` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |

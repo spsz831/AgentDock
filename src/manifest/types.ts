@@ -120,6 +120,7 @@ export interface ParsedCliOptions {
   fromScan?: string;
   env?: string;
   package?: string;
+  profile?: ReportProfile;
 }
 
 export interface CommandResult {
@@ -157,6 +158,38 @@ export interface DoctorReportData {
   checks: DoctorCheck[];
   summary: string;
   reportPath?: string;
+}
+
+// ===== Report (produced by `report`) =====
+
+export type ReportProfile = 'default' | 'xinchuang';
+export type ReportGrade = 'A' | 'B' | 'C' | 'D';
+
+export interface ReportInventoryAgent {
+  agent: 'claude' | 'codex';
+  mcp: number;
+  skills: number;
+  agents: number;
+  plugins: number;
+  hooks: number;
+  memory: number;
+  settings: number;
+  total: number;
+}
+
+export interface ReportInventory {
+  agents: ReportInventoryAgent[];
+  totalEntries: number;
+  secretsCount: number;
+}
+
+export interface ReportData extends DoctorReportData {
+  profile: ReportProfile;
+  score: number;
+  grade: ReportGrade;
+  inventory: ReportInventory;
+  htmlPath?: string;
+  jsonPath?: string;
 }
 
 // ===== List report (produced by `list`) =====

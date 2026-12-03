@@ -3,6 +3,7 @@ import { runExportCommand } from './commands/export';
 import { runInstallCommand } from './commands/install';
 import { runScanCommand } from './commands/scan';
 import { runDoctorCommand } from './commands/doctor';
+import { runReportCommand } from './commands/report';
 import { runListCommand } from './commands/list';
 import { runValidateCommand } from './commands/validate';
 import { runDiffCommand } from './commands/diff';
@@ -63,6 +64,16 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       }
       continue;
     }
+    if (arg === '--profile') {
+      const nextArg = args[index + 1];
+      if (nextArg && !nextArg.startsWith('--')) {
+        options.profile = nextArg === 'xinchuang' ? 'xinchuang' : 'default';
+        index += 1;
+      } else {
+        positionals.push(arg);
+      }
+      continue;
+    }
     if (arg === '--from-scan' || arg === '--env' || arg === '--package') {
       const nextArg = args[index + 1];
       if (nextArg && !nextArg.startsWith('--')) {
@@ -97,6 +108,8 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runScanCommand(options);
     case 'doctor':
       return runDoctorCommand(options);
+    case 'report':
+      return runReportCommand(options);
     case 'list':
       return runListCommand(options);
     case 'diff':

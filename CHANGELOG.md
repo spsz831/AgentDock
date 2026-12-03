@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-12-02
+
+Diagnosis-first release: the new `report` command turns `doctor` checks into a Chinese, shareable health report. 97 tests.
+
+### Added
+- **`report` command** (v0.7, P0): generates a self-contained Chinese HTML report (`agentdock-report.html`) plus a machine-readable JSON (`agentdock-report.json`) from the same checks as `doctor`. Includes a 0–100 health score (fail −20 / warn −8, clamped) with an A/B/C/D grade, a per-assistant inventory (MCP / Skill / Agent / Plugin / Hook / Memory / Settings), check cards with remediation, and a sanitized share card that contains only score + counts (no paths, variable names, or config content).
+- **`--profile xinchuang`**: adds heuristic localization checks — OS/arch/runtime, machine-specific absolute paths, `npx`/`uvx`/`docker` runtime pull commands, and external `http(s)` endpoints. Every result is labeled “需人工确认” and the report explicitly does not claim “已适配”.
+- **`report` command modes**: live (`--agent` / `--root`), scan artifact (`--from-scan`), and install package (`--package`); `--json` uses the standard envelope; exit codes follow `doctor` (0/1/2).
+- New error code `REPORT_FAILED`.
+- Test coverage for `report` (5 tests in `test/report.test.ts`): live report + files, xinchuang heuristics, scan inventory, JSON envelope, and score/grade boundaries. Suite now at 97 tests.
+
+### Changed
+- README repositioned to **诊断 · 迁移 · 交付**, with `report` added to the 30-second quickstart and command cheat-sheet.
+- `package.json` description/keywords now cover diagnostics/report/audit/air-gapped.
+- `cli` usage strings include `report`.
+
+### Security
+- **npm audit: 15 → 0 vulnerabilities.** Upgraded `ajv` 8.20.0, `smol-toml` 1.9.1, `vitest` 4.1.12, `tsx` 4.23.15 and `@types/node`; replaced `minimatch` with `picomatch` 4.0.7 (same `**` glob semantics, no known advisories).
+- Regenerated `package-lock.json` from a clean tree and verified `npm ci`. Note: npm 11.5.2 has an arborist bug (`edgesOut`) while resolving vitest 4's optional browser peers, so a from-scratch reinstall may need `--legacy-peer-deps`; the committed lockfile installs normally with `npm ci`.
+
 ## [0.6.0] - 2026-07-15
 
 P2 enhancement backlog: `diff`, `config`, `uninstall`, Codex coverage parity, and i18n. 92 tests.

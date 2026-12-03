@@ -7,7 +7,7 @@ const FALLBACK: Lang = 'en';
 /** User-facing strings. Machines read `--json` output, which is never localized. */
 const DICTIONARIES: Record<Lang, Record<string, string>> = {
   en: {
-    'cli.usage': 'Usage: agentdock <scan|export|install|validate|doctor|list|diff|config|uninstall> [path]',
+    'cli.usage': 'Usage: agentdock <scan|export|install|validate|doctor|report|list|diff|config|uninstall> [path]',
     'install.complete': 'Install completed: {path}',
     'uninstall.complete': 'Uninstall complete: {path}',
     'uninstall.dryRunHeader': 'Uninstall plan (dry-run — no changes made): {path}',
@@ -28,7 +28,7 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'config.unsetValue': '(unset)',
   },
   'zh-CN': {
-    'cli.usage': '用法：agentdock <scan|export|install|validate|doctor|list|diff|config|uninstall> [path]',
+    'cli.usage': '用法：agentdock <scan|export|install|validate|doctor|report|list|diff|config|uninstall> [path]',
     'install.complete': '安装完成：{path}',
     'uninstall.complete': '卸载完成：{path}',
     'uninstall.dryRunHeader': '卸载计划（dry-run — 未做任何改动）：{path}',
