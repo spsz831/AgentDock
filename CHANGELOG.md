@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2026-12-03
+
+Release-infrastructure patch: publishes via npm Trusted Publishing (OIDC). No runtime changes.
+
+### Added
+- `.github/workflows/publish.yml`: publishes on `v*` tags through GitHub Actions OIDC (`npm publish --provenance`), with a tag/version consistency check. No long-lived npm token required.
+
+### Security
+- Releases now use npm Trusted Publishing, so published tarballs carry provenance attestations and the repository no longer needs a stored publish token.
+
 ## [0.7.0] - 2026-12-02
 
 Diagnosis-first release: the new `report` command turns `doctor` checks into a Chinese, shareable health report. 97 tests.
