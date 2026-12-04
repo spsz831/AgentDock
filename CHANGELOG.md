@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-04
 
 工程加固与功能深化：双机同步真机 e2e、golden 样本扩充、体检覆盖供应链风险、报告增加下一步引导。24 文件 / 147 项测试通过。
 
