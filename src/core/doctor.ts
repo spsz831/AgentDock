@@ -49,16 +49,11 @@ function supplyChainCheck(findings: DoctorFinding[]): DoctorCheck {
 }
 
 /** 从 JSON/TOML 结构化配置里收集未固定版本的 npx / uvx 拉取。 */
-function supplyFindingsFromStructured(
-  file: string,
-  parsed: unknown,
-  findings: DoctorFinding[],
-  subject = 'MCP',
-): void {
+function supplyFindingsFromStructured(file: string, parsed: unknown, findings: DoctorFinding[]): void {
   const defs: Record<string, unknown>[] = [];
   collectMcpDefs(parsed, defs);
   for (const def of defs) {
-    inspectMcpDef(def, file, (risk) => findings.push(supplyRiskFinding(risk)), subject);
+    inspectMcpDef(def, file, (risk) => findings.push(supplyRiskFinding(risk)));
   }
 }
 

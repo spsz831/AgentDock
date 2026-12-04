@@ -58,13 +58,11 @@ export function collectMcpDefs(value: unknown, out: Record<string, unknown>[]): 
 
 /**
  * 检查一条命令行（command + args 拆成的 tokens）里的 npx / uvx 是否未固定版本。
- * `subject` 描述检测对象（如 "MCP" / "Hook 命令"），用于风险文案。
  */
 export function inspectCommandTokens(
   tokens: string[],
   file: string,
   add: (risk: AttestRisk) => void,
-  subject = 'MCP',
 ): void {
   const npxIndex = tokens.findIndex((token) => /(^|[\\/])npx(\.cmd|\.exe)?$/i.test(token));
   if (npxIndex >= 0) {
@@ -75,7 +73,7 @@ export function inspectCommandTokens(
         add({
           level: 'high',
           id: 'unpinned-npx',
-          message: `${subject}使用 npx -y 拉取未固定版本的远程包并执行：${spec}`,
+          message: `MCP 使用 npx -y 拉取未固定版本的远程包并执行：${spec}`,
           evidence: `${file} (${spec})`,
         });
       }
@@ -89,7 +87,7 @@ export function inspectCommandTokens(
       add({
         level: 'medium',
         id: 'unpinned-uvx',
-        message: `${subject}使用 uvx 拉取未固定版本的 Python 包并执行：${spec}`,
+        message: `MCP 使用 uvx 拉取未固定版本的 Python 包并执行：${spec}`,
         evidence: `${file} (${spec})`,
       });
     }
@@ -101,12 +99,11 @@ export function inspectMcpDef(
   def: Record<string, unknown>,
   file: string,
   add: (risk: AttestRisk) => void,
-  subject = 'MCP',
 ): void {
   const command = typeof def.command === 'string' ? def.command : '';
   const args = Array.isArray(def.args) ? def.args.filter((arg): arg is string => typeof arg === 'string') : [];
   const tokens = `${command} ${args.join(' ')}`.trim().split(/\s+/).filter(Boolean);
-  inspectCommandTokens(tokens, file, add, subject);
+  inspectCommandTokens(tokens, file, add);
 }
 
 /**
