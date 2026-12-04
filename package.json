@@ -1,6 +1,6 @@
 {
   "name": "agentdock-cli",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Diagnose, migrate, and back up your AI coding assistant environment (Claude Code / Codex) — Chinese health reports, MCP servers, Skills, Agents, Plugins, Hooks, and memory, with secret isolation.",
   "keywords": [
     "claude-code",

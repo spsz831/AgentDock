@@ -129,6 +129,15 @@ export interface ParsedCliOptions {
   apply?: boolean;
   withEnv?: boolean;
   undo?: boolean;
+  // ===== delivery (v0.9) =====
+  /** `pack`：额外产出 .zip。 */
+  zip?: boolean;
+  /** `verify` / `attest`：把“多余文件”视为失败。 */
+  strict?: boolean;
+  /** `sign` / `keygen`：私钥路径（默认 `~/.agentdock/signing.key`）。 */
+  key?: string;
+  /** `verify`：显式指定 detached 签名文件（默认自动发现 `<包>.sig`）。 */
+  signature?: string;
 }
 
 export interface CommandResult {

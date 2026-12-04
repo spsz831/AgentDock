@@ -10,6 +10,11 @@ import { runDiffCommand } from './commands/diff';
 import { runConfigCommand } from './commands/config';
 import { runUninstallCommand } from './commands/uninstall';
 import { runSyncCommand } from './commands/sync';
+import { runPackCommand } from './commands/pack';
+import { runVerifyCommand } from './commands/verify';
+import { runAttestCommand } from './commands/attest';
+import { runKeygenCommand } from './commands/keygen';
+import { runSignCommand } from './commands/sign';
 import { initI18n, t } from './i18n';
 import type { CommandResult, ParsedCliOptions } from './manifest/types';
 import pkg from '../package.json';
@@ -54,6 +59,14 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
     }
     if (arg === '--undo') {
       options.undo = true;
+      continue;
+    }
+    if (arg === '--zip') {
+      options.zip = true;
+      continue;
+    }
+    if (arg === '--strict') {
+      options.strict = true;
       continue;
     }
     if (arg === '--mode' || arg === '--include' || arg === '--exclude' || arg === '--config') {
@@ -113,6 +126,17 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       }
       continue;
     }
+    if (arg === '--key' || arg === '--signature') {
+      const nextArg = args[index + 1];
+      if (nextArg && !nextArg.startsWith('--')) {
+        if (arg === '--key') options.key = nextArg;
+        if (arg === '--signature') options.signature = nextArg;
+        index += 1;
+      } else {
+        positionals.push(arg);
+      }
+      continue;
+    }
     positionals.push(arg);
   }
 
@@ -146,8 +170,18 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runValidateCommand(positionals[0], options);
     case 'export':
       return runExportCommand(positionals[0], options);
+    case 'pack':
+      return runPackCommand(options);
     case 'install':
       return runInstallCommand(positionals[0], positionals[1], options);
+    case 'verify':
+      return runVerifyCommand(positionals[0], options);
+    case 'attest':
+      return runAttestCommand(positionals[0], options);
+    case 'keygen':
+      return runKeygenCommand(options);
+    case 'sign':
+      return runSignCommand(positionals[0], options);
     case 'scan':
       return runScanCommand(options);
     case 'doctor':

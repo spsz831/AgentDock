@@ -39,10 +39,11 @@ agentdock report --agent all --out ./report
 # 1. 扫描当前机器的 AI 助手环境（自动隔离敏感信息）
 agentdock scan --agent all --root ~ --out ./my-env
 
-# 2. 打包成可迁移包（敏感值替换为占位符，绝不写入真实 token）
-agentdock export --from-scan ./my-env/agentdock.scan.yml --out ./my-env-pkg
+# 2. 打包成可交付的离线包（敏感值替换为占位符；生成 lock；--zip 可额外产出压缩包）
+agentdock pack --from-scan ./my-env/agentdock.scan.yml --out ./my-env-pkg --zip
 
-# 3. 还原到目标机（填好 .env 后可用 --env 回注真实值）
+# 3. 目标机上先校验包完整性，再还原（填好 .env 后可用 --env 回注真实值）
+agentdock verify ./my-env-pkg.zip
 agentdock install ./my-env-pkg ~
 ```
 
@@ -52,11 +53,15 @@ agentdock install ./my-env-pkg ~
 # 在旧机：扫描并隔离敏感信息（产出 agentdock.scan.yml + .env.example + scan-report.md）
 agentdock scan --agent all --root ~ --out ./scan-out
 
-# 打包成可迁移包
-agentdock export --from-scan ./scan-out/agentdock.scan.yml --out ./pkg
+# 打包成可交付包（带 agentdock.lock.json；--zip 额外产出压缩包）
+agentdock pack --from-scan ./scan-out/agentdock.scan.yml --out ./pkg --zip
 
-# 把 ./pkg 拷到新机后，先体检：无真实令牌泄露、无运行态文件混入
+# 把 ./pkg 或 ./pkg.zip 拷到新机后，先校验完整性与体检
+agentdock verify ./pkg.zip
 agentdock doctor --package ./pkg
+
+# 交付前生成审计清单（资产 / 密钥处理 / 供应链风险）
+agentdock attest ./pkg
 
 # 还原到新机
 agentdock install ./pkg ~
@@ -130,6 +135,11 @@ restore/
 |---|---|---|
 | `scan` | 发现并提取 AI 助手环境，隔离敏感信息，产出 v3 manifest | `agentdock scan --agent all --root ~ --out ./out` |
 | `export` | 把扫描产物打包成可迁移包（默认打码，`--env` 回注） | `agentdock export --from-scan ./out/agentdock.scan.yml --out ./pkg` |
+| `pack` | 交付打包：`export --from-scan` + `agentdock.lock.json`（逐文件 SHA-256 + 聚合哈希）；`--zip` 额外产出压缩包 | `agentdock pack --from-scan ./out/agentdock.scan.yml --out ./pkg --zip` |
+| `verify` | 按 lock 校验包（目录或 zip）：缺失/改动失败，多余文件默认告警，`--strict` 时失败 | `agentdock verify ./pkg.zip` |
+| `attest` | 生成中文审计清单：资产清单、密钥处理、完整性、供应链风险；`--json` 机读，`--out` 落盘，`--strict` 有高风险退出 2 | `agentdock attest ./pkg --out audit.md` |
+| `keygen` | 生成 Ed25519 签名密钥（默认 `~/.agentdock/signing.key`，0600；只打印公钥与指纹） | `agentdock keygen` |
+| `sign` | 对包的 `agentdock.lock.json` 做 detached 签名，默认写出 `<包>.sig`；目录与 zip 均支持 | `agentdock sign ./pkg.zip` |
 | `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 只预览不落盘 | `agentdock install ./pkg ~` |
 | `validate` | 校验 manifest 合法性 | `agentdock validate ./pkg/manifest.resolved.json` |
 | `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
@@ -196,6 +206,38 @@ AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync push /mnt/share/ai-env -
 # 拉取时解密还原 .env
 AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync pull /mnt/share/ai-env --with-env --apply
 ```
+
+## 离线交付（pack / verify / attest）
+
+外网调好的环境打成**无网络依赖、密钥零落盘、可校验**的离线包，拷进内网机器一条命令还原。
+
+```bash
+# 打包：安装包 + agentdock.lock.json；--zip 同时产出压缩包
+agentdock pack --from-scan ./scan-out/agentdock.scan.yml --out ./pkg --zip
+
+# 目标机 / CI：校验包内容与 lock 一致（目录或 zip 均可）
+agentdock verify ./pkg.zip
+agentdock verify ./pkg --strict      # 多余文件也算失败
+
+# 交付审计：资产清单 / 密钥处理 / 完整性 / 供应链风险
+agentdock attest ./pkg               # 中文 Markdown
+agentdock attest ./pkg --json        # 机读
+agentdock attest ./pkg --out audit.md  # 写入文件（可归档 / 交付给安全团队）
+agentdock attest ./pkg --strict      # 有高风险时退出码 2
+
+# 可选：对本机交付包做 detached 签名（Ed25519，无需外部工具）
+agentdock keygen                     # 首次生成 ~/.agentdock/signing.key
+agentdock sign ./pkg                 # 写出 ./pkg.sig
+agentdock verify ./pkg               # 自动发现 ./pkg.sig 并验签
+```
+
+**lock 口径**：`agentdock.lock.json` 逐文件记录相对路径、大小、SHA-256（含 `manifest.resolved.json`、`meta/install-plan.json`、`payload/**`、`.env.example`、`package.json`），并记聚合哈希、扫描清单来源与哈希、生成时间、工具版本；不记录本机绝对路径。
+
+**verify 严格度**：缺失或哈希不符 → 退出 1；lock 自身聚合哈希不符 → 判定 lock 被改动；包内多出未登记文件 → 默认告警，`--strict` 时退出 1。
+
+**attest 供应链风险**：未固定版本的 `npx -y`（高）、`uvx`（中）、hook 定义（中）、`bypassPermissions` / `dangerouslySkipPermissions`（高）、`Bash` / `Bash(*)` 过宽权限（中）。技能与文档文本里的 `npx -y` 示例汇总为一条中风险，避免误报。所有检查只在本地完成，不联网。
+
+**签名（可选）**：`agentdock keygen` 生成 Ed25519 密钥（默认 `~/.agentdock/signing.key`，POSIX 下 0600，私钥只留在本机、绝不打印）；`agentdock sign <包>` 对 `agentdock.lock.json` 做 detached 签名，默认写出同级 `<包>.sig`；`agentdock verify <包>` 自动发现并验签，`--signature <文件>` 可显式指定。签名文件内嵌公钥与 lock 的 SHA-256，第三方只需包和 `.sig` 即可验签，不依赖本机密钥环。签名覆盖 lock，而 lock 覆盖全部文件，因此等价于覆盖整个包内容。
 
 ## 安全承诺
 

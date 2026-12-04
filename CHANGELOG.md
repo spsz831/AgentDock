@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-12-04
+
+v0.9 离线交付闭环：`pack` 产出带 `agentdock.lock.json` 的交付包（可选 `.zip`），`verify` 在目标机逐文件校验，`attest` 输出中文审计清单。22 个测试文件、124 项测试。
+
+### Added
+- **`pack` 命令（P1）**：`agentdock pack --from-scan <scan.yml> --out <dir> [--zip] [--env <file>] [--overwrite]`。内部复用 `export --from-scan`（安装包格式、密钥打码、可选 `--env` 回注全部不变），再写 `agentdock.lock.json`；`--zip` 额外产出同名 `.zip`（解压即包内容，store 写入、无第三方依赖）。
+- **`agentdock.lock.json`**：`schemaVersion: 1`；逐文件记录 posix 相对路径 / 大小 / SHA-256（范围：`manifest.resolved.json`、`meta/install-plan.json`、`payload/**`、`.env.example`、`package.json`），另记聚合哈希；来源只记录扫描清单文件名与其 SHA-256（不落本机绝对路径），并记录 `createdAt` 与 `agentdockVersion`。lock 自身与 `.agentdock*.lock` 运行时锁文件不参与哈希。
+- **`verify` 命令（P1）**：`agentdock verify <包目录|包.zip> [--strict]`。缺文件 / 哈希不符 → 退出 1；包内多出未登记文件 → 默认告警、`--strict` 时失败；lock 自身聚合哈希不符 → 判定 lock 被改动。缺 lock 返回稳定错误码 `VERIFY_LOCK_MISSING`。zip 在内存中读取校验，无需解压。
+- **`attest` 命令（P1）**：`agentdock attest <包目录|包.zip> [--strict] [--json]`，默认输出中文 Markdown 审计清单：
+  - 资产清单（按助手统计 MCP / Skill / Agent / Plugin / Hook / Memory / Settings）；
+  - 密钥处理（`{{AGENTDOCK_*}}` 占位符种类数、`.env.example` 是否生成、包内疑似真实令牌扫描）；
+  - 完整性（有 lock 时复用 `verify`，不一致列为高风险）；
+  - 供应链风险：MCP 配置中未固定版本的 `npx -y`（高）、`uvx`（中）、hook 定义（中）、`bypassPermissions` / `dangerouslySkipPermissions`（高）、`Bash` / `Bash(*)` 过宽权限（中）。技能/文档文本里的 `npx -y` 示例汇总为一条中风险，避免把文档误报成高危。
+  - 默认非阻塞（退出 0）；`--strict` 且存在高风险时退出 2（与 `doctor` 的严重度约定一致）。
+  - `--out <file>` 可把 Markdown（或 `--json` 时的 JSON 行）写入文件，便于归档与交付给安全团队。
+- **`keygen` / `sign`（P2）**：原生 Ed25519 detached 签名，零外部依赖（本机没有 GPG / minisign 也可用）。`keygen` 生成 `~/.agentdock/signing.key`（默认路径，POSIX 下 0600；只打印公钥与指纹，私钥绝不打印）；`sign` 对包的 `agentdock.lock.json` 签名并写出同级 `<包>.sig`，目录与 zip 均支持。签名文件内嵌公钥、lock SHA-256 与签名值，第三方只需包 + `.sig` 即可验签，不依赖本机密钥环。
+- **`verify` 验签**：自动发现同级 `<包>.sig`，`--signature <文件>` 可显式指定；签名无效或 lock 被改动 → 校验失败（`SIGNATURE_INVALID`）。`attest` 的完整性部分同步纳入签名状态，验签失败列为高风险。
+- 新增稳定错误码：`PACK_FAILED`、`VERIFY_FAILED`、`VERIFY_LOCK_MISSING`、`ATTEST_FAILED`、`SIGN_KEY_MISSING`、`SIGN_KEY_EXISTS`、`SIGN_FAILED`、`SIGNATURE_INVALID`。
+- 测试：新增 `test/pack.test.ts`（4 项）与 `test/sign.test.ts`（3 项），全套 23 个文件 127 项通过。
+
+### Verified
+- 真机单机闭环（Windows，Claude Code + Codex）：`scan` → `pack --zip`（2699 个文件）→ `verify` 目录与 zip 均通过 → `doctor --package` 无泄露；`attest --strict` 正确报出 Codex `config.toml` 中 5 个未固定版本的 MCP 包并退出 2。
+- 真机签名闭环：`keygen` → `sign`（2699 文件包）→ `verify` 验签通过 → `attest` 完整性显示 `signatureValid: true`。
+
 ## [0.8.0] - 2026-12-04
 
 v0.8 可控同步落地：`sync pull/push/status` + selective + 加密 `.env` 通道 + 快照回滚。21 个测试文件、120 项测试。
