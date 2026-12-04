@@ -2,7 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-04
+
+占位符同名冲突消歧（PATCH 修复）：同一导出内多个位置的同名 leaf 密钥键不再互相覆盖——值相同共享一键，值不同自动分键（`_2`/`_3`），`--env` 回注各归各位。24 文件 / 142 项测试，三平台真机 e2e 全绿。
 
 ### Changed
 - **占位符同名冲突消歧**：同一导出内多个位置的同名 leaf 密钥键（如多个 MCP 各有 `env.GITHUB_TOKEN`）——值相同 → 共享同一占位符（`.env` 一处填写、处处生效）；值不同 → 追加 `_2`/`_3` 后缀消歧。此前同名键互相覆盖，`--env` 回注会把一个 MCP 的令牌填成另一个的值。导出侧分配表成为键名权威：包内 `.env.example`、`manifest.resolved.json` 与 payload 占位符三者恒一致。
