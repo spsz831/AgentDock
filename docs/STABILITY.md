@@ -30,13 +30,15 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 | `sign` | `<包目录|包.zip>` | `--key <keyfile>`、`--out <sigfile>`、`--json` |
 | `install` | `<package> [target]` | `--overwrite`、`--dry-run`、`--json` |
 | `validate` | `<manifest>` | `--json` |
-| `diff` | `<package> [target]` | `--overwrite`、`--json` |
+| `diff` | `<package> [target]`；快照模式无位置参数 | `--overwrite`、`--since-last`、`--snapshot <id|path>`、`--exit-code`、`--json` |
 | `doctor` | — | `--agent`、`--root <dir>`、`--out <dir>`、`--package <目录|zip>`、`--profile <default|xinchuang>`、`--json` |
 | `report` | — | `--agent`、`--root <dir>`、`--out <dir>`、`--package <目录|zip>`、`--profile <default|xinchuang>`、`--json` |
 | `list` | — | `--agent`、`--out <dir>`、`--package <目录|zip>`、`--json` |
 | `config` | `[show|get|set|unset] [key] [value]` | `--json` |
 | `uninstall` | `<package> [target]` | `--dry-run`、`--force`、`--json` |
 | `sync` | `push|pull|status [target]` | `--apply`、`--dry-run`、`--overwrite`、`--backup`、`--with-env`、`--undo`、`--root <dir>`、`--agent`、`--mode <full|selective>`、`--include <rule>`、`--exclude <rule>`、`--config <file>`、`--json` |
+| `snapshot` | `[create|list]` | `--agent <claude|codex|all>`、`--root <dir>`、`--redact`、`--json` |
+| `restore` | — | `--snapshot <id|path>`、`--undo`、`--apply`、`--root <dir>`、`--json` |
 | `--help` / `-h` | — | — |
 | `--version` / `-v` | — | — |
 

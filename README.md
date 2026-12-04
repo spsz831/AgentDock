@@ -157,7 +157,9 @@ restore/
 | `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
-| `diff` | 对比「包内容」与「目标机现状」：哪些新增 / 相同 / 变更 / 需合并 / 会冲突（不落盘） | `agentdock diff ./pkg ~` |
+| `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
+| `snapshot` | 采集关键配置文件（`.claude.json` / `settings.json` / `config.toml`）为本地快照；`list` 查看历史，`--redact` 打码敏感值 | `agentdock snapshot` · `agentdock snapshot list` |
+| `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |
 | `uninstall` | 反向卸载：移除包安装的文件/目录，按「与包内容是否一致」安全删除，merge 条目精确摘回包贡献的键（不动用户改动） | `agentdock uninstall ./pkg ~` |
 | `sync` | 多机可控同步：`pull` / `push` / `status`，目标为目录或 zip（内网 Git clone 后按目录处理）；默认 dry-run，冲突显式列出，`sync --undo` 回滚 | `agentdock sync push /mnt/share/ai-env --apply` |
@@ -218,6 +220,30 @@ AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync push /mnt/share/ai-env -
 # 拉取时解密还原 .env
 AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync pull /mnt/share/ai-env --with-env --apply
 ```
+
+## 配置快照与回滚（snapshot / diff / restore）
+
+用于防止「某次升级 / 插件 / 网关配置把 `~/.claude/settings.json` 大面积改写」这类问题：先留基线，异常时逐项看差异，再一键回滚。
+
+```bash
+# 建立基线：只采集关键配置文件，存到 ~/.agentdock/snapshots/<时间戳>/
+agentdock snapshot
+agentdock snapshot list
+agentdock snapshot --redact          # 敏感值打码后保存（结构与键名仍可比对）
+
+# 与最近快照逐键比对（新增 / 删除 / 修改；值统一打码）
+agentdock diff --since-last
+agentdock diff --snapshot latest --exit-code   # 有差异时退出码 1，便于 CI
+
+# 恢复：默认 dry-run 只预览；--apply 才写入（写前自动再存一份快照）
+agentdock restore --snapshot latest
+agentdock restore --snapshot latest --apply
+agentdock restore --undo --apply               # 撤销刚才的恢复
+```
+
+- 快照目录：`~/.agentdock/snapshots/<id>/`，含 `snapshot.json` 元数据与 `files/` 配置文件副本；`~/.agentdock/snapshots/index.json` 为索引。
+- 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
+- `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
 
 ## 离线交付（pack / verify / attest）
 

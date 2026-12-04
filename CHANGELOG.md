@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+配置可观测与可回滚：新增本地配置快照、逐键差异与恢复/撤销，`doctor` 增加「配置基线」检查。8 项新测试。
+
+### Added
+- **`agentdock snapshot [create|list]`**：采集 `.claude.json`、`.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml` 到 `~/.agentdock/snapshots/<id>/`（含 `snapshot.json` 元数据、`files/` 副本与 `index.json` 索引）；默认明文本地保存，`--redact` 对令牌类值打码。
+- **`agentdock diff --since-last` / `--snapshot <id|path>`**：按 JSON / TOML 路径逐键输出新增 / 删除 / 修改，值统一打码并截断；`--exit-code` 在有差异时退出 1。原 `diff <package> [target]` 安装包对比语义不变。
+- **`agentdock restore --snapshot <id>` / `--undo`**：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`restore --undo --apply` 可撤销最近一次恢复（撤销后清除记录，避免重复回滚）。
+- **`doctor` / `report` 新增「配置基线」检查（live）**：与本 agent 最近快照比对，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判 fail，并给出 `diff` / `restore` 命令；无快照时保持 pass 并提示先建立基线。
+- 新增错误码 `SNAPSHOT_FAILED` / `SNAPSHOT_NOT_FOUND` / `RESTORE_FAILED` / `RESTORE_NO_UNDO`。
+
 ## [1.1.0] - 2026-12-04
 
 工程加固与功能深化：双机同步真机 e2e、golden 样本扩充、体检覆盖供应链风险、报告增加下一步引导。24 文件 / 147 项测试通过。

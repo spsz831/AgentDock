@@ -138,6 +138,15 @@ export interface ParsedCliOptions {
   key?: string;
   /** `verify`：显式指定 detached 签名文件（默认自动发现 `<包>.sig`）。 */
   signature?: string;
+  // ===== snapshot / diff / restore (v1.2) =====
+  /** `diff`：与最近一次快照比对本机当前配置。 */
+  sinceLast?: boolean;
+  /** `diff` / `restore`：指定快照 id（或快照目录路径）。 */
+  snapshot?: string;
+  /** `snapshot`：对令牌等敏感值打码后再保存。 */
+  redact?: boolean;
+  /** `diff`：存在差异时以退出码 1 结束，便于 CI 使用。 */
+  exitCode?: boolean;
 }
 
 export interface CommandResult {
@@ -238,6 +247,82 @@ export interface ListInstallEntry {
   from: string;
   to: string;
   kind: string;
+}
+
+// ===== Snapshots (produced by `snapshot`) =====
+
+export type SnapshotAgent = 'claude' | 'codex' | 'all';
+export type SnapshotFileKind = 'json' | 'toml' | 'text';
+
+export interface SnapshotFileEntry {
+  /** 相对用户主目录的路径，统一使用 `/`，例如 `.claude/settings.json`。 */
+  relPath: string;
+  sha256: string;
+  size: number;
+  kind: SnapshotFileKind;
+}
+
+export interface SnapshotCounts {
+  topLevelKeys: number;
+  envKeys: number;
+  mcpCount: number;
+}
+
+export interface SnapshotMeta {
+  id: string;
+  createdAt: string;
+  agent: SnapshotAgent;
+  root: string;
+  toolVersion: string;
+  redacted: boolean;
+  files: SnapshotFileEntry[];
+  counts: SnapshotCounts;
+}
+
+export interface SnapshotIndexEntry {
+  id: string;
+  createdAt: string;
+  agent: SnapshotAgent;
+  files: number;
+  redacted: boolean;
+}
+
+export interface SnapshotListData {
+  dir: string;
+  snapshots: SnapshotIndexEntry[];
+}
+
+export interface SnapshotDiffEntry {
+  /** `<配置文件>#<配置路径>`，例如 `.claude.json#mcpServers.github`。 */
+  path: string;
+  change: 'added' | 'removed' | 'modified';
+  before?: string;
+  after?: string;
+  note?: string;
+}
+
+export interface SnapshotDiffData {
+  from: string;
+  to: string;
+  files: string[];
+  changes: SnapshotDiffEntry[];
+  summary: string;
+}
+
+export type RestoreAction = 'create' | 'overwrite' | 'skip';
+
+export interface RestorePlanEntry {
+  relPath: string;
+  target: string;
+  action: RestoreAction;
+}
+
+export interface RestoreResultData {
+  snapshotId: string;
+  applied: boolean;
+  entries: RestorePlanEntry[];
+  backupSnapshotId?: string;
+  undo: boolean;
 }
 
 export interface ListReportData {

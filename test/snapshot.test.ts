@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { runCli } from '../src/cli';
+import { pathExists } from '../src/utils/fs';
+
+const TOKEN = 'ghp_abcdefghijABCDEFGHIJ0123456789abcdxyz0';
+
+async function write(root: string, rel: string, content: string): Promise<void> {
+  const abs = path.join(root, rel);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, content, 'utf8');
+}
+
+async function makeHome(prefix: string): Promise<string> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+  await write(root, '.claude.json', JSON.stringify({
+    mcpServers: {
+      github: { command: 'npx', args: ['-y', 'srv'], env: { GITHUB_TOKEN: TOKEN } },
+    },
+    numStartups: 12,
+    projects: { '/work/demo': { allowedTools: [] } },
+  }, null, 2));
+  await write(root, path.join('.claude', 'settings.json'), JSON.stringify({
+    model: 'model-a',
+    modelPicker: 'picker-a',
+    env: { ANTHROPIC_AUTH_TOKEN: TOKEN },
+    theme: 'dark',
+    hooks: {},
+  }, null, 2));
+  return root;
+}
+
+function lastJson(result: { stdout: string[] }): any {
+  return JSON.parse(result.stdout[result.stdout.length - 1]);
+}
+
+async function snapshotId(root: string): Promise<string> {
+  const list = await runCli(['snapshot', 'list', '--root', root, '--json']);
+  expect(list.exitCode).toBe(0);
+  return lastJson(list).data.snapshots[0].id;
+}
+
+describe('cli snapshot', () => {
+  it('默认明文采集关键配置文件并写入索引', async () => {
+    const root = await makeHome('ad-snap-');
+
+    const res = await runCli(['snapshot', '--root', root]);
+    expect(res.exitCode).toBe(0);
+
+    const id = await snapshotId(root);
+    const metaPath = path.join(root, '.agentdock', 'snapshots', id, 'snapshot.json');
+    expect(await pathExists(metaPath)).toBe(true);
+    const meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+    expect(meta.files.map((file: { relPath: string }) => file.relPath).sort())
+      .toEqual(['.claude.json', '.claude/settings.json']);
+    expect(meta.counts.mcpCount).toBe(1);
+    expect(meta.redacted).toBe(false);
+
+    const stored = await fs.readFile(path.join(root, '.agentdock', 'snapshots', id, 'files', '.claude.json'), 'utf8');
+    expect(stored).toContain(TOKEN);
+  });
+
+  it('--redact 保存时对令牌打码', async () => {
+    const root = await makeHome('ad-snap-redact-');
+
+    const res = await runCli(['snapshot', '--root', root, '--redact']);
+    expect(res.exitCode).toBe(0);
+
+    const id = await snapshotId(root);
+    const stored = await fs.readFile(path.join(root, '.agentdock', 'snapshots', id, 'files', '.claude.json'), 'utf8');
+    expect(stored).not.toContain(TOKEN);
+    expect(stored).toContain('REDACTED');
+  });
+
+  it('没有配置文件时快照失败', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ad-snap-empty-'));
+
+    const res = await runCli(['snapshot', '--root', root]);
+    expect(res.exitCode).toBe(1);
+    expect(res.stderr.join(' ')).toContain('SNAPSHOT_EMPTY');
+  });
+});
+
+describe('cli diff --since-last', () => {
+  it('输出新增/删除/修改三类差异并打码敏感值', async () => {
+    const root = await makeHome('ad-diff-');
+    await runCli(['snapshot', '--root', root]);
+
+    const claudeJson = JSON.parse(await fs.readFile(path.join(root, '.claude.json'), 'utf8'));
+    delete claudeJson.numStartups;
+    claudeJson.theme = 'light';
+    await write(root, '.claude.json', JSON.stringify(claudeJson, null, 2));
+
+    const settings = JSON.parse(await fs.readFile(path.join(root, `.claude`, 'settings.json'), 'utf8'));
+    settings.model = 'model-b';
+    settings.env.ANTHROPIC_AUTH_TOKEN = `${TOKEN}-rotated`;
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify(settings, null, 2));
+
+    const res = await runCli(['diff', '--since-last', '--root', root, '--json', '--exit-code']);
+    expect(res.exitCode).toBe(1);
+    const data = lastJson(res).data;
+
+    const removed = data.changes.find((item: any) => item.path === '.claude.json#numStartups');
+    expect(removed.change).toBe('removed');
+    const added = data.changes.find((item: any) => item.path === '.claude.json#theme');
+    expect(added.change).toBe('added');
+    const modified = data.changes.find((item: any) => item.path === '.claude/settings.json#model');
+    expect(modified.change).toBe('modified');
+
+    const tokenChange = data.changes.find((item: any) => item.path === '.claude/settings.json#env.ANTHROPIC_AUTH_TOKEN');
+    expect(tokenChange.after).not.toContain(TOKEN);
+    expect(tokenChange.after).toContain('****');
+  });
+
+  it('没有快照时以错误退出', async () => {
+    const root = await makeHome('ad-diff-none-');
+    const res = await runCli(['diff', '--since-last', '--root', root, '--json']);
+    expect(res.exitCode).toBe(1);
+    expect(lastJson(res).errors[0].code).toBe('SNAPSHOT_NOT_FOUND');
+  });
+});
+
+describe('cli restore', () => {
+  it('默认 dry-run，--apply 恢复并支持 --undo 回滚', async () => {
+    const root = await makeHome('ad-restore-');
+    await runCli(['snapshot', '--root', root]);
+    const id = await snapshotId(root);
+
+    const settingsPath = path.join(root, '.claude', 'settings.json');
+    const originalSettings = await fs.readFile(settingsPath, 'utf8');
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify({ broken: true }));
+    await fs.rm(path.join(root, '.claude.json'));
+
+    const dryRun = await runCli(['restore', '--snapshot', id, '--root', root, '--json']);
+    expect(dryRun.exitCode).toBe(0);
+    expect(lastJson(dryRun).data.applied).toBe(false);
+    expect(await fs.readFile(settingsPath, 'utf8')).toBe(JSON.stringify({ broken: true }));
+
+    const applied = await runCli(['restore', '--snapshot', id, '--root', root, '--apply', '--json']);
+    expect(applied.exitCode).toBe(0);
+    const result = lastJson(applied).data;
+    expect(result.applied).toBe(true);
+    expect(result.backupSnapshotId).toBeTruthy();
+    expect(await fs.readFile(settingsPath, 'utf8')).toBe(originalSettings);
+    expect(await pathExists(path.join(root, '.claude.json'))).toBe(true);
+
+    const undo = await runCli(['restore', '--undo', '--root', root, '--apply', '--json']);
+    expect(undo.exitCode).toBe(0);
+    expect(lastJson(undo).data.undo).toBe(true);
+    expect(await fs.readFile(settingsPath, 'utf8')).toBe(JSON.stringify({ broken: true }));
+
+    const secondUndo = await runCli(['restore', '--undo', '--root', root, '--json']);
+    expect(secondUndo.exitCode).toBe(1);
+    expect(lastJson(secondUndo).errors[0].code).toBe('RESTORE_NO_UNDO');
+  });
+});
+
+describe('doctor config-baseline', () => {
+  it('顶层键大面积减少时判为失败', async () => {
+    const root = await makeHome('ad-baseline-');
+    await runCli(['snapshot', '--root', root, '--agent', 'claude']);
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify({ theme: 'light' }));
+
+    const res = await runCli(['doctor', '--agent', 'claude', '--root', root, '--json']);
+    const data = lastJson(res).data;
+    const check = data.checks.find((item: any) => item.id === 'config-baseline');
+    expect(check.status).toBe('fail');
+    expect(check.findings.some((finding: any) => finding.message.includes('关键配置项消失'))).toBe(true);
+  });
+
+  it('无快照时保持通过并提示建立基线', async () => {
+    const root = await makeHome('ad-baseline-none-');
+
+    const res = await runCli(['doctor', '--agent', 'claude', '--root', root, '--json']);
+    const data = lastJson(res).data;
+    const check = data.checks.find((item: any) => item.id === 'config-baseline');
+    expect(check.status).toBe('pass');
+    expect(check.detail).toContain('agentdock snapshot');
+  });
+});

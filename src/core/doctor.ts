@@ -7,6 +7,8 @@ import { scanClaude, RUN_STATE_NAMES } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
 import { findSecretLeaks } from '../scanners/sensitive';
 import { collectMcpDefs, collectTextNpxSpecs, inspectMcpDef, type AttestRisk } from './supply-chain';
+import { latestSnapshot, readSnapshotContents } from './snapshot';
+import { parseConfigObject } from './snapshot-diff';
 import { parse as parseToml } from 'smol-toml';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
@@ -82,6 +84,93 @@ function makeCheck(id: string, label: string, findings: DoctorFinding[], passDet
     check.remediation = remediation;
   }
   return check;
+}
+
+const BASELINE_FILES: Record<'claude' | 'codex', string[]> = {
+  claude: ['.claude.json', '.claude/settings.json', '.claude/settings.local.json'],
+  codex: ['.codex/config.toml'],
+};
+
+const BASELINE_CRITICAL_KEYS: Record<'claude' | 'codex', string[]> = {
+  claude: ['model', 'modelPicker', 'mcpServers', 'env'],
+  codex: ['model', 'model_providers', 'mcp_servers'],
+};
+
+/**
+ * 配置基线：与本 agent 最近一次快照比对，发现大面积顶层键减少或关键项消失时判失败。
+ * 无快照时保持 pass，仅提示先建立基线（避免升级后首次体检即报警）。
+ */
+async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
+  const latest = await latestSnapshot(root, agent).catch(() => null);
+  if (!latest) {
+    return {
+      id: 'config-baseline',
+      label: '配置基线',
+      status: 'pass',
+      detail: '尚无配置快照，无法比对；建议运行 `agentdock snapshot` 建立基线',
+      findings: [],
+    };
+  }
+
+  const before = await readSnapshotContents(latest);
+  const findings: DoctorFinding[] = [];
+
+  for (const relPath of BASELINE_FILES[agent]) {
+    const beforeBuffer = before.get(relPath);
+    if (!beforeBuffer) {
+      continue;
+    }
+    const abs = path.join(root, ...relPath.split('/'));
+    let afterText: string | null = null;
+    try {
+      afterText = await fs.readFile(abs, 'utf8');
+    } catch {
+      afterText = null;
+    }
+    if (afterText === null) {
+      findings.push({ severity: 'error', message: `配置文件消失（快照中存在）：${relPath}`, path: abs });
+      continue;
+    }
+
+    const beforeObj = parseConfigObject(relPath, beforeBuffer.toString('utf8'));
+    const afterObj = parseConfigObject(relPath, afterText);
+    if (
+      !beforeObj || !afterObj
+      || typeof beforeObj !== 'object' || typeof afterObj !== 'object'
+      || Array.isArray(beforeObj) || Array.isArray(afterObj)
+    ) {
+      continue;
+    }
+
+    const beforeKeys = Object.keys(beforeObj as Record<string, unknown>);
+    const afterKeys = Object.keys(afterObj as Record<string, unknown>);
+    if (beforeKeys.length >= 5) {
+      const drop = (beforeKeys.length - afterKeys.length) / beforeKeys.length;
+      if (drop >= 0.3) {
+        findings.push({
+          severity: 'error',
+          message: `顶层配置项从 ${beforeKeys.length} 个减少到 ${afterKeys.length} 个（下降 ${Math.round(drop * 100)}%），疑似被改写`,
+          path: abs,
+        });
+      }
+    }
+    for (const key of BASELINE_CRITICAL_KEYS[agent]) {
+      if (
+        Object.prototype.hasOwnProperty.call(beforeObj, key)
+        && !Object.prototype.hasOwnProperty.call(afterObj, key)
+      ) {
+        findings.push({ severity: 'error', message: `关键配置项消失：${key}`, path: abs });
+      }
+    }
+  }
+
+  return makeCheck(
+    'config-baseline',
+    '配置基线',
+    findings,
+    `当前配置与最近快照 ${latest.meta.id} 一致`,
+    '配置相对最近快照出现大面积缺失或关键项消失。先运行 `agentdock diff --since-last` 查看逐项差异；确认需要回滚后运行 `agentdock restore --snapshot <id> --apply`。',
+  );
 }
 
 /**
@@ -345,6 +434,9 @@ async function doctorLiveClaude(root: string): Promise<DoctorCheck[]> {
   }
   checks.push(supplyChainCheck(supplyFindings));
 
+  // 6. 配置基线：与最近快照比对，识别大面积改写
+  checks.push(await configBaselineCheck(root, 'claude'));
+
   return checks;
 }
 
@@ -481,6 +573,9 @@ async function doctorLiveCodex(root: string): Promise<DoctorCheck[]> {
     }
   }
   checks.push(supplyChainCheck(supplyFindings));
+
+  // 6. 配置基线：与最近快照比对，识别大面积改写
+  checks.push(await configBaselineCheck(root, 'codex'));
 
   return checks;
 }

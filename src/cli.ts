@@ -10,6 +10,8 @@ import { runDiffCommand } from './commands/diff';
 import { runConfigCommand } from './commands/config';
 import { runUninstallCommand } from './commands/uninstall';
 import { runSyncCommand } from './commands/sync';
+import { runSnapshotCommand } from './commands/snapshot';
+import { runRestoreCommand } from './commands/restore';
 import { runPackCommand } from './commands/pack';
 import { runVerifyCommand } from './commands/verify';
 import { runAttestCommand } from './commands/attest';
@@ -59,6 +61,18 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
     }
     if (arg === '--undo') {
       options.undo = true;
+      continue;
+    }
+    if (arg === '--since-last') {
+      options.sinceLast = true;
+      continue;
+    }
+    if (arg === '--redact') {
+      options.redact = true;
+      continue;
+    }
+    if (arg === '--exit-code') {
+      options.exitCode = true;
       continue;
     }
     if (arg === '--zip') {
@@ -126,11 +140,12 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       }
       continue;
     }
-    if (arg === '--key' || arg === '--signature') {
+    if (arg === '--key' || arg === '--signature' || arg === '--snapshot') {
       const nextArg = args[index + 1];
       if (nextArg && !nextArg.startsWith('--')) {
         if (arg === '--key') options.key = nextArg;
         if (arg === '--signature') options.signature = nextArg;
+        if (arg === '--snapshot') options.snapshot = nextArg;
         index += 1;
       } else {
         positionals.push(arg);
@@ -198,6 +213,10 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runUninstallCommand(positionals[0], positionals[1], options);
     case 'sync':
       return runSyncCommand(positionals[0], positionals[1], options);
+    case 'snapshot':
+      return runSnapshotCommand(positionals[0], options);
+    case 'restore':
+      return runRestoreCommand(options);
     default:
       return {
         exitCode: 1,
