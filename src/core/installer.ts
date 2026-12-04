@@ -144,7 +144,8 @@ function mergeOnlyKeys(target: unknown, source: unknown, keys: string[]): unknow
  * When `mergeKeys` is given, only those top-level keys are merged (the rest
  * of the target is preserved). On a *fresh* target (file absent) the whole
  * payload is restored regardless, so a first install still carries the full
- * configuration.
+ * configuration. An existing target that fails to parse is rejected earlier
+ * by `planInstall` (as a conflict) — it is never replaced wholesale.
  */
 async function mergeDataFile(from: string, to: string, mergeKeys?: string[]): Promise<void> {
   let source: unknown = {};
@@ -162,12 +163,9 @@ async function mergeDataFile(from: string, to: string, mergeKeys?: string[]): Pr
     }
     return;
   }
-  let target: unknown = {};
-  try {
-    target = parseByExt(to, await fs.readFile(to, 'utf8'));
-  } catch {
-    target = {};
-  }
+  // planInstall 已确保可合并目标要么不存在、要么可解析；此处解析失败说明目标刚被外部改动，
+  // 直接失败而不是用包内容整体替换用户文件。
+  const target = parseByExt(to, await fs.readFile(to, 'utf8'));
   const merged = mergeKeys && mergeKeys.length > 0
     ? mergeOnlyKeys(target, source, mergeKeys)
     : deepMerge(target, source);
@@ -261,8 +259,14 @@ export async function planInstall(
     let action: PlanAction;
     let note: string | undefined;
     if (entry.merge) {
-      action = 'merge';
-      note = exists ? await describeMerge(entry.from, entry.to, entry.mergeKeys) : 'merge: target missing (will create)';
+      // 目标存在但解析失败（损坏 JSON/TOML）→ 冲突而非合并：绝不用包内容整体替换用户文件。
+      if (exists && !(await isParseableDataFile(entry.to))) {
+        action = 'conflict';
+        note = 'merge: target file is unparseable (corrupt JSON/TOML), fix it manually before installing';
+      } else {
+        action = 'merge';
+        note = exists ? await describeMerge(entry.from, entry.to, entry.mergeKeys) : 'merge: target missing (will create)';
+      }
     } else if (!exists) {
       action = 'create';
     } else if (identical) {
@@ -278,6 +282,16 @@ export async function planInstall(
 
   const conflicts = entries.filter((entry) => entry.action === 'conflict');
   return { targetPath: targetRoot, entries, conflicts };
+}
+
+/** Whether an existing data file (JSON/TOML by extension) parses cleanly. */
+async function isParseableDataFile(filePath: string): Promise<boolean> {
+  try {
+    parseByExt(filePath, await fs.readFile(filePath, 'utf8'));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Human-readable summary of what a merge entry would add to the target file. */

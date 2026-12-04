@@ -238,5 +238,50 @@ describe('cli install command', () => {
     expect(files.some((f) => f.endsWith('.tmp'))).toBe(false);
     await expect(fs.readFile(path.join(targetRoot, 'settings.json'), 'utf8')).resolves.toContain('ok');
   });
+
+  it('treats an unparseable merge target as a conflict and never replaces it', async () => {
+    const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'agentdock-merge-corrupt-'));
+    const packageRoot = path.join(tempRoot, 'package');
+    await fs.mkdir(path.join(packageRoot, 'payload', 'sources', 'claude'), { recursive: true });
+    await fs.mkdir(path.join(packageRoot, 'meta'), { recursive: true });
+    await fs.writeFile(
+      path.join(packageRoot, 'payload', 'sources', 'claude', 'claude.json'),
+      JSON.stringify({ mcpServers: { demo: { command: 'npx' } } }, null, 2),
+      'utf8',
+    );
+    await fs.writeFile(
+      path.join(packageRoot, 'manifest.resolved.json'),
+      JSON.stringify({ project: { name: 'merge-demo' } }, null, 2),
+      'utf8',
+    );
+    await fs.writeFile(
+      path.join(packageRoot, 'meta', 'install-plan.json'),
+      JSON.stringify({
+        targetPath: './restored',
+        overwrite: false,
+        sources: [
+          { id: 'claude-json', kind: 'file', from: 'payload/sources/claude/claude.json', to: '.claude.json', merge: true, mergeKeys: ['mcpServers'] },
+        ],
+        templates: [],
+      }, null, 2),
+      'utf8',
+    );
+    const targetRoot = path.join(tempRoot, 'target');
+    const corruptContent = '{ "mcpServers": { "mine": {"command": "node"} }, "broken": ';
+    await fs.mkdir(targetRoot, { recursive: true });
+    await fs.writeFile(path.join(targetRoot, '.claude.json'), corruptContent, 'utf8');
+
+    const result = await runCli(['install', packageRoot, targetRoot]);
+
+    // 损坏的目标文件必须原样保留，绝不被包内容整体替换。
+    expect(result.exitCode).toBe(1);
+    await expect(fs.readFile(path.join(targetRoot, '.claude.json'), 'utf8')).resolves.toBe(corruptContent);
+
+    // dry-run 预览同样把它标为 conflict，而不是 merge。
+    const preview = await runCli(['install', packageRoot, targetRoot, '--dry-run']);
+    expect(preview.exitCode).toBe(0);
+    expect(preview.stdout.join('\n')).toContain('CONFLICT');
+    expect(preview.stdout.join('\n')).not.toContain('MERGE');
+  });
 });
 
