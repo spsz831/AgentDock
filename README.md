@@ -30,22 +30,34 @@ npx agentdock-cli --help
 
 要求 Node.js >= 18。安装后所有命令以 `agentdock` 调用，例如 `agentdock scan --agent claude`。
 
-## 30 秒上手
+## Quickstart：3 分钟跑通
+
+目标：不碰任何真实密钥，把本机 AI 编码环境完整搬运到一个演练目录，走完「扫描 → 打包 → 校验 → 还原」闭环。以下示例假定已全局安装；未安装时把 `agentdock` 换成 `npx agentdock-cli` 即可。
 
 ```bash
-# 0. 先体检：生成中文 HTML 报告（健康分 + 检查明细 + 修复建议 + 可分享卡片）
+# 0. 体检（可选但推荐）：生成中文 HTML 报告，先看清环境现状
 agentdock report --agent all --out ./report
 
-# 1. 扫描当前机器的 AI 助手环境（自动隔离敏感信息）
-agentdock scan --agent all --root ~ --out ./my-env
+# 1. 扫描：提取环境定义，密钥自动隔离为占位符
+agentdock scan --agent all --root ~ --out ./scan-out
+#    产出：agentdock.scan.yml（资产清单）、.env.example（待填密钥列表）、scan-report.md
 
-# 2. 打包成可交付的离线包（敏感值替换为占位符；生成 lock；--zip 可额外产出压缩包）
-agentdock pack --from-scan ./my-env/agentdock.scan.yml --out ./my-env-pkg --zip
+# 2. 打包：生成离线交付包 + 完整性 lock（--zip 同时产出压缩包）
+agentdock pack --from-scan ./scan-out/agentdock.scan.yml --out ./pkg --zip
+#    产出：pkg/ 或 pkg.zip + agentdock.lock.json（逐文件 SHA-256）
 
-# 3. 目标机上先校验包完整性，再还原（填好 .env 后可用 --env 回注真实值）
-agentdock verify ./my-env-pkg.zip
-agentdock install ./my-env-pkg ~
+# 3. 校验：确认包完整、未被改动（目录或 zip 均可）
+agentdock verify ./pkg.zip
+
+# 4. 还原：先预览要动什么，再真正写入演练目录
+agentdock install --dry-run ./pkg ./try-restore
+agentdock install ./pkg ./try-restore
+#    还原产物里所有密钥都是 {{占位符}}；真实值始终在你手里的 .env 中
 ```
+
+两分钟检查结果：`agentdock list --package ./pkg` 看搬了什么；确认无误后 `agentdock uninstall ./pkg ./try-restore` 可一键摘除演练目录。真实迁移只是把 `./pkg.zip` 拷到目标机重复第 3–4 步；需要真实密钥时用 `pack --env <你的.env>`（或 `export --env`）重新打包含值的包。
+
+遇到报错先看 [常见问题排查](./docs/troubleshooting.md)；关心密钥与安全机制 → [安全说明](./docs/security.md)。
 
 ## 完整迁移：旧机 → 新机
 
@@ -251,6 +263,8 @@ agentdock verify ./pkg               # 自动发现 ./pkg.sig 并验签
 
 - [产品需求文档 PRD](./docs/PRD.md) —— 定位、用户、场景、边界、路线图
 - [稳定性契约 STABILITY](./docs/STABILITY.md) —— 命令 / flag / 包格式 / `--json` 的兼容承诺
+- [常见问题排查 Troubleshooting](./docs/troubleshooting.md) —— 排错三步法、错误码对照、常见坑
+- [安全说明 Security](./docs/security.md) —— 威胁模型、密钥防线、完整性机制、已知限制
 - [Changelog](./CHANGELOG.md) —— 版本变更
 - [Release Guide](./docs/release.md) —— 发布与版本维护
 

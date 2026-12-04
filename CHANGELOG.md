@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准（未发布，版本号仍为 0.9.0）。
+Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准 + Phase D 用户文档（未发布，版本号仍为 0.9.0）。
 
 ### Added
 - **`docs/STABILITY.md`**：SemVer 承诺、命令 / flag 冻结清单、退出码约定、包格式与 `--json` 兼容策略、弃用流程。
@@ -12,12 +12,14 @@ Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样�
 - **新错误码 `PACKAGE_FORMAT_UNSUPPORTED`**：`install --json` / `diff` 可据此判断。
 - **`scripts/e2e.ts` + `npm run e2e`**：三平台真机闭环 `scan → pack --zip → verify → doctor --package → keygen → sign → verify(验签) → install → 幂等重装`，使用隔离临时 HOME，验证路径分隔符、占位符打码、JSON/TOML 合并。
 - **Phase C golden 样本库（`test/fixtures/golden/`，7 个真实感样本）**：`claude-full`（Claude 全功能）、`claude-minimal`、`claude-secrets-heavy`（5 结构化密钥 + 2 自由文本泄露）、`codex-typical`、`codex-rich-toml`（多 provider / profiles / projects / 嵌套 env）、`mixed-full`（双 agent 同机）、`empty-home`（空环境边界）。`test/golden.test.ts` 对每个样本锁定四条契约：类别计数、打码不泄露、`--env` 回注后 `install` 还原语义一致（JSON/TOML parse 后 deep-equal、纯文本逐字节）、幂等重装。
+- **用户文档（Phase D）**：README 新增「Quickstart：3 分钟跑通」（`scan → pack → verify → install` 最短路径，标注每步产出）；新增 `docs/troubleshooting.md`（排错三步法、稳定错误码对照表、常见坑逐条处理）；新增 `docs/security.md`（威胁模型、密钥五层防线、引擎防线、完整性与签名、已知限制），README 文档列表同步补链。
 
 ### Changed
 - **CI**：矩阵加入 `macos-latest`（ubuntu / macOS / windows 三件套），并新增 `real-machine-e2e` job 在三平台实跑上述闭环。
 - **`--json` schema**：`schemaVersion` 提为常量 `JSON_SCHEMA_VERSION = 1`，机器输出契约冻结（字段只增不删）。
 - **自由文本打码修复为整 token 替换**：`findSecretLeaks` 此前只返回值形态匹配的前缀（如 `sk-A`），打码后会残留尾部明文（如 `...BCDEFGHIJKLMNOPQrstuvwxyz`）；现在返回完整 token，占位符替换覆盖全文。golden 样本 `claude-full` / `claude-secrets-heavy` 的还原一致断言锁定此行为。
-- **测试**：新增 `test/golden.test.ts`（7 项）与包格式兼容 3 项，全套 24 个文件 137 项通过。
+- **merge 目标损坏不再被整体替换**：`install` 的 merge 型条目（如 `.claude.json` / `config.toml`）在目标文件存在但无法解析（损坏 JSON/TOML）时，此前会静默用包内容整体替换目标文件；现在 `planInstall` 将其判为冲突（`CONFLICT`），`install` 默认失败退出 1、`sync pull` 跳过该项，用户文件永不丢失。回归测试锁定 dry-run 与实装两种路径。
+- **测试**：新增 `test/golden.test.ts`（7 项）、包格式兼容 3 项与 merge 目标损坏回归 1 项，全套 24 个文件 138 项通过。
 
 ### Known limitations（golden 样本暴露，后续版本改进）
 - `.claude.json` 的 MCP 在包内被聚合为仅含 `mcpServers` 的 payload，原文件其他顶层键（如 `theme`）不随包还原；`golden` 用 `claudeJsonKeys` 声明对比范围。
