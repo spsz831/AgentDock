@@ -1,0 +1,9 @@
+{
+  "description": "Codex 复杂 TOML：多 provider / profiles / projects / 多 mcp_servers + env 令牌表",
+  "counts": {
+    "codex": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CODEX_SERENA_SESSION_TOKEN": "fixserenatoken0000000123"
+  }
+}

@@ -1,6 +1,6 @@
 # AgentDock 1.0 路线图
 
-> 状态：v0.9.0 已完成（未发布）；Phase A（稳定性契约）与 Phase B（跨平台真机 CI）已完成。npm `latest` 仍为 v0.6.0。本文件定义从当前代码到 v1.0 的所需工作。
+> 状态：v0.9.0 已完成（未发布）；Phase A（稳定性契约）、Phase B（跨平台真机 CI）、Phase C（golden 样本，7 个核心样本达标）已完成。npm `latest` 仍为 v0.6.0。本文件定义从当前代码到 v1.0 的所需工作。
 > 1.0 的核心标准：**稳定承诺 + 跨平台真机可用 + 真实场景可信 + 文档齐全**。
 
 ## 现状盘点（v0.9.0，基于实际仓库）
@@ -8,7 +8,7 @@
 | 维度 | 现状 | 离 1.0 的差距 |
 |------|------|--------------|
 | 命令 | scan/export/pack/verify/attest/keygen/sign/install/validate/doctor/report/list/diff/config/uninstall/sync 已齐 | 无 |
-| 测试 | 23 文件 / 130 测全绿，tsc/build 干净 | 均为合成 fixture，缺真实配置样本 |
+| 测试 | 24 文件 / 137 测全绿（含 7 个 golden 样本还原一致），tsc/build 干净 | 样本库可持续扩充 |
 | CI | `ci.yml` 为 `ubuntu` + `macos` + `windows` 三平台，含真机 `scan→pack→verify→install` e2e | 无（Phase B 已完成） |
 | 包格式 | manifest `version: 3` 写死；交付 lock 为 `schemaVersion: 1`；包元数据 `formatVersion: 1`（旧包兼容、未来版本清晰报错）；可选 Ed25519 `.sig` | 无（Phase A 已完成） |
 | 同步 | `sync pull/push/status` + `--with-env` + `--undo` 已实现（单机验证） | 缺双机真机 e2e |
@@ -26,11 +26,12 @@
 - ✅ 矩阵加 `macos-latest`（`ubuntu` + `macos` + `windows` 三件套）。
 - ✅ 新增 `real-machine-e2e` job：三平台实跑 `scan → pack --zip → verify → doctor --package → keygen → sign → verify(验签) → install → 幂等重装`（`scripts/e2e.ts`），覆盖路径分隔符、临时 HOME 展开、JSON/TOML 合并与占位符打码。
 
-## Phase C — 真实配置样本金标准测试（约 1–1.5 周，价值最高）
+## Phase C — 真实配置样本金标准测试（✅ 已完成，7 个核心样本达标）
 
-- 收集/构造 10–20 种真实 Claude/Codex 配置样本（不同 MCP 组合、skills、hooks、Codex 各种 `config.toml` 形态）。
-- 每个样本做 golden test：扫描 → 导出 → 安装 → 还原一致。
-- **最低门槛**：先 5–8 个核心样本（覆盖 Claude 全功能 + Codex 典型形态）达标即可发 1.0。
+- ✅ `test/fixtures/golden/` 样本库：Claude 全功能 / 最小 / 密钥重 + Codex 典型 / 复杂 TOML + 双 agent 混合 + 空环境边界。
+- ✅ `test/golden.test.ts`：每样本锁定 scan 计数、打码不泄露、回注还原一致、幂等四条契约。
+- ✅ 顺带修复自由文本打码只替换前缀、残留尾部明文的缺陷。
+- 1.0 后可继续扩充样本（同名字段占位符覆盖、`.claude.json` 其他顶层键还原等已知限制见 CHANGELOG）。
 
 ## Phase D — 用户文档与上手体验（约 3–5 天）
 
@@ -48,7 +49,7 @@
 ```
 第 1 周：   Phase A（契约）        ✅ 已完成
 第 2 周：   Phase B（CI 三平台 + e2e） ✅ 已完成
-第 2-3 周： Phase C（样本）
+第 2-3 周： Phase C（样本）        ✅ 已完成（7 个核心样本）
 第 3-4 周： Phase D（文档，与 C 重叠）
 第 4 周末： Phase E（发 1.0）
 ```

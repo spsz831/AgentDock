@@ -1,0 +1,8 @@
+{
+  "description": "Claude 最小形态：仅 .claude.json 一个 stdio MCP，无密钥",
+  "counts": {
+    "claude": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 0 }
+  },
+  "secretValues": {},
+  "claudeJsonKeys": ["mcpServers"]
+}

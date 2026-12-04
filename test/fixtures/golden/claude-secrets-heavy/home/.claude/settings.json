@@ -1,0 +1,8 @@
+{
+  "env": {
+    "ANTHROPIC_API_KEY": "sk-ant-fixheavykey0000001",
+    "SLACK_TOKEN": "xoxb-fixheavytok00000001",
+    "DB_PASSWORD": "fix-db-passphrase-001"
+  },
+  "permissions": { "allow": ["Read"] }
+}

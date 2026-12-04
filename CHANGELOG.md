@@ -4,18 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Phase A 稳定性契约 + Phase B 跨平台真机 CI（未发布，版本号仍为 0.9.0）。
+Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准（未发布，版本号仍为 0.9.0）。
 
 ### Added
 - **`docs/STABILITY.md`**：SemVer 承诺、命令 / flag 冻结清单、退出码约定、包格式与 `--json` 兼容策略、弃用流程。
 - **包格式 `formatVersion`**（当前 `1`）：`export --from-scan` / `pack` 写入包根 `package.json`；旧包缺失该字段按 1 兼容；未来版本在写任何文件前以稳定错误码 `PACKAGE_FORMAT_UNSUPPORTED` 拒绝，不崩溃、不半装。
 - **新错误码 `PACKAGE_FORMAT_UNSUPPORTED`**：`install --json` / `diff` 可据此判断。
 - **`scripts/e2e.ts` + `npm run e2e`**：三平台真机闭环 `scan → pack --zip → verify → doctor --package → keygen → sign → verify(验签) → install → 幂等重装`，使用隔离临时 HOME，验证路径分隔符、占位符打码、JSON/TOML 合并。
+- **Phase C golden 样本库（`test/fixtures/golden/`，7 个真实感样本）**：`claude-full`（Claude 全功能）、`claude-minimal`、`claude-secrets-heavy`（5 结构化密钥 + 2 自由文本泄露）、`codex-typical`、`codex-rich-toml`（多 provider / profiles / projects / 嵌套 env）、`mixed-full`（双 agent 同机）、`empty-home`（空环境边界）。`test/golden.test.ts` 对每个样本锁定四条契约：类别计数、打码不泄露、`--env` 回注后 `install` 还原语义一致（JSON/TOML parse 后 deep-equal、纯文本逐字节）、幂等重装。
 
 ### Changed
 - **CI**：矩阵加入 `macos-latest`（ubuntu / macOS / windows 三件套），并新增 `real-machine-e2e` job 在三平台实跑上述闭环。
 - **`--json` schema**：`schemaVersion` 提为常量 `JSON_SCHEMA_VERSION = 1`，机器输出契约冻结（字段只增不删）。
-- **测试**：`test/install.test.ts` 新增 3 项包格式兼容用例（旧包可装、当前版本可装、未来版本被拒），全套 23 个文件 130 项通过。
+- **自由文本打码修复为整 token 替换**：`findSecretLeaks` 此前只返回值形态匹配的前缀（如 `sk-A`），打码后会残留尾部明文（如 `...BCDEFGHIJKLMNOPQrstuvwxyz`）；现在返回完整 token，占位符替换覆盖全文。golden 样本 `claude-full` / `claude-secrets-heavy` 的还原一致断言锁定此行为。
+- **测试**：新增 `test/golden.test.ts`（7 项）与包格式兼容 3 项，全套 24 个文件 137 项通过。
+
+### Known limitations（golden 样本暴露，后续版本改进）
+- `.claude.json` 的 MCP 在包内被聚合为仅含 `mcpServers` 的 payload，原文件其他顶层键（如 `theme`）不随包还原；`golden` 用 `claudeJsonKeys` 声明对比范围。
+- 同一 agent 内不同位置的同名字段（如两个 MCP 都有 `env.GITHUB_TOKEN`）会生成同一个占位符 key，回注时互相覆盖；样本刻意规避。
 
 ## [0.9.0] - 2026-12-04
 

@@ -1,0 +1,14 @@
+model = "gpt-5.2"
+model_provider = "openai"
+disable_response_storage = true
+
+[mcp_servers.filesystem]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem", "~/projects"]
+
+[mcp_servers.github]
+command = "docker"
+args = ["run", "-i", "--rm", "-e", "GITHUB_TOKEN", "ghcr.io/github/github-mcp-server"]
+
+[mcp_servers.github.env]
+GITHUB_TOKEN = "ghp_fixcodexgh00000000012"

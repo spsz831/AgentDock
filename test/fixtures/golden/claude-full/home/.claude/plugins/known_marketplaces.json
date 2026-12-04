@@ -1,0 +1,5 @@
+{
+  "marketplaces": [
+    { "name": "internal", "url": "https://git.example.com/plugins/marketplace.git" }
+  ]
+}

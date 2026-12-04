@@ -1,0 +1,9 @@
+{
+  "description": "Codex 典型形态：config.toml（model + 2 个 mcp_servers，其一带 env 令牌）+ AGENTS.md",
+  "counts": {
+    "codex": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CODEX_GITHUB_TOKEN": "ghp_fixcodexgh00000000012"
+  }
+}

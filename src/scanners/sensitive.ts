@@ -58,9 +58,11 @@ export function findSecretLeaks(text: string): string[] {
         continue;
       }
       for (const pattern of SECRET_VALUE_PATTERNS) {
-        const match = pattern.exec(token);
-        if (match) {
-          found.add(match[0]);
+        if (pattern.test(token)) {
+          // 值形态只负责"识别"（大多只匹配前缀，如 sk- / ghp_ / AIza）；
+          // 打码必须覆盖完整 token，否则前缀替换会残留尾部明文
+          // （golden 样本回归用例锁定此行为）。
+          found.add(token);
           break;
         }
       }

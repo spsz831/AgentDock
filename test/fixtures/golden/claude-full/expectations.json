@@ -1,0 +1,12 @@
+{
+  "description": "Claude 全功能：settings + 3 个 MCP（stdio/npx/http）+ skills×2 + agents×2 + plugins×2 + hooks×2 + memory×2",
+  "counts": {
+    "claude": { "mcp": 3, "skills": 2, "agents": 2, "plugins": 2, "hooks": 2, "memory": 2, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CLAUDE_ANTHROPIC_AUTH_TOKEN": "sk-ant-fixtoken000000001",
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_fixtoken000000001234",
+    "AGENTDOCK_CLAUDE_X_API_KEY": "AIzaFIXTOKEN000000000000000000000000000"
+  },
+  "claudeJsonKeys": ["mcpServers"]
+}

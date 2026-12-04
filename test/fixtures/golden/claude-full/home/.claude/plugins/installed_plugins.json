@@ -1,0 +1,6 @@
+{
+  "plugins": [
+    { "name": "commit-helper", "version": "1.2.0", "marketplace": "internal" },
+    { "name": "deep-research", "version": "0.4.1", "marketplace": "internal" }
+  ]
+}

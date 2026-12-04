@@ -1,0 +1,9 @@
+{
+  "description": "空环境边界：scan 成功且全类别为 0，export 必须被明确拒绝（SCAN_EXPORT_NO_ROOT）而非崩溃",
+  "counts": {
+    "claude": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 0 },
+    "codex": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 0 }
+  },
+  "secretValues": {},
+  "exportShouldFail": "SCAN_EXPORT_NO_ROOT"
+}

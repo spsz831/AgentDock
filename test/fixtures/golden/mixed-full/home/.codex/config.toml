@@ -1,0 +1,8 @@
+model = "gpt-5.2"
+
+[mcp_servers.github]
+command = "docker"
+args = ["run", "-i", "--rm", "-e", "GITHUB_TOKEN", "ghcr.io/github/github-mcp-server"]
+
+[mcp_servers.github.env]
+GITHUB_TOKEN = "ghp_fixmixedcx0000000001"

@@ -1,0 +1,13 @@
+{
+  "description": "混合同机：Claude（settings + 1 MCP + memory）+ Codex（config.toml + AGENTS.md）",
+  "counts": {
+    "claude": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 },
+    "codex": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_fixmixedgh0000000001",
+    "AGENTDOCK_CODEX_GITHUB_TOKEN": "ghp_fixmixedcx0000000001",
+    "AGENTDOCK_CLAUDE_CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000"
+  },
+  "claudeJsonKeys": ["mcpServers"]
+}

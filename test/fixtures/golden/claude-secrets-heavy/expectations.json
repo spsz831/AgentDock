@@ -1,0 +1,13 @@
+{
+  "description": "Claude 密钥重场景：settings 3 个密钥 + 2 个 MCP 各带密钥 + 自由文本泄露（skill 与 memory 各一处）",
+  "counts": {
+    "claude": { "mcp": 2, "skills": 1, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CLAUDE_ANTHROPIC_API_KEY": "sk-ant-fixheavykey0000001",
+    "AGENTDOCK_CLAUDE_SLACK_TOKEN": "xoxb-fixheavytok00000001",
+    "AGENTDOCK_CLAUDE_DB_PASSWORD": "fix-db-passphrase-001",
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_fixheavygithub0000001",
+    "AGENTDOCK_CLAUDE_GITLAB_TOKEN": "glpat-fixheavygl000000012"
+  }
+}
