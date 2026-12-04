@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github-mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_fixdupshared000000001" }
+    },
+    "gitlab": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "gitlab-mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_fixdupclaude000000002" }
+    }
+  }
+}

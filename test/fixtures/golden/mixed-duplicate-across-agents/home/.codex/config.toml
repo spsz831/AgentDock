@@ -1,0 +1,15 @@
+model = "gpt-5.2"
+
+[mcp_servers.github]
+command = "npx"
+args = ["-y", "github-mcp"]
+
+[mcp_servers.github.env]
+GITHUB_TOKEN = "ghp_fixdupshared000000001"
+
+[mcp_servers.gitlab]
+command = "npx"
+args = ["-y", "gitlab-mcp"]
+
+[mcp_servers.gitlab.env]
+GITHUB_TOKEN = "ghp_fixdupcodex0000000003"

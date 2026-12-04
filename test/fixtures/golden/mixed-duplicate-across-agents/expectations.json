@@ -1,0 +1,14 @@
+{
+  "description": "跨助手同名 env 键：GITHUB_TOKEN 在 Claude 与 Codex 各出现多处——同值共享一键、异值 _2 消歧，断言 agent 前缀互不串台",
+  "counts": {
+    "claude": { "mcp": 2, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 },
+    "codex": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_fixdupshared000000001",
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN_2": "ghp_fixdupclaude000000002",
+    "AGENTDOCK_CODEX_GITHUB_TOKEN": "ghp_fixdupshared000000001",
+    "AGENTDOCK_CODEX_GITHUB_TOKEN_2": "ghp_fixdupcodex0000000003"
+  },
+  "claudeJsonKeys": ["mcpServers"]
+}

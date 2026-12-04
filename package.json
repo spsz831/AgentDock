@@ -36,6 +36,7 @@
     "dev": "tsx src/cli.ts",
     "test": "vitest run",
     "e2e": "tsx scripts/e2e.ts",
+    "e2e:sync": "tsx scripts/e2e-sync.ts",
     "cli": "tsx src/cli.ts",
     "prepublishOnly": "npm run build",
     "release:commits": "node scripts/generate-commit-groups.js"

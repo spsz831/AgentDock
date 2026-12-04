@@ -1,0 +1,7 @@
+{
+  "description": "hooks 脚本与 memory 的自由文本令牌：.sh/.ps1 与 CLAUDE.md 各一处泄露，走 FREETEXT_<HASH> 掩码并在回注后逐字节还原",
+  "counts": {
+    "claude": { "mcp": 0, "skills": 0, "agents": 0, "plugins": 0, "hooks": 2, "memory": 1, "settings": 1 }
+  },
+  "secretValues": {}
+}
