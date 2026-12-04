@@ -62,6 +62,9 @@ async function tryCreateDirectoryLink(targetDir: string, linkPath: string): Prom
   try {
     const linkType = process.platform === 'win32' ? 'junction' : 'dir';
     await fs.symlink(targetDir, linkPath, linkType as any);
+    // Some sandboxed/Windows environments report success but leave a dangling
+    // entry; verify the link is usable so these tests skip instead of failing.
+    await fs.stat(linkPath);
     return true;
   } catch {
     return false;

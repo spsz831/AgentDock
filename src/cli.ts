@@ -9,8 +9,10 @@ import { runValidateCommand } from './commands/validate';
 import { runDiffCommand } from './commands/diff';
 import { runConfigCommand } from './commands/config';
 import { runUninstallCommand } from './commands/uninstall';
+import { runSyncCommand } from './commands/sync';
 import { initI18n, t } from './i18n';
 import type { CommandResult, ParsedCliOptions } from './manifest/types';
+import pkg from '../package.json';
 
 function parseCliOptions(args: string[]): { positionals: string[]; options: ParsedCliOptions } {
   const positionals: string[] = [];
@@ -40,6 +42,31 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
     }
     if (arg === '--force') {
       options.force = true;
+      continue;
+    }
+    if (arg === '--apply') {
+      options.apply = true;
+      continue;
+    }
+    if (arg === '--with-env') {
+      options.withEnv = true;
+      continue;
+    }
+    if (arg === '--undo') {
+      options.undo = true;
+      continue;
+    }
+    if (arg === '--mode' || arg === '--include' || arg === '--exclude' || arg === '--config') {
+      const nextArg = args[index + 1];
+      if (nextArg && !nextArg.startsWith('--')) {
+        if (arg === '--mode') options.mode = nextArg === 'selective' ? 'selective' : 'full';
+        if (arg === '--include') (options.include ??= []).push(nextArg);
+        if (arg === '--exclude') (options.exclude ??= []).push(nextArg);
+        if (arg === '--config') options.config = nextArg;
+        index += 1;
+      } else {
+        positionals.push(arg);
+      }
       continue;
     }
     if (arg === '--write') {
@@ -95,6 +122,23 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
 export async function runCli(args: string[]): Promise<CommandResult> {
   await initI18n();
   const [command, ...rest] = args;
+
+  if (command === '--help' || command === '-h' || command === 'help') {
+    return {
+      exitCode: 0,
+      stdout: [t('cli.usage'), t('cli.help.commands'), t('cli.help.docs')],
+      stderr: [],
+    };
+  }
+
+  if (command === '--version' || command === '-v' || command === 'version') {
+    return {
+      exitCode: 0,
+      stdout: [t('cli.version', { version: pkg.version })],
+      stderr: [],
+    };
+  }
+
   const { positionals, options } = parseCliOptions(rest);
 
   switch (command) {
@@ -118,6 +162,8 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runConfigCommand(positionals, options);
     case 'uninstall':
       return runUninstallCommand(positionals[0], positionals[1], options);
+    case 'sync':
+      return runSyncCommand(positionals[0], positionals[1], options);
     default:
       return {
         exitCode: 1,

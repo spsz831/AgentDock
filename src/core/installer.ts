@@ -297,6 +297,8 @@ export async function installPackage(
   explicitTargetPath?: string,
   overwrite = false,
   dryRun = false,
+  /** 'fail'：有冲突即报错（install 默认）；'skip'：冲突项跳过并保留在 plan 中（sync pull 用）。 */
+  conflictPolicy: 'fail' | 'skip' = 'fail',
 ): Promise<InstallResult> {
   const plan = await planInstall(packagePath, explicitTargetPath, overwrite);
 
@@ -311,13 +313,17 @@ export async function installPackage(
   const lockPath = path.join(plan.targetPath, '.agentdock.lock');
   const lockHandle = await acquireLock(lockPath);
   try {
-    if (plan.conflicts.length > 0) {
+    if (conflictPolicy === 'fail' && plan.conflicts.length > 0) {
       throw new Error(`Install conflict detected:\n${plan.conflicts.map((entry) => entry.to).join('\n')}`);
     }
 
     for (const entry of plan.entries) {
       // Idempotent no-op: an existing entry identical to the source is skipped.
       if (entry.action === 'skip') {
+        continue;
+      }
+      // sync pull 默认策略：冲突项不覆盖、不报错，显式留在结果里。
+      if (entry.action === 'conflict') {
         continue;
       }
       if (entry.action === 'merge') {

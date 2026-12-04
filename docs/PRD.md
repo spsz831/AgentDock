@@ -163,8 +163,8 @@ v2.0 曾把同步整体划出边界，理由是「红海」。但实际使用中
 | `doctor` | 诊断 | 体检：健康度 / 可迁移性 / 是否泄密，带 remediation 与退出码 | — | ✅ 已实现 |
 | `diff` / `list` / `validate` / `config` / `uninstall` | 领域/引擎 | 预览、清单、校验、默认值、安全回滚 | — | ✅ 已实现 |
 | `report` | 诊断 | **中文 HTML 体检报告 + 健康分 + 信创模式 + 可分享卡片** | **P0** | 🆕 下一个 |
-| `sync pull/push/status` | 同步 | 目录 / 内网 Git / zip；`--mode full\|selective`；dry-run、冲突、回滚 | **P0** | 🆕 |
-| `sync --with-env` | 同步 | 把 `.env` 加密为 `.env.agentdock.enc` 一并同步；口令不落盘 | **P0** | 🆕 |
+| `sync pull/push/status` | 同步 | 目录 / 内网 Git / zip；`--mode full\|selective`；dry-run、冲突、回滚 | **P0** | ✅ 已实现（v0.8） |
+| `sync --with-env` | 同步 | 把 `.env` 加密为 `.env.agentdock.enc` 一并同步；口令不落盘 | **P0** | ✅ 已实现（v0.8） |
 | `pack` / `verify` | 交付 | 离线交付包 + lock（哈希/来源/版本）+ 校验 | P1 | 🆕 |
 | `attest` | 交付 | 审计清单：资产 + 密钥处理 + 供应链风险 | P1 | 🆕 |
 | `sign` | 交付 | 可选 detached 签名（minisign / GPG） | P2 | 🆕 |
@@ -234,7 +234,7 @@ scan → manifest v3 ──> report（诊断）
 |---|---|---|---|
 | **v0.6.x** | 文档收口 | README / npm 描述 / PRD 改口，不改代码 | 进行中 |
 | **v0.7** | **体检报告** | `report`：中文 HTML + 健康分 + 信创模式 + 可分享卡片 | 已完成（v0.7.0） |
-| **v0.8** | **同步（全部 / 可控）** | `sync pull/push/status` + `--mode full\|selective` + `--with-env` 加密 `.env` + dry-run + 冲突 + 回滚 | 计划 |
+| **v0.8** | **同步（全部 / 可控）** | `sync pull/push/status` + `--mode full\|selective` + `--with-env` 加密 `.env` + dry-run + 冲突 + 回滚 | 已完成 |
 | **v0.9** | 交付增强 + 扩展 | `pack` / `verify` / `attest` + VS Code 扩展包装 report/sync | 计划 |
 | **v1.0** | 稳定契约 | 包格式兼容承诺 + 三平台真机 e2e | 计划 |
 

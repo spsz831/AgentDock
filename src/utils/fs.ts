@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import type { Stats } from 'node:fs';
 import path from 'node:path';
 import picomatch from 'picomatch';
 
@@ -79,6 +80,20 @@ interface WalkedFile {
   relativePath: string;
 }
 
+/**
+ * Resolve a symlink target. Broken, cyclic or permission-denied links return
+ * null so one bad link cannot abort a whole copy.
+ */
+async function resolveSymlinkTarget(sourcePath: string): Promise<{ resolvedPath: string; stat: Stats } | null> {
+  try {
+    const resolvedPath = await fs.realpath(sourcePath);
+    const stat = await fs.stat(resolvedPath);
+    return { resolvedPath, stat };
+  } catch {
+    return null;
+  }
+}
+
 async function walkDirectoryWithSymlinkPolicy(
   currentPath: string,
   relativeBase: string,
@@ -110,8 +125,11 @@ async function walkDirectoryWithSymlinkPolicy(
       continue;
     }
 
-    const resolvedPath = await fs.realpath(sourcePath);
-    const stat = await fs.stat(resolvedPath);
+    const resolved = await resolveSymlinkTarget(sourcePath);
+    if (!resolved) {
+      continue;
+    }
+    const { resolvedPath, stat } = resolved;
 
     if (stat.isDirectory()) {
       if (visitedRealDirectories.has(resolvedPath)) {
@@ -178,5 +196,13 @@ export async function writeJsonFile(targetPath: string, data: unknown): Promise<
   await ensureDirectory(path.dirname(targetPath));
   const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
   await fs.writeFile(tmpPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  await fs.rename(tmpPath, targetPath);
+}
+
+/** 二进制版原子写：tmp + rename。 */
+export async function writeBinaryFile(targetPath: string, data: Buffer, mode?: number): Promise<void> {
+  await ensureDirectory(path.dirname(targetPath));
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmpPath, data, mode === undefined ? {} : { mode });
   await fs.rename(tmpPath, targetPath);
 }

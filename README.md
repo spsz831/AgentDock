@@ -138,6 +138,7 @@ restore/
 | `diff` | 对比「包内容」与「目标机现状」：哪些新增 / 相同 / 变更 / 需合并 / 会冲突（不落盘） | `agentdock diff ./pkg ~` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |
 | `uninstall` | 反向卸载：移除包安装的文件/目录，按「与包内容是否一致」安全删除，merge 条目精确摘回包贡献的键（不动用户改动） | `agentdock uninstall ./pkg ~` |
+| `sync` | 多机可控同步：`pull` / `push` / `status`，目标为目录或 zip（内网 Git clone 后按目录处理）；默认 dry-run，冲突显式列出，`sync --undo` 回滚 | `agentdock sync push /mnt/share/ai-env --apply` |
 
 `doctor` 退出码已量化，便于 CI / 自动化区分严重度：**0** = 全通过、**1** = 仅有警告（可迁移但有隐患）、**2** = 存在失败（需处理）。加 `--json` 可机读，remediation 字段随报告一同返回。
 
@@ -146,6 +147,55 @@ restore/
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 
 **多语言输出（i18n）**：人类可读的命令行输出支持 `en`（默认）与 `zh-CN`，通过环境变量 `AGENTDOCK_LANG` 或 `agentdock config set lang <en|zh-CN>` 切换。`--json` 输出始终为英文（机器按 key 解析，不本地化）。
+
+## 多机同步（sync）
+
+在自有目录 / 内网共享盘 / zip 之间做**显式、可预览、可回滚**的同步。不绑云、不要账号、不做后台自动同步；内网 Git 仓库 clone 到本地后按普通目录处理（commit / push 由你自己控制）。
+
+```bash
+# 推送本机环境到同步目标（默认 dry-run，只预览；--apply 才写入）
+agentdock sync push /mnt/share/ai-env
+agentdock sync push /mnt/share/ai-env --apply
+
+# 另一台机器：先预览差异，再拉取还原
+agentdock sync pull /mnt/share/ai-env --root ~
+agentdock sync pull /mnt/share/ai-env --root ~ --apply
+
+# 查看本机与远端 bundle 的差异（仅本机有 / 仅远端有 / 若现在 pull 会怎样）
+agentdock sync status /mnt/share/ai-env
+
+# zip 目标同样支持（适合拷进内网）
+agentdock sync push ./ai-env.zip --apply
+agentdock sync pull ./ai-env.zip --root ~ --apply
+```
+
+**可控同步（selective）**：`--include` / `--exclude` 接受裸 agent 名（`claude` / `codex`）、类别（`mcp` / `skills` / `agents` / `plugins` / `hooks` / `memory` / `settings`，可带 `claude:` 前缀）或路径 glob。规则可写进 `./sync.yaml`（或用 `--config` 指定），CLI flag 优先于文件。
+
+```bash
+agentdock sync push /mnt/share/ai-env --mode selective --include claude:skills --include codex --exclude 'agents' --apply
+```
+
+```yaml
+# sync.yaml
+agent: all
+mode: selective
+include:
+  - claude:skills
+  - claude:settings
+exclude:
+  - '**/node_modules/**'
+```
+
+**冲突与回滚**：默认 dry-run；`--apply` 执行时冲突项跳过并显式列出，`--overwrite` 覆盖，`--backup` 覆盖前先备份。每次 `pull --apply` 会在 `~/.agentdock/sync-backups/` 留下快照，`agentdock sync --undo` 按「内容是否仍是同步时写入的」做一致性校验后回滚，同步后被你改过的文件保持不动。
+
+**加密 .env 通道（`--with-env`）**：默认只同步定义（密钥保持 `{{占位符}}`，真实值不过网）。确需携带 `.env` 时，`--with-env` 用 AES-256-GCM + scrypt 加密为 `.env.agentdock.enc` 一并同步；口令来自交互输入（不回显）或环境变量 `AGENTDOCK_SYNC_PASSPHRASE`，不写入任何文件；pull 侧解密后以 `0600` 权限原子写入，旧 `.env` 自动纳入快照可回滚。
+
+```bash
+# 推送时加密携带 .env（默认读 <root>/.env，可用 --env 指定）
+AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync push /mnt/share/ai-env --with-env --apply
+# 拉取时解密还原 .env
+AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync pull /mnt/share/ai-env --with-env --apply
+```
 
 ## 安全承诺
 

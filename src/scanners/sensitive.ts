@@ -66,8 +66,10 @@ export function findSecretLeaks(text: string): string[] {
       }
     }
     const bearer = /Bearer\s+([A-Za-z0-9._-]+)/i.exec(line);
-    if (bearer) {
-      found.add(`Bearer ${bearer[1]}`);
+    // 阈值过滤 `bearer token(s)` 这类文档短语；返回原文匹配（保留大小写），
+    // 否则 maskSecretsInText 用构造出的 `Bearer xxx` 去替换小写原文会替换失败。
+    if (bearer && bearer[1].length >= 8) {
+      found.add(bearer[0]);
     }
   }
   return [...found];

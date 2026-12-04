@@ -121,6 +121,14 @@ export interface ParsedCliOptions {
   env?: string;
   package?: string;
   profile?: ReportProfile;
+  // ===== sync =====
+  mode?: 'full' | 'selective';
+  include?: string[];
+  exclude?: string[];
+  config?: string;
+  apply?: boolean;
+  withEnv?: boolean;
+  undo?: boolean;
 }
 
 export interface CommandResult {

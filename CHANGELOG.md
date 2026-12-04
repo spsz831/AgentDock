@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-04
+
+v0.8 可控同步落地：`sync pull/push/status` + selective + 加密 `.env` 通道 + 快照回滚。21 个测试文件、120 项测试。
+
+### Added
+- **`sync` 命令（v0.8, P0）**：`sync push` / `sync pull` / `sync status`，目标为显式传入的本地目录或 `.zip`（内网 Git clone 到本地后按普通目录处理，CLI 不内置 git 调用）。bundle 直接复用 `export --from-scan` 的安装包格式，pull 复用安装引擎（越界校验 / 锁 / 原子写 / 幂等），密钥与运行态沿用 scan/export 的强制隔离。
+- **dry-run 默认 + 冲突显式处理**：默认只预览，`--apply` 才写入；冲突项跳过并逐条列出，`--overwrite` 覆盖，`--backup` 覆盖前备份（push 为整个目标留一份 `.backup-<时间戳>`，pull 走快照）。目标端多余旧文件标记 `STALE` 保留，不擅自删除。
+- **可控同步 `--mode full|selective`**：`--include` / `--exclude` 支持裸 agent 名、`[agent:]类别`（mcp/skills/agents/plugins/hooks/memory/settings）与路径 glob；规则可存入 `./sync.yaml`（或 `--config` 指定），CLI flag 优先。
+- **加密 `.env` 通道 `--with-env`**：`.env` 以 AES-256-GCM + scrypt 加密为 `.env.agentdock.enc` 随 bundle 同步；口令来自交互输入（不回显）或 `AGENTDOCK_SYNC_PASSPHRASE`，不写文件、不打印；pull 解密后以 `0600` 原子写入，旧 `.env` 纳入快照。
+- **快照回滚 `sync --undo`**：每次 `pull --apply` 在 `~/.agentdock/sync-backups/<时间戳>/` 保存 pre-image 与 post-hash；undo 仅还原「当前内容仍与同步写入时一致」的条目，同步后被用户修改的文件跳过；成功回滚后消费该快照。
+- **`status` 差异视图**：本机扫描结果与远端 bundle 按 `agent:类别:id` 对比，输出仅本机有 / 仅远端有，以及「若现在 pull」的 create/merge/unchanged/drift 统计；支持 `--json`。
+- 新工具模块：`src/utils/zip.ts`（无依赖 zip 读写，store 写入 / store+deflate 读取，zip-slip 防护）、`src/core/sync-env.ts`（加密通道）；`installPackage` 新增 `conflictPolicy: 'fail'|'skip'`（默认 `'fail'`，install 行为不变）。
+- 测试：`test/sync.test.ts`（10 项端到端）、`test/zip.test.ts`、`test/sync-env.test.ts`、`test/sensitive.test.ts`，全套 21 个文件 120 项通过。
+- `--help` / `-h` and `--version` / `-v` now work and exit 0. Previously they fell through to the usage error path with exit code 1, while the README already documented `npx agentdock-cli --help`.
+
+### Fixed
+- **`sync pull --with-env` 改为安装前解密**：口令错误时在写任何文件之前失败，不再留下「环境已装、`.env` 未还原」的半完成状态；bundle 缺少 `.env.agentdock.enc` 时也给出明确错误。
+- `sync` 目标不是 bundle 时返回 `SYNC_BUNDLE_INVALID`（缺少 `manifest.resolved.json`），而不是底层文件读取错误。
+- 自由文本 Bearer 检测（真实机 sync 验证发现）：忽略 `bearer token` / `bearer tokens` 等文档短语（凭据长度需 ≥ 8）；按原文大小写返回匹配，修复小写 `bearer` 无法被 `maskSecretsInText` 打码、导致 doctor 误报包内泄露的问题。
+- Export no longer aborts when a symlink is broken, cyclic or unreadable; the link is skipped instead of failing the whole export.
+- Symlink export tests now skip gracefully on environments that cannot create a usable directory link.
+
 ## [0.7.1] - 2026-12-03
 
 Release-infrastructure patch: publishes via npm Trusted Publishing (OIDC). No runtime changes.
