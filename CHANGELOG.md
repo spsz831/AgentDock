@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+工程加固与功能深化：双机同步真机 e2e、golden 样本扩充、体检覆盖供应链风险、报告增加下一步引导。24 文件 / 147 项测试通过。
+
+### Added
+- **`scripts/e2e-sync.ts` + `npm run e2e:sync`**：双机隔离 HOME（A/B）+ 共享 bundle 目录，闭环验证 `push`（dry-run → `--apply`）→ `pull`（dry-run → `--apply`）→ 还原一致性（文件集合 + JSON/TOML 语义 + 密钥保持占位符）→ `status` 对账 → 双向改动冲突（push 冲突保留旧版、`--overwrite` 覆盖；pull 冲突保本地）→ `sync --undo` 回滚 → `--with-env` 加密往返（含口令错误不留半安装状态）。CI `real-machine-e2e` job 三平台追加该步骤。
+- **golden 新样本 `mixed-duplicate-across-agents`**：Claude 与 Codex 各多处同名 `GITHUB_TOKEN`（同值共享一键、异值 `_2` 消歧），锁定跨助手 agent 前缀不串台。
+- **golden 新样本 `claude-hooks-secrets`**：hooks `.sh` / `.ps1` 脚本与 memory 自由文本令牌，走 `FREETEXT_<HASH>` 掩码并在 `--env` 回注后逐字节还原。
+- **`src/core/supply-chain.ts`**：从 `attest` 抽出可复用的供应链检测（未固定版本 `npx -y` / `uvx`、自由文本 `npx -y` 汇总），`attest` / `doctor` / `report` 共用同一实现。
+
+### Changed
+- **`doctor` / `report` 新增「供应链风险」检查（default profile）**：未固定版本的 `npx -y`（高）与 `uvx`（中）远程拉取、hook 脚本中的 `npx -y` 汇总提示，均为 warn 级并附 remediation——体检只提醒、不判失败，评分按既有 warn 规则扣分。
+- **`report` HTML 新增「下一步」引导区块**：按体检模式（live / scan / package）给出可复制的 `scan → pack → install` 命令，并说明全部本地执行、不联网不上传。
+
 ## [1.0.1] - 2026-12-04
 
 占位符同名冲突消歧（PATCH 修复）：同一导出内多个位置的同名 leaf 密钥键不再互相覆盖——值相同共享一键，值不同自动分键（`_2`/`_3`），`--env` 回注各归各位。24 文件 / 142 项测试，三平台真机 e2e 全绿。

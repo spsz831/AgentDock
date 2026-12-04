@@ -132,6 +132,73 @@ function renderShareCard(report: ReportData): string {
     </section>`;
 }
 
+function renderNextSteps(report: ReportData): string {
+  // 按体检模式给出可复制的下一步命令：live → 先 scan 再打包；scan → 打包；
+  // package → 审计 + 安装。全部本地执行，不联网、不上传。
+  const steps: { title: string; detail: string; command: string }[] = [];
+  if (report.mode === 'package') {
+    steps.push(
+      {
+        title: '审计安装包',
+        detail: '检查完整性、签名与供应链风险，确认无泄露后再安装。',
+        command: `agentdock verify ${'<包目录>'} --strict`,
+      },
+      {
+        title: '安装到目标机',
+        detail: '按 .env.example 填好真实值后安装；冲突项默认跳过。',
+        command: `agentdock install ${'<包目录>'} ${'<目标目录>'}`,
+      },
+    );
+  } else if (report.mode === 'scan') {
+    steps.push(
+      {
+        title: '生成可分发安装包',
+        detail: '令牌自动打码为占位符，真实值留在本机 .env。',
+        command: `agentdock pack --from-scan ${'<扫描目录>/agentdock.scan.yml'} --out ${'<包目录>'} --zip`,
+      },
+      {
+        title: '审计安装包',
+        detail: '确认没有明文令牌、完整性校验通过。',
+        command: `agentdock doctor --package ${'<包目录>'}`,
+      },
+    );
+  } else {
+    steps.push(
+      {
+        title: '扫描当前环境',
+        detail: '生成迁移清单，并隔离配置中的密钥。',
+        command: 'agentdock scan --agent all --out ./agentdock-scan',
+      },
+      {
+        title: '打包并打码',
+        detail: '把 scan 产物打成安装包，令牌替换为占位符。',
+        command: `agentdock pack --from-scan ./agentdock-scan/agentdock.scan.yml --out ./agentdock-package --zip`,
+      },
+      {
+        title: '在目标机还原',
+        detail: '先填 .env，再安装；可加 --dry-run 预览。',
+        command: `agentdock install ./agentdock-package ${'<目标目录>'}`,
+      },
+    );
+  }
+
+  const items = steps
+    .map((step, index) => `
+      <li class="step">
+        <div class="step-head"><span class="step-index">${index + 1}</span><span class="step-title">${escapeHtml(step.title)}</span></div>
+        <p class="step-detail">${escapeHtml(step.detail)}</p>
+        <code class="step-command">${escapeHtml(step.command)}</code>
+      </li>`)
+    .join('');
+
+  return `
+    <section class="card">
+      <h2>下一步</h2>
+      <ol class="steps">${items}</ol>
+      <p class="muted">所有命令均在本机执行，不联网、不上传配置。完整用法见 <code>agentdock --help</code>。</p>
+    </section>`;
+}
+
 const STYLES = `
   :root {
     color-scheme: light;
@@ -252,6 +319,20 @@ const STYLES = `
   .share-stat-label { font-size: 12px; color: var(--muted); }
   .share-card-note { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
   .muted { color: var(--muted); font-size: 14px; }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .step { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: #fafbff; }
+  .step-head { display: flex; align-items: center; gap: 10px; }
+  .step-index {
+    width: 22px; height: 22px; border-radius: 999px; background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+  }
+  .step-title { font-weight: 600; font-size: 14px; }
+  .step-detail { margin: 6px 0 8px; color: var(--muted); font-size: 13px; }
+  .step-command {
+    display: block; background: #101828; color: #e6e9f0; border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
   @media (max-width: 640px) {
     .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
     .stat-line { justify-content: center; }
@@ -313,6 +394,8 @@ export function renderReportHtml(report: ReportData): string {
     <h2>修复建议</h2>
     ${renderRemediation(report)}
   </section>
+
+  ${renderNextSteps(report)}
 
   ${renderShareCard(report)}
 </div>

@@ -6,6 +6,7 @@ import YAML from 'yaml';
 import { scanClaude, RUN_STATE_NAMES } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
 import { findSecretLeaks } from '../scanners/sensitive';
+import { collectMcpDefs, collectTextNpxSpecs, inspectMcpDef, type AttestRisk } from './supply-chain';
 import { parse as parseToml } from 'smol-toml';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
@@ -24,6 +25,42 @@ export interface DoctorOptions {
 }
 
 // ===== helpers =====
+
+const SUPPLY_CHAIN_REMEDIATION =
+  '为 npx / uvx 指定固定版本（如 `npx -y <包名>@1.2.3`、`uvx <包名>==1.2.3`），避免远端代码在每次安装时任意变化；内网/离线环境可改为本地可执行文件或私有镜像。';
+
+/** 把供应链风险映射为 doctor 警告级 finding（体检只提醒，不判失败）。 */
+function supplyRiskFinding(risk: AttestRisk): DoctorFinding {
+  return { severity: 'warn', message: risk.message, path: risk.evidence };
+}
+
+/**
+ * 供应链风险检查：未固定版本的 npx -y / uvx 远程拉取（doctor live 复用
+ * attest 的共享检测；风险统一为 warn 级，`unpinned-npx` 在 attest 中才是 high）。
+ */
+function supplyChainCheck(findings: DoctorFinding[]): DoctorCheck {
+  return makeCheck(
+    'supply-chain',
+    '供应链风险',
+    findings,
+    '未发现未固定版本的 npx -y / uvx 远程拉取命令',
+    SUPPLY_CHAIN_REMEDIATION,
+  );
+}
+
+/** 从 JSON/TOML 结构化配置里收集未固定版本的 npx / uvx 拉取。 */
+function supplyFindingsFromStructured(
+  file: string,
+  parsed: unknown,
+  findings: DoctorFinding[],
+  subject = 'MCP',
+): void {
+  const defs: Record<string, unknown>[] = [];
+  collectMcpDefs(parsed, defs);
+  for (const def of defs) {
+    inspectMcpDef(def, file, (risk) => findings.push(supplyRiskFinding(risk)), subject);
+  }
+}
 
 async function fileExists(targetPath: string): Promise<boolean> {
   try {
@@ -277,6 +314,42 @@ async function doctorLiveClaude(root: string): Promise<DoctorCheck[]> {
   }));
   checks.push(makeCheck('run-state', '运行态隔离', runStateFindings, '运行态文件被排除在导出之外'));
 
+  // 5. 供应链风险：未固定版本的 npx -y / uvx 远程拉取
+  const supplyFindings: DoctorFinding[] = [];
+  for (const file of [path.join(claudeDir, 'settings.json'), path.join(root, '.claude.json')]) {
+    if (!(await fileExists(file))) {
+      continue;
+    }
+    try {
+      supplyFindingsFromStructured(file, JSON.parse(await fs.readFile(file, 'utf8')), supplyFindings);
+    } catch {
+      // 解析失败已在 config-valid 检查中报告
+    }
+  }
+  // hooks 脚本里的 npx -y 多为文档示例，逐条收集后汇总成一条警告
+  const textNpxFiles = new Set<string>();
+  let textNpxHits = 0;
+  for (const entry of domain.hooks) {
+    try {
+      const specs = collectTextNpxSpecs(await fs.readFile(entry.path, 'utf8'));
+      if (specs.length > 0) {
+        textNpxHits += specs.length;
+        textNpxFiles.add(entry.path);
+      }
+    } catch {
+      // 不可读脚本跳过
+    }
+  }
+  if (textNpxHits > 0) {
+    const files = [...textNpxFiles];
+    supplyFindings.push({
+      severity: 'warn',
+      message: `${files.length} 个 hook 脚本中出现 ${textNpxHits} 处 \`npx -y\` 未固定版本命令（若会被执行请固定版本）`,
+      path: files.join(', '),
+    });
+  }
+  checks.push(supplyChainCheck(supplyFindings));
+
   return checks;
 }
 
@@ -402,6 +475,17 @@ async function doctorLiveCodex(root: string): Promise<DoctorCheck[]> {
     path: p,
   }));
   checks.push(makeCheck('run-state', '运行态隔离', runStateFindings, '运行态文件被排除在导出之外'));
+
+  // 5. 供应链风险：未固定版本的 npx -y / uvx 远程拉取
+  const supplyFindings: DoctorFinding[] = [];
+  if (await fileExists(configPath)) {
+    try {
+      supplyFindingsFromStructured(configPath, parseToml(await fs.readFile(configPath, 'utf8')), supplyFindings);
+    } catch {
+      // 解析失败已在 config-valid 检查中报告
+    }
+  }
+  checks.push(supplyChainCheck(supplyFindings));
 
   return checks;
 }

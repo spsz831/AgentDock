@@ -155,6 +155,47 @@ describe('doctor', () => {
     expect(leak?.status).toBe('fail');
   });
 
+  it('live: unpinned npx -y / uvx is reported as a supply-chain warning, not a failure', async () => {
+    const home = await makeTempDir('doc-supply-');
+    await writeFile(
+      path.join(home, '.claude.json'),
+      JSON.stringify({
+        mcpServers: {
+          github: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] },
+          pinned: { command: 'npx', args: ['-y', 'demo-mcp@1.2.3'] },
+        },
+      }),
+    );
+    await writeFile(
+      path.join(home, '.claude', 'hooks', 'notify.sh'),
+      '#!/bin/sh\nnpx -y some-cli --notify\n',
+    );
+
+    const report = await runDoctor({ agent: 'claude', root: home });
+    const check = report.checks.find((c) => c.id === 'supply-chain');
+    expect(check?.status).toBe('warn');
+    // 固定版本的那条不应命中，只剩 1 条 MCP + 1 条 hook 脚本
+    expect(check?.findings).toHaveLength(2);
+    expect(check?.findings.some((f) => f.message.includes('demo-mcp@1.2.3'))).toBe(false);
+    expect(check?.remediation && check.remediation.length).toBeGreaterThan(0);
+    // 供应链问题只提醒，不把环境判为不健康
+    expect(report.healthy).toBe(true);
+  });
+
+  it('live codex: unpinned uvx is flagged as a supply-chain warning', async () => {
+    const home = await makeTempDir('doc-codex-supply-');
+    await writeFile(
+      path.join(home, '.codex', 'config.toml'),
+      'model = "gpt-5"\n\n[mcp_servers.ops]\ncommand = "uvx"\nargs = ["ops-mcp"]\n',
+    );
+
+    const report = await runDoctor({ agent: 'codex', root: home });
+    const check = report.checks.find((c) => c.id === 'supply-chain');
+    expect(check?.status).toBe('warn');
+    expect(check?.findings.some((f) => f.message.includes('ops-mcp'))).toBe(true);
+    expect(report.healthy).toBe(true);
+  });
+
   it('actionable: fail/warn checks carry a non-empty remediation', async () => {
     // live + a plaintext token in a skill file → secret-leak FAILS
     const home = await makeTempDir('doc-action-');

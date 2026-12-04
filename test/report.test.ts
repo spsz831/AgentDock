@@ -32,7 +32,7 @@ async function makeClaudeHome(): Promise<string> {
       mcpServers: {
         github: {
           command: 'npx',
-          args: ['-y', '@modelcontextprotocol/server-github'],
+          args: ['-y', '@modelcontextprotocol/server-github@1.2.3'],
           url: 'https://api.github.com',
           env: { GITHUB_TOKEN: 'xoxb-REALOTHER99887766' },
         },
@@ -75,6 +75,9 @@ describe('report', () => {
     expect(html).toContain('环境健康度');
     expect(html).toContain('环境清单');
     expect(html).toContain('修复建议');
+    expect(html).toContain('下一步');
+    expect(html).toContain('agentdock scan --agent all');
+    expect(html).toContain('agentdock pack --from-scan');
     expect(html).toContain('可安全分享');
     expect(html).toContain('已脱敏');
 
@@ -82,6 +85,28 @@ describe('report', () => {
     expect(json.profile).toBe('default');
     expect(json.score).toBe(100);
     expect(json.inventory.totalEntries).toBe(4);
+  });
+
+  it('live: unpinned npx -y lowers the score and surfaces the supply-chain check', async () => {
+    const home = await makeTmp();
+    await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ theme: 'dark' }));
+    await writeFile(
+      path.join(home, '.claude.json'),
+      JSON.stringify({
+        mcpServers: { github: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } },
+      }),
+    );
+    const out = path.join(home, 'report-out');
+
+    const report = await runReport({ agent: 'claude', root: home, out });
+
+    expect(report.checks.find((check) => check.id === 'supply-chain')?.status).toBe('warn');
+    expect(report.score).toBe(92);
+    expect(report.grade).toBe('A');
+    expect(report.healthy).toBe(true);
+
+    const html = await fs.readFile(report.htmlPath!, 'utf8');
+    expect(html).toContain('供应链风险');
   });
 
   it('xinchuang: adds heuristic checks labeled 需人工确认 (never claims adapted)', async () => {
