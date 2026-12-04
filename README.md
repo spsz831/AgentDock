@@ -250,6 +250,7 @@ agentdock verify ./pkg               # 自动发现 ./pkg.sig 并验签
 ## 文档
 
 - [产品需求文档 PRD](./docs/PRD.md) —— 定位、用户、场景、边界、路线图
+- [稳定性契约 STABILITY](./docs/STABILITY.md) —— 命令 / flag / 包格式 / `--json` 的兼容承诺
 - [Changelog](./CHANGELOG.md) —— 版本变更
 - [Release Guide](./docs/release.md) —— 发布与版本维护
 

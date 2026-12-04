@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+Phase A 稳定性契约 + Phase B 跨平台真机 CI（未发布，版本号仍为 0.9.0）。
+
+### Added
+- **`docs/STABILITY.md`**：SemVer 承诺、命令 / flag 冻结清单、退出码约定、包格式与 `--json` 兼容策略、弃用流程。
+- **包格式 `formatVersion`**（当前 `1`）：`export --from-scan` / `pack` 写入包根 `package.json`；旧包缺失该字段按 1 兼容；未来版本在写任何文件前以稳定错误码 `PACKAGE_FORMAT_UNSUPPORTED` 拒绝，不崩溃、不半装。
+- **新错误码 `PACKAGE_FORMAT_UNSUPPORTED`**：`install --json` / `diff` 可据此判断。
+- **`scripts/e2e.ts` + `npm run e2e`**：三平台真机闭环 `scan → pack --zip → verify → doctor --package → keygen → sign → verify(验签) → install → 幂等重装`，使用隔离临时 HOME，验证路径分隔符、占位符打码、JSON/TOML 合并。
+
+### Changed
+- **CI**：矩阵加入 `macos-latest`（ubuntu / macOS / windows 三件套），并新增 `real-machine-e2e` job 在三平台实跑上述闭环。
+- **`--json` schema**：`schemaVersion` 提为常量 `JSON_SCHEMA_VERSION = 1`，机器输出契约冻结（字段只增不删）。
+- **测试**：`test/install.test.ts` 新增 3 项包格式兼容用例（旧包可装、当前版本可装、未来版本被拒），全套 23 个文件 130 项通过。
+
 ## [0.9.0] - 2026-12-04
 
 v0.9 离线交付闭环：`pack` 产出带 `agentdock.lock.json` 的交付包（可选 `.zip`），`verify` 在目标机逐文件校验，`attest` 输出中文审计清单。22 个测试文件、124 项测试。

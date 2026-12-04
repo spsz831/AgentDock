@@ -172,6 +172,50 @@ describe('cli install command', () => {
     await expect(fs.readFile(path.join(targetRoot, 'settings.json'), 'utf8')).resolves.toContain('ok');
   });
 
+  it('installs legacy packages without formatVersion (treated as formatVersion 1)', async () => {
+    const { tempRoot, packageRoot } = await createPackageFixture();
+    // v0.9 及更早的包没有 package.json 元数据，必须继续可装。
+    const targetRoot = path.join(tempRoot, 'legacy-target');
+
+    const result = await runCli(['install', packageRoot, targetRoot]);
+
+    expect(result.exitCode).toBe(0);
+    await expect(fs.readFile(path.join(targetRoot, 'workspace', 'note.txt'), 'utf8')).resolves.toBe('hello');
+  });
+
+  it('installs a package declaring the current formatVersion', async () => {
+    const { tempRoot, packageRoot } = await createPackageFixture();
+    await fs.writeFile(
+      path.join(packageRoot, 'package.json'),
+      JSON.stringify({ name: 'agentdock-scan-package', version: '1.0.0', formatVersion: 1, manifestVersion: 3 }, null, 2),
+      'utf8',
+    );
+    const targetRoot = path.join(tempRoot, 'format-ok-target');
+
+    const result = await runCli(['install', packageRoot, targetRoot]);
+
+    expect(result.exitCode).toBe(0);
+    await expect(fs.readFile(path.join(targetRoot, 'settings.json'), 'utf8')).resolves.toContain('ok');
+  });
+
+  it('rejects a package whose formatVersion is newer than supported', async () => {
+    const { tempRoot, packageRoot } = await createPackageFixture();
+    await fs.writeFile(
+      path.join(packageRoot, 'package.json'),
+      JSON.stringify({ name: 'agentdock-scan-package', version: '1.0.0', formatVersion: 2, manifestVersion: 4 }, null, 2),
+      'utf8',
+    );
+    const targetRoot = path.join(tempRoot, 'future-format-target');
+
+    const result = await runCli(['install', packageRoot, targetRoot, '--json']);
+
+    expect(result.exitCode).toBe(1);
+    const payload = JSON.parse(result.stdout[0] ?? '{}') as CommandJsonReport<unknown>;
+    expect(payload.errors[0]?.code).toBe(COMMAND_ERROR_CODES.PACKAGE_FORMAT_UNSUPPORTED);
+    // 拒绝发生在写任何文件之前。
+    await expect(fs.access(path.join(targetRoot, 'workspace'))).rejects.toBeTruthy();
+  });
+
   it('does not leave a half-written file when copy is interrupted', async () => {
     const { tempRoot, packageRoot } = await createPackageFixture();
     const targetRoot = path.join(tempRoot, 'atomic-target');

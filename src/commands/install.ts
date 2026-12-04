@@ -89,6 +89,8 @@ export async function runInstallCommand(packagePath?: string, targetPath?: strin
         code = COMMAND_ERROR_CODES.MISSING_PACKAGE_MANIFEST;
       } else if (message.includes('Missing install plan')) {
         code = COMMAND_ERROR_CODES.MISSING_INSTALL_PLAN;
+      } else if (message.includes('PACKAGE_FORMAT_UNSUPPORTED')) {
+        code = COMMAND_ERROR_CODES.PACKAGE_FORMAT_UNSUPPORTED;
       } else if (message.includes('Install conflict detected')) {
         code = COMMAND_ERROR_CODES.INSTALL_CONFLICT;
       } else if (message.includes('PATH_ESCAPE')) {

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import type { InstallPlan } from './exporter';
+import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
 import {
   acquireLock,
   copyDirectorySafe,
@@ -178,6 +179,32 @@ async function mergeDataFile(from: string, to: string, mergeKeys?: string[]): Pr
 }
 
 /**
+ * 校验包元数据里的 `formatVersion`：
+ * - 没有 `package.json`、没有该字段或无法解析 → 视为 1（兼容 v0.9 及更早的旧包）；
+ * - 高于当前支持版本 → 抛出稳定错误 `PACKAGE_FORMAT_UNSUPPORTED`，而不是在后续步骤里崩掉。
+ */
+async function assertSupportedPackageFormat(packageRoot: string): Promise<void> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8');
+  } catch {
+    return;
+  }
+  let parsed: { formatVersion?: unknown };
+  try {
+    parsed = JSON.parse(raw) as { formatVersion?: unknown };
+  } catch {
+    return;
+  }
+  const formatVersion = typeof parsed.formatVersion === 'number' ? parsed.formatVersion : 1;
+  if (formatVersion > PACKAGE_FORMAT_VERSION) {
+    throw new Error(
+      `PACKAGE_FORMAT_UNSUPPORTED: 包格式版本 ${formatVersion} 高于当前支持的 ${PACKAGE_FORMAT_VERSION}，请升级 agentdock-cli 后再安装`,
+    );
+  }
+}
+
+/**
  * Produce a read-only preview of what `install` would do for a package
  * against a target path — without writing anything. Boundary checks
  * (`safeResolveWithin`) still run so path-traversal issues surface here.
@@ -191,6 +218,8 @@ export async function planInstall(
   const packageRoot = path.resolve(packagePath);
   const manifestSnapshotPath = path.join(packageRoot, 'manifest.resolved.json');
   const installPlanPath = path.join(packageRoot, 'meta', 'install-plan.json');
+
+  await assertSupportedPackageFormat(packageRoot);
 
   if (!(await pathExists(manifestSnapshotPath))) {
     throw new Error(`Missing package manifest snapshot: ${manifestSnapshotPath}`);

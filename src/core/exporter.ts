@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { AgentDockManifest } from '../manifest/types';
+import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
 import { renderTemplateFile } from './template-renderer';
 import { resolveSourceDestination } from './source-destination';
 import { acquireLock, copyDirectoryFiltered, copyDirectorySafe, copyFileSafe, ensureDirectory, releaseLock, resolveFrom, writeJsonFile, writeTextFile } from '../utils/fs';
@@ -112,6 +113,7 @@ export async function exportManifest(manifest: AgentDockManifest, manifestDirect
   await writeJsonFile(packageMetadataPath, {
     name: 'agentdock-package',
     version: '1.0.0',
+    formatVersion: PACKAGE_FORMAT_VERSION,
     project: manifest.project.name,
     manifestVersion: manifest.version,
   });

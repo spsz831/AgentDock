@@ -1,6 +1,6 @@
 # AgentDock 1.0 路线图
 
-> 状态：v0.9.0 已完成（未发布）；npm `latest` 仍为 v0.6.0。本文件定义从当前代码到 v1.0 的所需工作。
+> 状态：v0.9.0 已完成（未发布）；Phase A（稳定性契约）与 Phase B（跨平台真机 CI）已完成。npm `latest` 仍为 v0.6.0。本文件定义从当前代码到 v1.0 的所需工作。
 > 1.0 的核心标准：**稳定承诺 + 跨平台真机可用 + 真实场景可信 + 文档齐全**。
 
 ## 现状盘点（v0.9.0，基于实际仓库）
@@ -8,23 +8,23 @@
 | 维度 | 现状 | 离 1.0 的差距 |
 |------|------|--------------|
 | 命令 | scan/export/pack/verify/attest/keygen/sign/install/validate/doctor/report/list/diff/config/uninstall/sync 已齐 | 无 |
-| 测试 | 23 文件 / 127 测全绿，tsc/build 干净 | 均为合成 fixture，缺真实配置样本 |
-| CI | `ci.yml` 仅 `ubuntu` + `windows`，只跑单测 | 缺 **macOS**；无真机 `scan→pack→verify→install` e2e |
-| 包格式 | manifest `version: 3` 写死；交付 lock 为 `schemaVersion: 1`；可选 Ed25519 `.sig` | 无向前兼容 / 不兼容时清晰报错逻辑 |
+| 测试 | 23 文件 / 130 测全绿，tsc/build 干净 | 均为合成 fixture，缺真实配置样本 |
+| CI | `ci.yml` 为 `ubuntu` + `macos` + `windows` 三平台，含真机 `scan→pack→verify→install` e2e | 无（Phase B 已完成） |
+| 包格式 | manifest `version: 3` 写死；交付 lock 为 `schemaVersion: 1`；包元数据 `formatVersion: 1`（旧包兼容、未来版本清晰报错）；可选 Ed25519 `.sig` | 无（Phase A 已完成） |
 | 同步 | `sync pull/push/status` + `--with-env` + `--undo` 已实现（单机验证） | 缺双机真机 e2e |
-| 文档 | PRD / manifest / scan-design / README / CHANGELOG | 缺用户向 Quickstart / FAQ / 安全模型 |
-| 机器输出 | `--json` 有 schemaVersion | 未版本化 / schema 未锁定 |
+| 文档 | PRD / manifest / scan-design / README / CHANGELOG / STABILITY | 缺用户向 Quickstart / FAQ / 安全模型 |
+| 机器输出 | `--json` 的 `schemaVersion: 1` 已常量化并写入 STABILITY 冻结 | 无（Phase A 已完成） |
 
-## Phase A — 稳定性契约（约 1 周）
+## Phase A — 稳定性契约（✅ 已完成）
 
-- 交付 `docs/STABILITY.md`：声明 1.0 的 SemVer 承诺（命令/flag 冻结、升级不破坏旧包）。
-- 包格式兼容：install 时识别 `formatVersion`，旧包前向兼容、不兼容新包给清晰报错而非崩溃。
-- `--json` 输出加 schema 版本字段并钉死。
+- ✅ 交付 `docs/STABILITY.md`：SemVer 承诺（命令/flag 冻结、升级不破坏旧包）、退出码约定、弃用流程。
+- ✅ 包格式兼容：包元数据写入 `formatVersion: 1`；`install` / `diff` / `sync pull` 识别该字段，旧包缺失按 1 兼容，未来版本以 `PACKAGE_FORMAT_UNSUPPORTED` 清晰报错而非崩溃（写文件前失败）。
+- ✅ `--json` 的 `schemaVersion` 提为常量 `JSON_SCHEMA_VERSION`（当前 1）并在 STABILITY 中冻结。
 
-## Phase B — 跨平台真机 CI 补齐（约 2–3 天）
+## Phase B — 跨平台真机 CI 补齐（✅ 已完成）
 
-- 矩阵加 `macos-latest`（变 `ubuntu` + `macos` + `windows` 三件套）。
-- 新增真机 e2e job：在每台机器上实跑 `scan → pack → verify → install`，重点验证路径分隔符、`~` 展开、TOML/JSON 在三个 OS 的表现。
+- ✅ 矩阵加 `macos-latest`（`ubuntu` + `macos` + `windows` 三件套）。
+- ✅ 新增 `real-machine-e2e` job：三平台实跑 `scan → pack --zip → verify → doctor --package → keygen → sign → verify(验签) → install → 幂等重装`（`scripts/e2e.ts`），覆盖路径分隔符、临时 HOME 展开、JSON/TOML 合并与占位符打码。
 
 ## Phase C — 真实配置样本金标准测试（约 1–1.5 周，价值最高）
 
@@ -46,8 +46,8 @@
 ## 排期（单人维护节奏）
 
 ```
-第 1 周：   Phase A（契约）
-第 2 周：   Phase B（CI，与 A 后半并行）
+第 1 周：   Phase A（契约）        ✅ 已完成
+第 2 周：   Phase B（CI 三平台 + e2e） ✅ 已完成
 第 2-3 周： Phase C（样本）
 第 3-4 周： Phase D（文档，与 C 重叠）
 第 4 周末： Phase E（发 1.0）

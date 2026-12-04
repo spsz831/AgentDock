@@ -22,6 +22,7 @@ import {
   writeTextFile,
 } from '../utils/fs';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
+import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
 import type { InstallPlan, InstallPlanEntry } from './exporter';
 
 export interface ScanExportOptions {
@@ -326,6 +327,7 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
     await writeJsonFile(packageMetadataPath, {
       name: 'agentdock-scan-package',
       version: '1.0.0',
+      formatVersion: PACKAGE_FORMAT_VERSION,
       project: manifest.project.name,
       manifestVersion: 3,
     });
