@@ -90,6 +90,54 @@ export interface FoundSecret {
   jsonPath: string;
 }
 
+export interface AllocatedSecretKey {
+  /** 最终占位符键名（冲突时可能带 `_2`/`_3` 后缀）。 */
+  key: string;
+  /** 打码样例（前 4 后 4），用于 .env.example 与审计展示。 */
+  sample: string;
+  /** 发现位置（jsonPath）。 */
+  source: string;
+}
+
+/**
+ * 一次导出会话内共享的占位符键分配器。
+ * 同名 leaf 键（如两个 MCP 各有 `env.GITHUB_TOKEN`）：
+ * 值相同 → 共享同一占位符（回注一处填，处处生效）；
+ * 值不同 → 追加 `_2`/`_3` 消歧，避免 `.env` 回注时同名键互相覆盖、
+ * 把一个 MCP 的令牌填成另一个的值。
+ */
+export interface SecretKeyRegistry {
+  /** 已分配键名 → 首次分配时的真实值。 */
+  assigned: Map<string, string>;
+}
+
+export function createSecretKeyRegistry(): SecretKeyRegistry {
+  return { assigned: new Map() };
+}
+
+/** 为 `value` 分配一个以 `baseName` 为前缀的唯一占位符键（确定性：值相同必得同名）。 */
+export function allocateSecretKey(registry: SecretKeyRegistry, baseName: string, value: string): string {
+  const existing = registry.assigned.get(baseName);
+  if (existing === undefined) {
+    registry.assigned.set(baseName, value);
+    return baseName;
+  }
+  if (existing === value) {
+    return baseName;
+  }
+  for (let n = 2; ; n++) {
+    const candidate = `${baseName}_${n}`;
+    const held = registry.assigned.get(candidate);
+    if (held === undefined) {
+      registry.assigned.set(candidate, value);
+      return candidate;
+    }
+    if (held === value) {
+      return candidate;
+    }
+  }
+}
+
 /**
  * Recursively walk a parsed JSON value and collect every leaf that looks like a
  * secret. `seen` guards against cyclic objects (e.g. shared sub-objects).
@@ -138,10 +186,19 @@ export function secretKeyName(agent: string, jsonPath: string): string {
  * mutating in place. Mirrors the detection used during `scan` so the placeholder names
  * match what `renderEnvExample` emitted. Used by the scan→package bridge.
  *
+ * Returns the placeholder keys actually allocated by this call, so the caller can
+ * rebuild the package's `.env.example` / resolved manifest from real assignments
+ * (scan-time key names may collide across MCP servers; the export-side registry is
+ * the source of truth).
+ *
  * When `secretsEnv` is supplied (keyed by the secret placeholder name, e.g.
- * `AGENTDOCK_CLUDE_GITHUB_TOKEN`), the real value is written back directly instead of
+ * `AGENTDOCK_CLAUDE_GITHUB_TOKEN`), the real value is written back directly instead of
  * the placeholder — this keeps masking and re-injection on the same object so they can
  * never desync (no fragile string placeholder matching).
+ *
+ * `registry` lets consecutive calls (per MCP server / per settings file) share one
+ * allocation table; omitted, each call gets a private table (still disambiguating
+ * conflicts within the same file).
  */
 export function maskSecretsInPlace(
   node: unknown,
@@ -149,34 +206,38 @@ export function maskSecretsInPlace(
   agent: string,
   secretsEnv?: Record<string, string>,
   seen: WeakSet<object> = new WeakSet(),
-): void {
+  registry: SecretKeyRegistry = createSecretKeyRegistry(),
+): AllocatedSecretKey[] {
   if (node === null || typeof node !== 'object') {
-    return;
+    return [];
   }
   if (seen.has(node)) {
-    return;
+    return [];
   }
   seen.add(node);
+  const allocated: AllocatedSecretKey[] = [];
 
   if (Array.isArray(node)) {
     node.forEach((item, index) => {
-      maskSecretsInPlace(item, `${basePath}[${index}]`, agent, secretsEnv, seen);
+      allocated.push(...maskSecretsInPlace(item, `${basePath}[${index}]`, agent, secretsEnv, seen, registry));
     });
-    return;
+    return allocated;
   }
 
   for (const [key, value] of Object.entries(node)) {
     const childPath = `${basePath}.${key}`;
     if (typeof value === 'string') {
       if (isSecretKey(key) || looksLikeSecret(value)) {
-        const secretName = secretKeyName(agent, childPath);
+        const keyName = allocateSecretKey(registry, secretKeyName(agent, childPath), value);
         (node as Record<string, unknown>)[key] =
-          secretsEnv && secretsEnv[secretName] !== undefined ? secretsEnv[secretName] : `{{${secretName}}}`;
+          secretsEnv && secretsEnv[keyName] !== undefined ? secretsEnv[keyName] : `{{${keyName}}}`;
+        allocated.push({ key: keyName, sample: maskSecret(value), source: childPath });
       }
     } else if (typeof value === 'object' && value !== null) {
-      maskSecretsInPlace(value, childPath, agent, secretsEnv, seen);
+      allocated.push(...maskSecretsInPlace(value, childPath, agent, secretsEnv, seen, registry));
     }
   }
+  return allocated;
 }
 
 export interface FreeTextSecret {

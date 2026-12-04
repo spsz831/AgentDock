@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **占位符同名冲突消歧**：同一导出内多个位置的同名 leaf 密钥键（如多个 MCP 各有 `env.GITHUB_TOKEN`）——值相同 → 共享同一占位符（`.env` 一处填写、处处生效）；值不同 → 追加 `_2`/`_3` 后缀消歧。此前同名键互相覆盖，`--env` 回注会把一个 MCP 的令牌填成另一个的值。导出侧分配表成为键名权威：包内 `.env.example`、`manifest.resolved.json` 与 payload 占位符三者恒一致。
+
+### Added
+- **golden 第 8 个样本 `claude-duplicate-keys`**：4 个 MCP 同 leaf 键（唯一 / 同值共享 / 异值 `_2`）锁定冲突消歧契约；新增 `allocateSecretKey` / registry 单测。全套 24 文件 142 项通过。
+
 ## [1.0.0] - 2026-12-04
 
 v1.0 稳定版：Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准 + Phase D 用户文档。自本版本起，[STABILITY.md](./docs/STABILITY.md) 的冻结承诺正式生效——命令 / flag / 包格式（`formatVersion: 1`）/ `--json` schema（`schemaVersion: 1`）只在 MAJOR 版本变更；升级不破坏旧包。24 个测试文件、138 项测试，三平台（ubuntu / macOS / windows）真机 e2e 全绿。

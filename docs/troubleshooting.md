@@ -62,9 +62,9 @@ agentdock pack --from-scan ./scan-out/agentdock.scan.yml --out ./pkg-live --env 
 
 当前版本起行为：`install --dry-run` 会把该条目标为 `CONFLICT`（note 提示目标不可解析），`install` 直接失败退出 1，**绝不会用包内容整体替换你损坏的文件**（此前版本存在该缺陷，已在 [CHANGELOG](../CHANGELOG.md) 记录修复）。先修好目标文件的语法再装。
 
-### 5. 同名字段占位符互相覆盖
+### 5. 同名字段占位符（多个 MCP 各有同名 env 键）
 
-同一配置内两处密钥落到同一个占位符名（如两个 `env` 映射里都有 `API_KEY`）时，`.env.example` 只会出现一个键，两处引用同一个值。如果它们本该是不同密钥，装完后手动改目标文件。此限制记录于 CHANGELOG「Known limitations」。
+同一导出内多个位置出现同名占位符键（如两个 MCP 都有 `env.GITHUB_TOKEN`）时：**值相同 → 共享一个键**，`.env` 填一次、处处生效；**值不同 → 自动分键**（`..._GITHUB_TOKEN_2`），各自回注各自的值，不会再互相覆盖。填 `.env` 时以**包目录** `.env.example` 的键列表为准（scan 输出目录的初稿在冲突场景可能与包内略有出入）。
 
 ### 6. `scan` 密钥识别得比预期多 / 少
 

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "jimeng": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "jimeng-mcp"],
+      "env": { "API_KEY": "sk-ant-dupkeyaaaa1aaaaaaaaaaaaaaaaaa" }
+    },
+    "github": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github-mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_dupkeyaaaaaaaaaaaaaaaaaaaaaaaaa1" }
+    },
+    "slack": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "slack-mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_dupkeybbbbbbbbbbbbbbbbbbbbbbbb2" }
+    },
+    "mirror": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github-mcp"],
+      "env": { "GITHUB_TOKEN": "ghp_dupkeyaaaaaaaaaaaaaaaaaaaaaaaaa1" }
+    }
+  }
+}

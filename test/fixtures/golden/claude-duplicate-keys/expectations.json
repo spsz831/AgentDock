@@ -1,0 +1,12 @@
+{
+  "description": "同名字段占位符冲突：4 个 MCP 的 env 同 leaf 键——API_KEY 唯一、GITHUB_TOKEN 三处（同值两处共享一键、异值一处 _2 消歧）",
+  "counts": {
+    "claude": { "mcp": 4, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 1 }
+  },
+  "secretValues": {
+    "AGENTDOCK_CLAUDE_API_KEY": "sk-ant-dupkeyaaaa1aaaaaaaaaaaaaaaaaa",
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_dupkeyaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "AGENTDOCK_CLAUDE_GITHUB_TOKEN_2": "ghp_dupkeybbbbbbbbbbbbbbbbbbbbbbbb2"
+  },
+  "claudeJsonKeys": ["mcpServers"]
+}

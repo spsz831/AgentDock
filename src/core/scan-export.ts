@@ -2,11 +2,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
 import {
+  createSecretKeyRegistry,
   findSecretLeaks,
   injectSecretsInText,
   maskSecretsInPlace,
   maskSecretsInText,
   renderEnvExample,
+  type AllocatedSecretKey,
   type FreeTextSecret,
 } from '../scanners/sensitive';
 import type { Dirent } from 'node:fs';
@@ -134,6 +136,16 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
 
     const sources: InstallPlanEntry[] = [];
     const freeTextSecrets: FreeTextSecret[] = [];
+    // 一次导出共享同一占位符键分配表：同名 leaf 键同值共享、异值 _2/_3 消歧。
+    const secretKeyRegistry = createSecretKeyRegistry();
+    const structuredSecrets = new Map<string, AllocatedSecretKey>();
+    const recordAllocated = (items: AllocatedSecretKey[]): void => {
+      for (const item of items) {
+        if (!structuredSecrets.has(item.key)) {
+          structuredSecrets.set(item.key, item);
+        }
+      }
+    };
     const toFrom = (diskRel: string): string => `payload/sources/${diskRel}`;
 
     /**
@@ -198,7 +210,7 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
             continue;
           }
           const cloned = JSON.parse(JSON.stringify(def));
-          maskSecretsInPlace(cloned, `${claudeJsonPath}#mcpServers.${name}`, agent, env);
+          recordAllocated(maskSecretsInPlace(cloned, `${claudeJsonPath}#mcpServers.${name}`, agent, env, undefined, secretKeyRegistry));
           merged.mcpServers[name] = cloned;
         }
         const diskRel = '.agentdock-mcp.json';
@@ -236,7 +248,7 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
             // lands back as a valid .codex/config.toml.
             try {
               const parsed = parseToml(await fs.readFile(entry.path, 'utf8'));
-              maskSecretsInPlace(parsed, entry.path, agent, env);
+              recordAllocated(maskSecretsInPlace(parsed, entry.path, agent, env, undefined, secretKeyRegistry));
               await writeTextFile(targetDisk, stringifyToml(parsed as Record<string, unknown>));
             } catch (parseErr) {
               // Malformed TOML: fall back to a verbatim copy so export never
@@ -250,7 +262,7 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
           } else {
             try {
               const obj = JSON.parse(await fs.readFile(entry.path, 'utf8'));
-              maskSecretsInPlace(obj, entry.path, agent, env);
+              recordAllocated(maskSecretsInPlace(obj, entry.path, agent, env, undefined, secretKeyRegistry));
               await writeTextFile(targetDisk, JSON.stringify(obj, null, 2));
             } catch (parseErr) {
               await copyFileSafe(entry.path, targetDisk);
@@ -309,8 +321,16 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
     // Free-text secrets discovered during export are folded into the resolved
     // manifest + the package's own `.env.example` so `--env` re-injection
     // and `doctor --package` stay consistent end-to-end.
+    //
+    // Structured keys come from the export-side allocation table (source of
+    // truth for the actual `{{...}}` placeholders written into the payload),
+    // which disambiguates same-name leaf keys across MCP servers / settings.
     const augmentedSecrets = [
-      ...manifest.secrets,
+      ...[...structuredSecrets.values()].map((item) => ({
+        key: item.key,
+        source: item.source,
+        sample: item.sample,
+      })),
       ...freeTextSecrets.map((secret) => ({
         key: secret.key,
         source: secret.source,

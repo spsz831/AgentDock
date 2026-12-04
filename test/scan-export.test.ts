@@ -61,7 +61,9 @@ describe('scan → export → install closed loop', () => {
     const settingsPayload = await readJson(path.join(pkgDir, 'payload', 'sources', '.claude', 'settings.json')) as {
       env: Record<string, string>;
     };
-    expect(settingsPayload.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN}}');
+    // settings 与 mcp 的 env 同名 GITHUB_TOKEN 但值不同 → 占位符分键（_2），
+    // 避免 .env 回注时同名键互相覆盖。
+    expect(settingsPayload.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN_2}}');
     expect(settingsPayload.env.theme).toBe('dark');
 
     const mcpPayload = await readJson(path.join(pkgDir, 'payload', 'sources', '.agentdock-mcp.json')) as {
@@ -81,7 +83,7 @@ describe('scan → export → install closed loop', () => {
     const restoredSettings = (await readJson(path.join(target, '.claude', 'settings.json'))) as {
       env: Record<string, string>;
     };
-    expect(restoredSettings.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN}}');
+    expect(restoredSettings.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN_2}}');
 
     const restoredClaudeJson = (await readJson(path.join(target, '.claude.json'))) as {
       mcpServers: Record<string, unknown>;
@@ -112,14 +114,21 @@ describe('scan → export → install closed loop', () => {
     const settingsPayload = await readJson(path.join(pkgDir, 'payload', 'sources', '.claude', 'settings.json')) as {
       env: Record<string, string>;
     };
-    expect(settingsPayload.env.GITHUB_TOKEN).toBe(INJECTED);
+    // env 只提供基础键：mcp 的 GITHUB_TOKEN（先分配者）拿到真实值；
+    // settings 的同名异值分键为 _2，未提供则保留占位符，不再被同名覆盖。
+    expect(settingsPayload.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN_2}}');
+
+    const mcpPayload = await readJson(path.join(pkgDir, 'payload', 'sources', '.agentdock-mcp.json')) as {
+      mcpServers: Record<string, { env: Record<string, string> }>;
+    };
+    expect(mcpPayload.mcpServers.github.env.GITHUB_TOKEN).toBe(INJECTED);
 
     const target = await fs.mkdtemp(path.join(os.tmpdir(), 'ad-target-'));
     await installPackage(pkgDir, target);
     const restored = (await readJson(path.join(target, '.claude', 'settings.json'))) as {
       env: Record<string, string>;
     };
-    expect(restored.env.GITHUB_TOKEN).toBe(INJECTED);
+    expect(restored.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN_2}}');
 
     await cleanup([home, scanDir, pkgDir, target]);
   });
