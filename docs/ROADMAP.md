@@ -1,6 +1,6 @@
 # AgentDock 1.0 路线图
 
-> 状态：v0.9.0 已完成（未发布）；Phase A（稳定性契约）、Phase B（跨平台真机 CI）、Phase C（golden 样本，7 个核心样本达标）已完成。npm `latest` 仍为 v0.6.0。本文件定义从当前代码到 v1.0 的所需工作。
+> 状态：Phase A（稳定性契约）、Phase B（跨平台真机 CI）、Phase C（golden 样本，7 个核心样本达标）、Phase D（用户文档 + 安全自查修复）已完成，CI 三平台全绿；Phase E（1.0 发布）进行中。
 > 1.0 的核心标准：**稳定承诺 + 跨平台真机可用 + 真实场景可信 + 文档齐全**。
 
 ## 现状盘点（v0.9.0，基于实际仓库）
@@ -8,11 +8,11 @@
 | 维度 | 现状 | 离 1.0 的差距 |
 |------|------|--------------|
 | 命令 | scan/export/pack/verify/attest/keygen/sign/install/validate/doctor/report/list/diff/config/uninstall/sync 已齐 | 无 |
-| 测试 | 24 文件 / 137 测全绿（含 7 个 golden 样本还原一致），tsc/build 干净 | 样本库可持续扩充 |
+| 测试 | 24 文件 / 138 测全绿（含 7 个 golden 样本还原一致），tsc/build 干净 | 样本库可持续扩充 |
 | CI | `ci.yml` 为 `ubuntu` + `macos` + `windows` 三平台，含真机 `scan→pack→verify→install` e2e | 无（Phase B 已完成） |
 | 包格式 | manifest `version: 3` 写死；交付 lock 为 `schemaVersion: 1`；包元数据 `formatVersion: 1`（旧包兼容、未来版本清晰报错）；可选 Ed25519 `.sig` | 无（Phase A 已完成） |
 | 同步 | `sync pull/push/status` + `--with-env` + `--undo` 已实现（单机验证） | 缺双机真机 e2e |
-| 文档 | PRD / manifest / scan-design / README / CHANGELOG / STABILITY | 缺用户向 Quickstart / FAQ / 安全模型 |
+| 文档 | PRD / manifest / scan-design / README（含 Quickstart）/ CHANGELOG / STABILITY / troubleshooting / security | 无（Phase D 已完成） |
 | 机器输出 | `--json` 的 `schemaVersion: 1` 已常量化并写入 STABILITY 冻结 | 无（Phase A 已完成） |
 
 ## Phase A — 稳定性契约（✅ 已完成）
@@ -33,14 +33,14 @@
 - ✅ 顺带修复自由文本打码只替换前缀、残留尾部明文的缺陷。
 - 1.0 后可继续扩充样本（同名字段占位符覆盖、`.claude.json` 其他顶层键还原等已知限制见 CHANGELOG）。
 
-## Phase D — 用户文档与上手体验（约 3–5 天）
+## Phase D — 用户文档与上手体验（✅ 已完成）
 
-- `README` Quickstart（3 分钟跑通）。
-- `docs/troubleshooting.md`（常见坑 + 排错）。
-- `docs/security.md`（威胁模型：密钥打码、不覆盖、路径校验）。
-- 顺带做一次安全自查（往 home 写文件、跑 merge 逻辑，值得独立过一遍）。
+- ✅ `README` Quickstart（3 分钟跑通）。
+- ✅ `docs/troubleshooting.md`（常见坑 + 排错，含稳定错误码对照表）。
+- ✅ `docs/security.md`（威胁模型：密钥打码、不覆盖、路径校验）。
+- ✅ 安全自查：修复「merge 目标文件损坏时被包内容整体替换」缺陷（现为 CONFLICT 拒装，回归测试锁定）。
 
-## Phase E — 1.0 发布（约 1–2 天）
+## Phase E — 1.0 发布（🚧 进行中）
 
 - 版本号 `1.0.0`、`CHANGELOG` 收口、GitHub Release 标记 Latest、release notes 强调"稳定承诺"。
 

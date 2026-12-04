@@ -2,9 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-04
 
-Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准 + Phase D 用户文档（未发布，版本号仍为 0.9.0）。
+v1.0 稳定版：Phase A 稳定性契约 + Phase B 跨平台真机 CI + Phase C 真实配置样本金标准 + Phase D 用户文档。自本版本起，[STABILITY.md](./docs/STABILITY.md) 的冻结承诺正式生效——命令 / flag / 包格式（`formatVersion: 1`）/ `--json` schema（`schemaVersion: 1`）只在 MAJOR 版本变更；升级不破坏旧包。24 个测试文件、138 项测试，三平台（ubuntu / macOS / windows）真机 e2e 全绿。
 
 ### Added
 - **`docs/STABILITY.md`**：SemVer 承诺、命令 / flag 冻结清单、退出码约定、包格式与 `--json` 兼容策略、弃用流程。
