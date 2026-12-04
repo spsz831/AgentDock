@@ -189,11 +189,12 @@ async function rebuildIndex(root: string): Promise<SnapshotIndexEntry[]> {
       // 不是快照目录，跳过
     }
   }
-  return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return entries.sort((a, b) => b.id.localeCompare(a.id));
 }
 
 async function writeIndex(root: string, entries: SnapshotIndexEntry[]): Promise<void> {
-  const sorted = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // 快照 id 以 ISO 时间戳开头，按 id 倒序即时间倒序；同毫秒时 `-1` 后缀排在更前。
+  const sorted = [...entries].sort((a, b) => b.id.localeCompare(a.id));
   await writeJsonFile(indexPath(root), sorted.slice(0, MAX_INDEX_ENTRIES));
 }
 
@@ -216,10 +217,15 @@ export async function createSnapshot(options: CreateSnapshotOptions): Promise<Sn
     throw new Error(`SNAPSHOT_EMPTY: 在 ${options.root} 下未找到可快照的配置文件`);
   }
 
-  const id = newSnapshotId();
-  const dir = path.join(snapshotsDir(options.root), id);
-  if (await pathExists(dir)) {
-    throw new Error(`SNAPSHOT_EXISTS: 快照已存在：${dir}`);
+  const createdAt = new Date();
+  const baseId = newSnapshotId(createdAt);
+  let id = baseId;
+  let dir = path.join(snapshotsDir(options.root), id);
+  let suffix = 0;
+  while (await pathExists(dir)) {
+    suffix += 1;
+    id = `${baseId}-${suffix}`;
+    dir = path.join(snapshotsDir(options.root), id);
   }
   await ensureDirectory(path.join(dir, 'files'));
 
@@ -238,7 +244,7 @@ export async function createSnapshot(options: CreateSnapshotOptions): Promise<Sn
 
   const meta: SnapshotMeta = {
     id,
-    createdAt: new Date().toISOString(),
+    createdAt: createdAt.toISOString(),
     agent: options.agent,
     root: options.root,
     toolVersion: pkg.version,
@@ -280,7 +286,7 @@ export async function latestSnapshot(root: string, agent?: SnapshotAgent): Promi
   if (matches.length === 0) {
     return null;
   }
-  const newest = [...matches].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const newest = [...matches].sort((a, b) => b.id.localeCompare(a.id))[0];
   return loadSnapshot(root, newest.id);
 }
 

@@ -309,6 +309,24 @@ export interface SnapshotDiffData {
   summary: string;
 }
 
+export interface SnapshotHistoryEntry {
+  id: string;
+  createdAt: string;
+  agent: SnapshotAgent;
+  files: number;
+  redacted: boolean;
+  /** 最早一条快照没有可比对的前序，作为基线。 */
+  baseline: boolean;
+  changes: { added: number; removed: number; modified: number };
+  /** 相对上一快照发生变化的配置路径（最多 5 条）。 */
+  highlights: string[];
+}
+
+export interface SnapshotHistoryData {
+  dir: string;
+  entries: SnapshotHistoryEntry[];
+}
+
 export type RestoreAction = 'create' | 'overwrite' | 'skip';
 
 export interface RestorePlanEntry {

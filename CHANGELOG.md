@@ -4,14 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-配置可观测与可回滚：新增本地配置快照、逐键差异与恢复/撤销，`doctor` 增加「配置基线」检查。8 项新测试。
+配置可观测与可回滚：新增本地配置快照、逐键差异、时间线与恢复/撤销，`doctor` 增加「配置基线」与「MCP 重复定义」检查。12 项新测试。
 
 ### Added
 - **`agentdock snapshot [create|list]`**：采集 `.claude.json`、`.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml` 到 `~/.agentdock/snapshots/<id>/`（含 `snapshot.json` 元数据、`files/` 副本与 `index.json` 索引）；默认明文本地保存，`--redact` 对令牌类值打码。
 - **`agentdock diff --since-last` / `--snapshot <id|path>`**：按 JSON / TOML 路径逐键输出新增 / 删除 / 修改，值统一打码并截断；`--exit-code` 在有差异时退出 1。原 `diff <package> [target]` 安装包对比语义不变。
 - **`agentdock restore --snapshot <id>` / `--undo`**：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`restore --undo --apply` 可撤销最近一次恢复（撤销后清除记录，避免重复回滚）。
 - **`doctor` / `report` 新增「配置基线」检查（live）**：与本 agent 最近快照比对，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判 fail，并给出 `diff` / `restore` 命令；无快照时保持 pass 并提示先建立基线。
+- **`agentdock history`**：快照时间线，按「最新 → 最旧」逐条展示相对上一份快照的变化数量（新增 / 删除 / 修改）与最多 5 条关键路径；最早一条标记为基线。`--agent` / `--root` / `--json`。
 - 新增错误码 `SNAPSHOT_FAILED` / `SNAPSHOT_NOT_FOUND` / `RESTORE_FAILED` / `RESTORE_NO_UNDO`。
+- **`doctor` 新增「MCP 重复定义」检查（live）**：同一 MCP id 在 `.claude.json` / `.claude/settings.json` / `.claude/settings.local.json` 的根级 `mcpServers` 中重复——值不一致时 warn（重启后 `/mcp` 可能出现重复项），值一致时 info（可清理冗余）；对象按排序后比较，避免键顺序造成误报。
 
 ## [1.1.0] - 2026-12-04
 

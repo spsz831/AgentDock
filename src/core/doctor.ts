@@ -96,11 +96,92 @@ const BASELINE_CRITICAL_KEYS: Record<'claude' | 'codex', string[]> = {
   codex: ['model', 'model_providers', 'mcp_servers'],
 };
 
+interface McpSource {
+  file: string;
+  servers: Record<string, unknown>;
+}
+
+/** 稳定序列化（键排序），避免对象键顺序不同造成"假不一致"。 */
+function stableValue(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableValue).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableValue(record[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+/** 收集 Claude 各配置文件中根级 mcpServers（项目级定义不参与跨文件比对）。 */
+async function collectClaudeMcpSources(root: string): Promise<McpSource[]> {
+  const sources: McpSource[] = [];
+  for (const relPath of ['.claude.json', '.claude/settings.json', '.claude/settings.local.json']) {
+    const abs = path.join(root, ...relPath.split('/'));
+    if (!(await fileExists(abs))) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(await fs.readFile(abs, 'utf8')) as { mcpServers?: unknown };
+      const servers = parsed?.mcpServers;
+      if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
+        sources.push({ file: abs, servers: servers as Record<string, unknown> });
+      }
+    } catch {
+      // 解析失败已由 config-valid 检查报告
+    }
+  }
+  return sources;
+}
+
+/** 同一 MCP id 在多个配置文件中重复定义：值不一致 → warn，值一致 → info。 */
+async function mcpDuplicateCheck(root: string): Promise<DoctorCheck> {
+  const sources = await collectClaudeMcpSources(root);
+  const byId = new Map<string, { file: string; value: unknown }[]>();
+  for (const source of sources) {
+    for (const [id, value] of Object.entries(source.servers)) {
+      const list = byId.get(id) ?? [];
+      list.push({ file: source.file, value });
+      byId.set(id, list);
+    }
+  }
+
+  const findings: DoctorFinding[] = [];
+  for (const [id, defs] of [...byId.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (defs.length < 2) {
+      continue;
+    }
+    const files = defs.map((def) => path.basename(def.file));
+    const distinct = new Set(defs.map((def) => stableValue(def.value)));
+    if (distinct.size > 1) {
+      findings.push({
+        severity: 'warn',
+        message: `MCP "${id}" 在 ${files.join('、')} 中重复定义且值不一致；重启后 /mcp 可能出现重复项`,
+        path: defs.map((def) => def.file).join(', '),
+      });
+    } else {
+      findings.push({
+        severity: 'info',
+        message: `MCP "${id}" 在 ${files.join('、')} 中重复定义（值一致，可清理冗余）`,
+        path: defs.map((def) => def.file).join(', '),
+      });
+    }
+  }
+
+  return makeCheck(
+    'mcp-duplicate',
+    'MCP 重复定义',
+    findings,
+    '未发现同一 MCP 在多个配置文件中重复定义',
+    '同一 MCP id 在多处定义时，Claude Code 可能加载出重复项（`/mcp` 出现两次）或按加载顺序覆盖。保留一处（推荐 `.claude.json` 的全局 `mcpServers`），删除 `.claude/settings*.json` 中的重复定义后重启。',
+  );
+}
+
 /**
  * 配置基线：与本 agent 最近一次快照比对，发现大面积顶层键减少或关键项消失时判失败。
  * 无快照时保持 pass，仅提示先建立基线（避免升级后首次体检即报警）。
- */
-async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
+ */async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
   const latest = await latestSnapshot(root, agent).catch(() => null);
   if (!latest) {
     return {
@@ -434,7 +515,10 @@ async function doctorLiveClaude(root: string): Promise<DoctorCheck[]> {
   }
   checks.push(supplyChainCheck(supplyFindings));
 
-  // 6. 配置基线：与最近快照比对，识别大面积改写
+  // 6. MCP 重复定义：同一 id 在多个配置文件中重复
+  checks.push(await mcpDuplicateCheck(root));
+
+  // 7. 配置基线：与最近快照比对，识别大面积改写
   checks.push(await configBaselineCheck(root, 'claude'));
 
   return checks;

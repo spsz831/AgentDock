@@ -154,11 +154,12 @@ restore/
 | `sign` | 对包的 `agentdock.lock.json` 做 detached 签名，默认写出 `<包>.sig`；目录与 zip 均支持 | `agentdock sign ./pkg.zip` |
 | `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 只预览不落盘 | `agentdock install ./pkg ~` |
 | `validate` | 校验 manifest 合法性 | `agentdock validate ./pkg/manifest.resolved.json` |
-| `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
+| `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密、MCP 重复定义（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
 | `snapshot` | 采集关键配置文件（`.claude.json` / `settings.json` / `config.toml`）为本地快照；`list` 查看历史，`--redact` 打码敏感值 | `agentdock snapshot` · `agentdock snapshot list` |
+| `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
 | `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |
 | `uninstall` | 反向卸载：移除包安装的文件/目录，按「与包内容是否一致」安全删除，merge 条目精确摘回包贡献的键（不动用户改动） | `agentdock uninstall ./pkg ~` |
@@ -229,6 +230,7 @@ AGENTDOCK_SYNC_PASSPHRASE='你的口令' agentdock sync pull /mnt/share/ai-env -
 # 建立基线：只采集关键配置文件，存到 ~/.agentdock/snapshots/<时间戳>/
 agentdock snapshot
 agentdock snapshot list
+agentdock history                    # 时间线：每次快照相对上一份改了什么
 agentdock snapshot --redact          # 敏感值打码后保存（结构与键名仍可比对）
 
 # 与最近快照逐键比对（新增 / 删除 / 修改；值统一打码）

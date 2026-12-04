@@ -157,6 +157,43 @@ describe('cli restore', () => {
   });
 });
 
+describe('cli history', () => {
+  it('按时间线输出每次快照相对上一份的变更摘要', async () => {
+    const root = await makeHome('ad-history-');
+    await runCli(['snapshot', '--root', root]);
+
+    const claudeJson = JSON.parse(await fs.readFile(path.join(root, '.claude.json'), 'utf8'));
+    delete claudeJson.numStartups;
+    claudeJson.theme = 'light';
+    await write(root, '.claude.json', JSON.stringify(claudeJson, null, 2));
+
+    const settings = JSON.parse(await fs.readFile(path.join(root, '.claude', 'settings.json'), 'utf8'));
+    settings.model = 'model-b';
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify(settings, null, 2));
+
+    await runCli(['snapshot', '--root', root]);
+
+    const res = await runCli(['history', '--root', root, '--json']);
+    expect(res.exitCode).toBe(0);
+    const entries = lastJson(res).data.entries;
+    expect(entries).toHaveLength(2);
+    expect(entries[0].baseline).toBe(false);
+    expect(entries[0].changes).toEqual({ added: 1, removed: 1, modified: 1 });
+    expect(entries[0].highlights).toContain('.claude/settings.json#model');
+    expect(entries[1].baseline).toBe(true);
+  });
+
+  it('无快照时输出空时间线', async () => {
+    const root = await makeHome('ad-history-none-');
+
+    const json = await runCli(['history', '--root', root, '--json']);
+    expect(lastJson(json).data.entries).toEqual([]);
+
+    const human = await runCli(['history', '--root', root]);
+    expect(human.stdout.join('\n')).toContain('No snapshots yet');
+  });
+});
+
 describe('doctor config-baseline', () => {
   it('顶层键大面积减少时判为失败', async () => {
     const root = await makeHome('ad-baseline-');

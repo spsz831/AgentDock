@@ -38,6 +38,7 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 | `uninstall` | `<package> [target]` | `--dry-run`、`--force`、`--json` |
 | `sync` | `push|pull|status [target]` | `--apply`、`--dry-run`、`--overwrite`、`--backup`、`--with-env`、`--undo`、`--root <dir>`、`--agent`、`--mode <full|selective>`、`--include <rule>`、`--exclude <rule>`、`--config <file>`、`--json` |
 | `snapshot` | `[create|list]` | `--agent <claude|codex|all>`、`--root <dir>`、`--redact`、`--json` |
+| `history` | — | `--agent <claude|codex|all>`、`--root <dir>`、`--json` |
 | `restore` | — | `--snapshot <id|path>`、`--undo`、`--apply`、`--root <dir>`、`--json` |
 | `--help` / `-h` | — | — |
 | `--version` / `-v` | — | — |

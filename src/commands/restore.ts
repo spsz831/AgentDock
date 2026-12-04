@@ -37,7 +37,7 @@ export async function runRestoreCommand(options: ParsedCliOptions = {}): Promise
   try {
     if (options.undo === true) {
       const { snapshot, entries } = await prepareUndo(root);
-      const apply = options.apply === true;
+      const apply = options.apply === true && options.dryRun !== true;
       let result: RestoreResultData | undefined;
       if (apply) {
         result = await applyUndo(root, snapshot, entries);
@@ -73,7 +73,7 @@ export async function runRestoreCommand(options: ParsedCliOptions = {}): Promise
 
     const snapshot = await loadSnapshot(root, options.snapshot);
     const entries = await planRestore(root, snapshot);
-    const apply = options.apply === true;
+    const apply = options.apply === true && options.dryRun !== true;
     let result: RestoreResultData | undefined;
     if (apply) {
       result = await applyRestore(root, snapshot, entries);

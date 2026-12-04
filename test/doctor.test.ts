@@ -36,6 +36,35 @@ describe('doctor', () => {
     expect(report.checks.find((c) => c.id === 'config-valid')?.status).toBe('pass');
   });
 
+  it('live: same MCP id with different values across files is a warning', async () => {
+    const home = await makeTempDir('doc-mcp-dup-');
+    await writeFile(
+      path.join(home, '.claude.json'),
+      JSON.stringify({ mcpServers: { github: { command: 'npx', args: ['-y', 'a'] } } }),
+    );
+    await writeFile(
+      path.join(home, '.claude', 'settings.json'),
+      JSON.stringify({ mcpServers: { github: { command: 'npx', args: ['-y', 'b'] } } }),
+    );
+
+    const report = await runDoctor({ agent: 'claude', root: home });
+    const check = report.checks.find((c) => c.id === 'mcp-duplicate');
+    expect(check?.status).toBe('warn');
+    expect(check?.findings.some((f) => f.severity === 'warn' && f.message.includes('github'))).toBe(true);
+  });
+
+  it('live: identical duplicate MCP definition passes with an info note', async () => {
+    const home = await makeTempDir('doc-mcp-same-');
+    const def = { github: { command: 'npx', args: ['-y', 'a'] } };
+    await writeFile(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: def }));
+    await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ mcpServers: def }));
+
+    const report = await runDoctor({ agent: 'claude', root: home });
+    const check = report.checks.find((c) => c.id === 'mcp-duplicate');
+    expect(check?.status).toBe('pass');
+    expect(check?.findings.some((f) => f.severity === 'info' && f.message.includes('github'))).toBe(true);
+  });
+
   it('live: real token inside a free-text skill file FAILS (reverse case)', async () => {
     const home = await makeTempDir('doc-leak-');
     await writeFile(
