@@ -1,6 +1,6 @@
 # AgentDock 1.0 路线图
 
-> 状态：Phase A（稳定性契约）、Phase B（跨平台真机 CI）、Phase C（golden 样本，7 个核心样本达标）、Phase D（用户文档 + 安全自查修复）已完成，CI 三平台全绿；Phase E（1.0 发布）进行中。
+> 状态：Phase A–E 全部完成，v1.0.0 已发布至 npm（latest，provenance）与 GitHub Release（2026-12-04）。本文件保留作为 1.0 交付过程的记录；后续工作见文末「1.0 后」方向。
 > 1.0 的核心标准：**稳定承诺 + 跨平台真机可用 + 真实场景可信 + 文档齐全**。
 
 ## 现状盘点（v0.9.0，基于实际仓库）
@@ -40,9 +40,16 @@
 - ✅ `docs/security.md`（威胁模型：密钥打码、不覆盖、路径校验）。
 - ✅ 安全自查：修复「merge 目标文件损坏时被包内容整体替换」缺陷（现为 CONFLICT 拒装，回归测试锁定）。
 
-## Phase E — 1.0 发布（🚧 进行中）
+## Phase E — 1.0 发布（✅ 已完成）
 
-- 版本号 `1.0.0`、`CHANGELOG` 收口、GitHub Release 标记 Latest、release notes 强调"稳定承诺"。
+- ✅ 版本号 `1.0.0`、`CHANGELOG` 收口、GitHub Release 标记 Latest、release notes 强调"稳定承诺"。
+- ✅ npm Trusted Publishing（OIDC）发布 `agentdock-cli@1.0.0`，附 provenance。
+
+## 1.0 后（候选方向，未排期）
+
+- 扩充 golden 样本库（同名字段占位符冲突场景等）。
+- 双机真机 sync e2e。
+- 按 PRD §12 跑验证计划（传播内容、访谈、采用信号）。
 
 ## 排期（单人维护节奏）
 
