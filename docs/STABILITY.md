@@ -103,3 +103,15 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 - 人类可读输出（普通 stdout / stderr）的措辞与排版。
 - 错误 `message` 的具体文案（稳定的是错误码）。
 - 未标注为稳定的实验性 flag（会在文档中明确标注）。
+
+## 7. 发布节奏
+
+版本号表达兼容性，不表达开发进度。为避免“每天一个 minor”，发布遵循以下规则：
+
+1. **master 持续合并，不在功能提交上打 tag。** 功能可以随时进 master，但只有准备发版时才创建 `vX.Y.Z` tag。
+2. **MINOR 按功能域聚合。** 一个完整功能域（如“语义化迁移”“快照能力”）完成后升一次 MINOR；同一功能域内的迭代不单独占版本号。
+3. **PATCH 只修缺陷。** 不夹带新功能；文档与内部重构可以随 PATCH 发布。
+4. **发版前三方对齐**：`tag`、`package.json` 的 `version`、`CHANGELOG` 顶部条目必须一致；CI 的 Publish 工作流会在发布前校验 tag 与 `package.json`。
+5. **不补发跳过的版本号。** 若某个计划版本未发布，直接并入下一个 MINOR，不回头补 tag / 补 npm 版本，避免 `latest` 被旧版本覆盖。
+6. **npm `latest` 只指向最新稳定版**；预发布使用 `--tag next`，不得覆盖 `latest`。
+7. 下一计划版本为 **1.5.0**；除非出现用户可见缺陷，1.4.x 不再新增 PATCH。
