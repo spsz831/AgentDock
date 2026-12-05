@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { defaultScanRoot } from '../core/scan';
 import { listAgentAdapters } from '../agents/registry';
+import { agentSemanticProfile, semanticPaths } from '../agents/semantic';
 import { pathExists } from '../utils/fs';
 import type { CommandResult, ParsedCliOptions } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
@@ -13,9 +14,9 @@ export interface AgentCatalogEntry {
   aliases: string[];
   installed: boolean;
   experimental: boolean;
-  /** 已存在的配置文件（相对主目录）。 */
+  /** 已存在的配置文件 / 语义目录（相对主目录）。 */
   configFiles: string[];
-  /** 声明支持但当前不存在的配置文件。 */
+  /** 声明支持但当前不存在的配置文件 / 语义目录。 */
   missingFiles: string[];
   note?: string;
 }
@@ -37,7 +38,10 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
   try {
     const agents: AgentCatalogEntry[] = [];
     for (const adapter of listAgentAdapters()) {
-      const declared = adapter.configFiles().map((file) => file.relPath);
+      const declared = [...new Set([
+        ...adapter.configFiles().map((file) => file.relPath),
+        ...semanticPaths(agentSemanticProfile(adapter.id)),
+      ])];
       const existing: string[] = [];
       const missing: string[] = [];
       for (const relPath of declared) {

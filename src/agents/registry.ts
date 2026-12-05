@@ -12,6 +12,8 @@
 
 import path from 'node:path';
 import { pathExists } from '../utils/fs';
+import { appDataDir, joinRel, vsCodeUser } from './paths';
+import { agentSemanticProfile, semanticPaths } from './semantic';
 
 export type AgentConfigKind = 'json' | 'jsonc' | 'yaml' | 'toml' | 'text';
 
@@ -39,17 +41,6 @@ export interface AgentAdapter {
   note?: string;
 }
 
-function joinRel(...parts: string[]): string {
-  return parts.join('/');
-}
-
-/** Windows 使用 AppData/Roaming，macOS 使用 Library/Application Support，Linux 使用 XDG .config。 */
-export function appDataDir(): string {
-  if (process.platform === 'win32') return 'AppData/Roaming';
-  if (process.platform === 'darwin') return 'Library/Application Support';
-  return '.config';
-}
-
 function json(relPath: string): AgentConfigFile {
   return { relPath, kind: 'json' };
 }
@@ -68,10 +59,6 @@ function toml(relPath: string): AgentConfigFile {
 
 function text(relPath: string): AgentConfigFile {
   return { relPath, kind: 'text' };
-}
-
-export function vsCodeUser(appName: string): string {
-  return joinRel(appDataDir(), appName, 'User');
 }
 
 export const AGENT_ADAPTERS: AgentAdapter[] = [
@@ -468,7 +455,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     criticalKeys: ['model', 'providers', 'mcp'],
     mcpKeys: ['mcp', 'mcpServers'],
     configFiles: () => [yaml('.dsh/settings.yaml')],
-    note: 'profiles/*/cordis.patch.yml 需要目录通配，计划在 v1.4 支持。',
+    note: 'profiles/*/cordis.patch.yml 自 v1.4 起按目录通配采集；profile 内的 MCP 以整文件合并迁移。',
   },
   {
     id: 'pi',
@@ -555,14 +542,18 @@ export function agentMcpKeys(agent: string): string[] {
   return adapter ? [...adapter.mcpKeys] : [];
 }
 
-/** 主目录下是否存在该工具的任意配置文件。 */
+/** 主目录下是否存在该工具的任意配置文件 / 语义目录。 */
 export async function isAgentInstalled(root: string, agent: string): Promise<boolean> {
   const adapter = resolveAgentAdapter(agent);
   if (!adapter) {
     return false;
   }
-  for (const file of adapter.configFiles()) {
-    const abs = path.join(root, ...file.relPath.split('/'));
+  const declared = new Set([
+    ...adapter.configFiles().map((file) => file.relPath),
+    ...semanticPaths(agentSemanticProfile(adapter.id)),
+  ]);
+  for (const relPath of declared) {
+    const abs = path.join(root, ...relPath.split('/'));
     if (await pathExists(abs)) {
       return true;
     }

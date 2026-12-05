@@ -13,8 +13,12 @@ All notable changes to this project will be documented in this file.
 - `uninstall` 撤销整文件合并后清理空的 MCP 容器；完全由包创建的配置在卸载后保留文件路径、清空包内容，避免误删用户依赖的配置文件。
 - `uninstall` 的 YAML / JSONC 反合并纳入回归测试。
 
+### Changed
+- `agents` / `doctor --agent all` 的安装检测纳入语义目录：只有 `.codebuddy/skills/`、规则目录等存在时也会识别为已安装，不再要求必须有配置文件。
+- 新增注册表「路径唯一归属」测试：共用 `~/.gemini` 的 Gemini CLI 与 Antigravity 各自只认领自己的文件，避免重复采集。
+
 ### Tests
-- 全套 28 个文件 / 187 项测试通过。
+- 全套 28 个文件 / 189 项测试通过。
 
 ## [1.4.1] - 2026-12-05
 

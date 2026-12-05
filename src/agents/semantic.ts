@@ -19,7 +19,7 @@
  */
 
 import type { ConfigKind } from '../utils/config-format';
-import { appDataDir, vsCodeUser } from './registry';
+import { appDataDir, vsCodeUser } from './paths';
 
 export interface SemanticFile {
   relPath: string;
@@ -230,4 +230,24 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
 
 export function agentSemanticProfile(agentId: string): AgentSemanticProfile | undefined {
   return AGENT_SEMANTICS[agentId];
+}
+
+/**
+ * 语义层声明的全部文件 / 目录（相对主目录）。
+ * 用于安装检测：只有 skills/ 等目录存在时也应视为「本机有该工具」。
+ */
+export function semanticPaths(profile: AgentSemanticProfile | undefined): string[] {
+  if (!profile) {
+    return [];
+  }
+  const paths = new Set<string>();
+  for (const item of profile.mcp ?? []) paths.add(item.relPath);
+  for (const item of profile.configs ?? []) paths.add(item.relPath);
+  for (const item of profile.instructions ?? []) paths.add(item.relPath);
+  for (const dir of profile.ruleDirs ?? []) paths.add(dir);
+  for (const dir of profile.skillDirs ?? []) paths.add(dir);
+  for (const dir of profile.agentDirs ?? []) paths.add(dir);
+  for (const dir of profile.agentJsonDirs ?? []) paths.add(dir);
+  for (const dir of profile.configDirs ?? []) paths.add(dir);
+  return [...paths];
 }

@@ -6,6 +6,8 @@ import { runCli } from '../src/cli';
 import {
   AGENT_ADAPTERS,
   agentConfigFiles,
+  detectInstalledAgents,
+  isAgentInstalled,
   normalizeAgentId,
   resolveAgentAdapter,
 } from '../src/agents/registry';
@@ -70,6 +72,37 @@ describe('agent registry', () => {
     expect(installed.sort()).toEqual(['gemini', 'omp']);
     const gemini = data.agents.find((agent: any) => agent.id === 'gemini');
     expect(gemini.configFiles).toContain(geminiPath);
+  });
+
+  it('只有语义目录（如 CodeBuddy skills/）时也视为已安装', async () => {
+    const root = await makeRoot('ad-agents-semantic-');
+    await writeRel(root, '.codebuddy/skills/review/SKILL.md', '# review\n');
+
+    expect(await isAgentInstalled(root, 'codebuddy')).toBe(true);
+    expect(await detectInstalledAgents(root)).toContain('codebuddy');
+
+    const res = await runCli(['agents', '--root', root, '--json']);
+    expect(res.exitCode).toBe(0);
+    const codebuddy = lastJson(res).data.agents.find((agent: any) => agent.id === 'codebuddy');
+    expect(codebuddy.installed).toBe(true);
+    expect(codebuddy.configFiles).toContain('.codebuddy/skills');
+  });
+
+  it('共用 ~/.gemini 的工具按文件归属，不重复声明', () => {
+    const declared = AGENT_ADAPTERS.flatMap((adapter) => (
+      adapter.configFiles().map((file) => ({ owner: adapter.id, relPath: file.relPath }))
+    ));
+    const owners = new Map<string, string[]>();
+    for (const item of declared) {
+      const list = owners.get(item.relPath) ?? [];
+      list.push(item.owner);
+      owners.set(item.relPath, list);
+    }
+    const conflicts = [...owners.entries()].filter(([, list]) => new Set(list).size > 1);
+    expect(conflicts, `重复归属：${JSON.stringify(conflicts)}`).toEqual([]);
+
+    expect(declaredPaths('gemini')).not.toContain('.gemini/config/mcp_config.json');
+    expect(declaredPaths('antigravity')).not.toContain('.gemini/settings.json');
   });
 });
 
