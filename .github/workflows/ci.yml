@@ -48,7 +48,11 @@ jobs:
           node-version: 22
 
       - name: Install CLI probes
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4 opencode-ai@1.19.6
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4
+
+      # OpenCode 依赖 postinstall 下载对应平台二进制，不能加 --ignore-scripts。
+      - name: Install OpenCode probe CLI
+        run: npm install -g opencode-ai@1.19.6
 
       - name: Probe Pi user-level MCP path
         shell: bash
