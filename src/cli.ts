@@ -76,6 +76,10 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       options.exitCode = true;
       continue;
     }
+    if (arg === '--if-changed') {
+      options.ifChanged = true;
+      continue;
+    }
     if (arg === '--zip') {
       options.zip = true;
       continue;

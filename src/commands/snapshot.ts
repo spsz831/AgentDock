@@ -1,5 +1,5 @@
 import { defaultScanRoot } from '../core/scan';
-import { createSnapshot, listSnapshots, snapshotsDir } from '../core/snapshot';
+import { createSnapshot, findUnchangedSnapshot, listSnapshots, snapshotsDir } from '../core/snapshot';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions, SnapshotAgent } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
@@ -58,12 +58,34 @@ export async function runSnapshotCommand(
     }
 
     const agent: SnapshotAgent = options.agent ?? 'all';
+
+    if (options.ifChanged === true) {
+      const unchanged = await findUnchangedSnapshot(root, agent);
+      if (unchanged) {
+        if (options.json === true) {
+          return {
+            exitCode: 0,
+            stdout: [toJsonLine('snapshot', true, {
+              action: 'create',
+              created: false,
+              skipped: true,
+              snapshotId: unchanged.id,
+              agent,
+              root,
+            }, [])],
+            stderr: [],
+          };
+        }
+        return { exitCode: 0, stdout: [t('snapshot.unchanged', { id: unchanged.id })], stderr: [] };
+      }
+    }
+
     const meta = await createSnapshot({ root, agent, redact: options.redact === true });
 
     if (options.json === true) {
       return {
         exitCode: 0,
-        stdout: [toJsonLine('snapshot', true, { action: 'create', ...meta }, [])],
+        stdout: [toJsonLine('snapshot', true, { action: 'create', created: true, ...meta }, [])],
         stderr: [],
       };
     }

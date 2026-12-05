@@ -147,6 +147,8 @@ export interface ParsedCliOptions {
   redact?: boolean;
   /** `diff`：存在差异时以退出码 1 结束，便于 CI 使用。 */
   exitCode?: boolean;
+  /** `snapshot`：配置与最近快照一致时不重复创建。 */
+  ifChanged?: boolean;
 }
 
 export interface CommandResult {

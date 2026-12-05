@@ -157,6 +157,33 @@ describe('cli restore', () => {
   });
 });
 
+describe('cli snapshot --if-changed', () => {
+  it('无变化时跳过，有变化时创建新快照', async () => {
+    const root = await makeHome('ad-ifchanged-');
+    await runCli(['snapshot', '--root', root]);
+    const first = await snapshotId(root);
+
+    const skipped = await runCli(['snapshot', '--if-changed', '--root', root, '--json']);
+    expect(skipped.exitCode).toBe(0);
+    const skippedData = lastJson(skipped).data;
+    expect(skippedData.created).toBe(false);
+    expect(skippedData.snapshotId).toBe(first);
+
+    let list = await runCli(['snapshot', 'list', '--root', root, '--json']);
+    expect(lastJson(list).data.snapshots).toHaveLength(1);
+
+    const settings = JSON.parse(await fs.readFile(path.join(root, '.claude', 'settings.json'), 'utf8'));
+    settings.model = 'model-b';
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify(settings, null, 2));
+
+    const created = await runCli(['snapshot', '--if-changed', '--root', root, '--json']);
+    expect(lastJson(created).data.created).toBe(true);
+
+    list = await runCli(['snapshot', 'list', '--root', root, '--json']);
+    expect(lastJson(list).data.snapshots).toHaveLength(2);
+  });
+});
+
 describe('cli history', () => {
   it('按时间线输出每次快照相对上一份的变更摘要', async () => {
     const root = await makeHome('ad-history-');

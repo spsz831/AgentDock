@@ -364,6 +364,39 @@ export async function readLiveConfig(root: string, agent: SnapshotAgent): Promis
   return contents;
 }
 
+/**
+ * 当前配置与最近快照完全一致时返回该快照元数据，否则返回 null。
+ * 用于 `snapshot --if-changed`：定时任务里没变化就不重复落盘。
+ */
+export async function findUnchangedSnapshot(root: string, agent: SnapshotAgent): Promise<SnapshotMeta | null> {
+  const latest = await latestSnapshot(root, agent);
+  // agent 范围不同（如已有 all 快照、本次只采 claude）时视为有变化，避免漏采
+  if (!latest || latest.meta.agent !== agent) {
+    return null;
+  }
+
+  const stored = await readSnapshotContents(latest);
+  const live = await readLiveConfig(root, agent);
+  if (stored.size !== live.size) {
+    return null;
+  }
+
+  for (const [relPath, current] of live) {
+    const before = stored.get(relPath);
+    if (!before) {
+      return null;
+    }
+    // 快照若已脱敏，比对前同样对当前内容脱敏，避免每次都判定为变化
+    const comparable = latest.meta.redacted
+      ? Buffer.from(redactConfigText(relPath, current.toString('utf8')), 'utf8')
+      : current;
+    if (hashBuffer(before) !== hashBuffer(comparable)) {
+      return null;
+    }
+  }
+  return latest.meta;
+}
+
 /** 生成恢复计划（不写盘）。 */
 export async function planRestore(root: string, snapshot: LoadedSnapshot): Promise<RestorePlanEntry[]> {
   const contents = await readSnapshotContents(snapshot);
@@ -428,6 +461,7 @@ export async function applyRestore(
   };
 }
 
+/** 恢复最近一次恢复前快照所需的上下文。 */
 async function readRestoreRecord(root: string): Promise<RestoreRecord> {
   try {
     return await readJsonFile<RestoreRecord>(restoreRecordPath(root));
