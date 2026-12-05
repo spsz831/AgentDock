@@ -111,9 +111,39 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Pi | confirmed | https://docs.pi.dev/latest/configuration |
 | omp（oh-my-pi） | documented | https://github.com/can1357/oh-my-pi |
 
-以下 `documented` 工具尚未在注册表里登记来源，属于待补清单；补齐前不应升级为 `confirmed`：
+其余 `documented` 工具的官方来源：
 
-- OpenCode、Antigravity、Qoder、Cline、Windsurf、Roo Code、Kilo Code、Goose、Qwen、Kiro、Aider、Zed、LM Studio、Claude Desktop、Amp、Kimi、Amazon Q、Warp、Junie、iFlow、Comate、gptme、Factory Droid、Void、PearAI、DeepSeek Harness。
+| 工具 | 来源 |
+|---|---|
+| OpenCode | https://opencode.ai/docs/ |
+| Antigravity | https://antigravity.google/docs |
+| Qoder | https://docs.qoder.com/ |
+| Cline | https://docs.cline.bot/ |
+| Windsurf | https://docs.windsurf.com/ |
+| Roo Code | https://docs.roocode.com/ |
+| Kilo Code | https://kilocode.ai/docs |
+| Goose | https://block.github.io/goose/ |
+| Qwen Code | https://github.com/QwenLM/qwen-code |
+| Kiro | https://kiro.dev/docs/ |
+| Aider | https://aider.chat/docs/ |
+| Zed | https://zed.dev/docs |
+| Crush | https://github.com/charmbracelet/crush |
+| Claude Desktop | https://modelcontextprotocol.io/docs/develop/connect-local-servers |
+| LM Studio | https://lmstudio.ai/docs/ |
+| Kimi Code CLI | https://www.kimi.com/code/docs/ |
+| iFlow CLI | https://platform.iflow.cn/cli/configuration/settings |
+| Junie | https://www.jetbrains.com/help/junie/ |
+| Amazon Q | https://docs.aws.amazon.com/amazonq/ |
+| Amp | https://ampcode.com/manual |
+| Factory Droid | https://docs.factory.ai/ |
+| Warp | https://docs.warp.dev/ |
+| Comate | https://comate.baidu.com/ |
+| gptme | https://gptme.org/docs/ |
+| Void | https://github.com/voideditor/void |
+| PearAI | https://github.com/trypear/pearai-app |
+| DeepSeek Harness | https://www.npmjs.com/package/@ai-thinker/deepseek-harness-cli |
+
+`documented` 只代表“有官方来源”，不代表真实安装已验证；升级为 `confirmed` 仍需本机扫描或 CI 探针。
 
 补充来源时：
 

@@ -172,14 +172,21 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
     agentDirs: ['.codebuddy/agents'],
   },
   kimi: {
-    mcp: [mcp('.kimi-code/mcp.json', 'json', 'mcpServers')],
+    mcp: [
+      mcp('.kimi-code/mcp.json', 'json', 'mcpServers'),
+      mcp('.kimi/mcp.json', 'json', 'mcpServers'),
+    ],
     configs: [
+      file('.kimi-code/config.toml', 'toml'),
       file('.kimi/config.toml', 'toml'),
       file('.kimi/config.json', 'json'),
     ],
   },
   iflow: {
-    mcp: [mcp('.iflow/settings.json', 'json', 'mcpServers')],
+    mcp: [
+      mcp('.iflow/mcp/config.json', 'json', 'mcpServers'),
+      mcp('.iflow/settings.json', 'json', 'mcpServers'),
+    ],
     instructions: [file('.iflow/IFLOW.md', 'text')],
   },
   junie: {

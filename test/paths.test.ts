@@ -39,6 +39,11 @@ describe('跨平台安装路径（Windows / macOS / Linux）', () => {
     }
   });
 
+  it('Kimi / iFlow 使用官方用户级目录', () => {
+    expect(agentConfigFiles('kimi')).toContainEqual({ relPath: '.kimi-code/config.toml', kind: 'toml' });
+    expect(agentConfigFiles('iflow')).toContainEqual({ relPath: '.iflow/mcp/config.json', kind: 'json' });
+  });
+
   it('omp 使用官方用户级目录 ~/.omp/agent', () => {
     const paths = agentConfigFiles('omp').map((file) => file.relPath);
     expect(paths).toContain('.omp/agent/config.yml');

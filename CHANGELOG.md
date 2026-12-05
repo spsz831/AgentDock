@@ -28,7 +28,8 @@ All notable changes to this project will be documented in this file.
 - CI `path-probe` 从 Pi 扩展到 Gemini CLI 与 Codex：三平台隔离 HOME 中执行 `mcp add` 并断言落盘路径。
 - 新增 `docs/verification.md`：说明三档可信度、CI 探针隔离方式（含 Codex 必须用 `CODEX_HOME`）、新增探针步骤与静态审计流程。
 - omp（oh-my-pi）路径修正为 `~/.omp/agent/mcp.json`（`mcpServers`）+ `config.yml` / `models.yml`，旧版 `config.yml` 内的 `mcp` 键继续兼容。
-- 静态审计补充来源：9 款 `confirmed` 工具全部登记官方文档链接，并由测试强制“confirmed 必须有来源”；其余待补工具在 `docs/verification.md` 列出清单。
+- 静态审计补充来源：37 款工具全部登记官方文档链接，测试强制“每个工具必须有来源”；`confirmed` 仍需额外通过本机或 CI 真实验证。
+- Kimi 路径按官方文档补 `.kimi-code/config.toml` 与旧版 `.kimi/mcp.json`；iFlow 补全局 MCP 文件 `~/.iflow/mcp/config.json`。
 
 
 
@@ -36,7 +37,7 @@ All notable changes to this project will be documented in this file.
 
 
 ### Tests
-- 全套 29 个文件 / 195 项测试通过。
+- 全套 29 个文件 / 196 项测试通过。
 
 ## [1.4.1] - 2026-12-05
 

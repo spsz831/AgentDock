@@ -362,11 +362,13 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     criticalKeys: ['model', 'provider', 'providers'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
+      toml('.kimi-code/config.toml'),
+      json('.kimi-code/mcp.json'),
       toml('.kimi/config.toml'),
       json('.kimi/config.json'),
-      json('.kimi-code/mcp.json'),
+      json('.kimi/mcp.json'),
     ],
-    note: '全局设置 ~/.kimi/config.toml；MCP 单独存放在 ~/.kimi-code/mcp.json（官方文档）。',
+    note: '新版 Kimi Code CLI 使用 ~/.kimi-code/config.toml + mcp.json；旧版 kimi-cli 的 ~/.kimi 路径继续兼容。',
   },
   {
     id: 'iflow',
@@ -374,8 +376,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     displayName: 'iFlow CLI（心流）',
     criticalKeys: ['modelName', 'apiKey', 'selectedAuthType'],
     mcpKeys: ['mcpServers', 'mcp'],
-    configFiles: () => [json('.iflow/settings.json')],
-    note: '官方文档确认 ~/.iflow/settings.json；MCP 是否独立文件待实测。',
+    configFiles: () => [json('.iflow/settings.json'), json('.iflow/mcp/config.json')],
+    note: '官方文档确认全局 MCP 在 ~/.iflow/mcp/config.json；~/.iflow/settings.json 继续兼容读取。',
   },
   {
     id: 'junie',
@@ -506,6 +508,44 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     note: '官方文档确认用户级目录 ~/.pi/agent：MCP 在 mcp.json（mcpServers），auth.json 含凭据不纳入迁移；PI_CODING_AGENT_DIR 可覆盖目录。',
   },
 ];
+
+/**
+ * `documented` 工具的官方来源。`confirmed` 工具在定义里单独声明，避免被这里覆盖。
+ * 只放稳定入口，不放容易失效的深层锚点。
+ */
+const AGENT_DOCS: Record<string, string> = {
+  antigravity: 'https://antigravity.google/docs',
+  opencode: 'https://opencode.ai/docs/',
+  qoder: 'https://docs.qoder.com/',
+  cline: 'https://docs.cline.bot/',
+  windsurf: 'https://docs.windsurf.com/',
+  'roo-code': 'https://docs.roocode.com/',
+  'kilo-code': 'https://kilocode.ai/docs',
+  goose: 'https://block.github.io/goose/',
+  qwen: 'https://github.com/QwenLM/qwen-code',
+  kiro: 'https://kiro.dev/docs/',
+  aider: 'https://aider.chat/docs/',
+  zed: 'https://zed.dev/docs',
+  crush: 'https://github.com/charmbracelet/crush',
+  'claude-desktop': 'https://modelcontextprotocol.io/docs/develop/connect-local-servers',
+  'lm-studio': 'https://lmstudio.ai/docs/',
+  kimi: 'https://www.kimi.com/code/docs/',
+  iflow: 'https://platform.iflow.cn/cli/configuration/settings',
+  junie: 'https://www.jetbrains.com/help/junie/',
+  'amazon-q': 'https://docs.aws.amazon.com/amazonq/',
+  amp: 'https://ampcode.com/manual',
+  'factory-droid': 'https://docs.factory.ai/',
+  warp: 'https://docs.warp.dev/',
+  comate: 'https://comate.baidu.com/',
+  gptme: 'https://gptme.org/docs/',
+  void: 'https://github.com/voideditor/void',
+  pearai: 'https://github.com/trypear/pearai-app',
+  'deepseek-harness': 'https://www.npmjs.com/package/@ai-thinker/deepseek-harness-cli',
+};
+
+for (const adapter of AGENT_ADAPTERS) {
+  adapter.docs ??= AGENT_DOCS[adapter.id];
+}
 
 export function listAgentAdapters(): AgentAdapter[] {
   return AGENT_ADAPTERS;
