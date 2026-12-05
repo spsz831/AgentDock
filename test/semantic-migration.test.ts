@@ -121,6 +121,11 @@ async function makeSemanticHome(): Promise<string> {
   await writeRel(root, '.aws/amazonq/agents/default.json', JSON.stringify({ mcpServers: {} }));
   await writeRel(root, '.aws/amazonq/cli-agents/reviewer.json', JSON.stringify({ name: 'reviewer' }));
 
+  // OpenCode V2：MCP 位于 mcp.servers
+  await writeRel(root, '.config/opencode/opencode.json', JSON.stringify({
+    mcp: { servers: { 'v2-memory': { type: 'local', command: ['echo'] } } },
+  }, null, 2));
+
   // omp：用户级 MCP 在 mcp.json，设置 / 模型在 yml
   await writeRel(root, '.omp/agent/config.yml', 'model: omp\n');
   await writeRel(root, '.omp/agent/models.yml', 'providers: {}\n');
@@ -160,6 +165,8 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.agents['deepseek-harness']?.mcp.map((entry) => entry.ref))
       .toContain('.dsh/profiles/dev/cordis.patch.yml#mcp.profile-memory');
     expect(manifest.agents['amazon-q']?.agents).toHaveLength(1);
+    expect(manifest.agents.opencode?.mcp[0]?.ref)
+      .toBe('.config/opencode/opencode.json#mcp.servers.v2-memory');
     expect(manifest.agents.omp?.mcp.map((entry) => entry.ref))
       .toContain('.omp/agent/mcp.json#mcpServers.omp-memory');
     expect(manifest.agents.omp?.settings).toHaveLength(3);

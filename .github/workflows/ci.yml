@@ -48,7 +48,7 @@ jobs:
           node-version: 22
 
       - name: Install CLI probes
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4 opencode-ai@1.19.6
 
       - name: Probe Pi user-level MCP path
         shell: bash
@@ -85,6 +85,21 @@ jobs:
           qwen mcp add --scope user probe echo hi
           test -f "$probe_home/.qwen/settings.json"
           grep -q '"probe"' "$probe_home/.qwen/settings.json"
+
+      - name: Probe OpenCode user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/opencode-home"
+          mkdir -p "$probe_home/.config"
+          export HOME="$probe_home"
+          export USERPROFILE="$probe_home"
+          export XDG_CONFIG_HOME="$probe_home/.config"
+          export XDG_DATA_HOME="$probe_home/.local/share"
+          export XDG_CACHE_HOME="$probe_home/.cache"
+          opencode mcp add probe --global -- echo hi
+          test -f "$probe_home/.config/opencode/opencode.json"
+          grep -q '"probe"' "$probe_home/.config/opencode/opencode.json"
 
       - name: Probe Codex user-level MCP path
         shell: bash

@@ -517,7 +517,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
  */
 const AGENT_DOCS: Record<string, string> = {
   antigravity: 'https://antigravity.google/docs',
-  opencode: 'https://opencode.ai/docs/',
+  opencode: 'https://opencode.ai/docs/mcp-servers/',
   qoder: 'https://docs.qoder.com/',
   cline: 'https://docs.cline.bot/',
   windsurf: 'https://docs.windsurf.com/',

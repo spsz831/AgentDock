@@ -46,6 +46,7 @@
   - `@google/gemini-cli@0.72.0`
   - `@openai/codex@0.174.0`
   - `@qwen-code/qwen-code@0.29.4`
+  - `opencode-ai@1.19.6`
 - 每个探针使用 `$RUNNER_TEMP` 下的独立目录，runner 结束后销毁。
 
 | 工具 | 隔离变量 | 探针命令 | 断言 |
@@ -54,6 +55,11 @@
 | Gemini CLI | `HOME`、`USERPROFILE` | `gemini mcp add -s user probe echo hi` | `~/.gemini/settings.json` 存在且包含 `probe` |
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
 | Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
+| OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe --global -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.json` 存在且包含 `probe` |
+
+### 为什么 Continue 没有探针
+
+Continue CLI（`cn`）只提供 `chat` / `checks` / `ls` / `review` / `serve`，没有 `mcp add` 或写配置的命令；它只读取 `~/.continue/config.yaml`。没有可断言的“写入路径”行为，强行加探针只会制造虚假覆盖，因此 Continue 保持 `documented`。
 
 ### 为什么 Codex 用 `CODEX_HOME`
 

@@ -174,7 +174,15 @@ export async function scanAgentSemantic(
       notes.push(`${source.relPath} 解析失败，跳过 MCP 提取`);
       continue;
     }
-    const container = (parsed as Record<string, unknown> | null)?.[source.key];
+    let container = (parsed as Record<string, unknown> | null)?.[source.key];
+    let containerRef = source.key;
+    if (source.serversKey) {
+      const nested = (container as Record<string, unknown> | undefined)?.[source.serversKey];
+      if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+        container = nested;
+        containerRef = `${source.key}.${source.serversKey}`;
+      }
+    }
     if (!container || typeof container !== 'object' || Array.isArray(container)) {
       continue;
     }
@@ -183,7 +191,7 @@ export async function scanAgentSemantic(
         id: `mcp-${name}`,
         kind: 'mcp',
         path: full,
-        ref: `${source.relPath}#${source.key}.${name}`,
+        ref: `${source.relPath}#${containerRef}.${name}`,
       });
     }
     const count = Object.keys(container as Record<string, unknown>).length;

@@ -29,6 +29,8 @@ export interface SemanticFile {
 export interface SemanticMcpFile extends SemanticFile {
   /** 顶层 MCP 容器键；`amp.mcpServers` 这类带点键按字面量处理。 */
   key: string;
+  /** V2 嵌套结构：server 位于 `<key>.<serversKey>`（如 OpenCode 的 `mcp.servers`）。 */
+  serversKey?: string;
 }
 
 export interface AgentSemanticProfile {
@@ -42,8 +44,8 @@ export interface AgentSemanticProfile {
   configDirs?: string[];
 }
 
-function mcp(relPath: string, kind: ConfigKind, key: string): SemanticMcpFile {
-  return { relPath, kind, key };
+function mcp(relPath: string, kind: ConfigKind, key: string, serversKey?: string): SemanticMcpFile {
+  return { relPath, kind, key, ...(serversKey ? { serversKey } : {}) };
 }
 
 function file(relPath: string, kind: ConfigKind): SemanticFile {
@@ -70,8 +72,8 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
   },
   opencode: {
     mcp: [
-      mcp('.config/opencode/opencode.json', 'jsonc', 'mcp'),
-      mcp('.config/opencode/opencode.jsonc', 'jsonc', 'mcp'),
+      mcp('.config/opencode/opencode.json', 'jsonc', 'mcp', 'servers'),
+      mcp('.config/opencode/opencode.jsonc', 'jsonc', 'mcp', 'servers'),
     ],
     instructions: [file('.config/opencode/AGENTS.md', 'text')],
   },
