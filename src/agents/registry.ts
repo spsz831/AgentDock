@@ -122,6 +122,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'opencode',
     aliases: ['open-code', 'sst-opencode'],
     displayName: 'OpenCode',
+    verification: 'confirmed',
+    docs: 'https://opencode.ai/docs/mcp-servers/',
     criticalKeys: ['model', 'provider', 'mcp', 'instructions'],
     mcpKeys: ['mcp'],
     configFiles: () => [
