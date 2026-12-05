@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - `agents` / `doctor --agent all` 的安装检测纳入语义目录：只有 `.codebuddy/skills/`、规则目录等存在时也会识别为已安装，不再要求必须有配置文件。
 - 新增注册表「路径唯一归属」测试：共用 `~/.gemini` 的 Gemini CLI 与 Antigravity 各自只认领自己的文件，避免重复采集。
+- DeepSeek Harness 的 `profiles/**` 补丁文件现在也会提取 `mcp:` 定义，`list` / `report` 的 MCP 清单不再漏掉 profile 级 server；文件本身仍以整文件合并迁移。
 
 ### Tests
 - 全套 28 个文件 / 189 项测试通过。

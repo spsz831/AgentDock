@@ -110,7 +110,12 @@ async function makeSemanticHome(): Promise<string> {
 
   // DeepSeek Harness：profiles 目录下的补丁配置
   await writeRel(root, '.dsh/settings.yaml', 'model: dsh\n');
-  await writeRel(root, '.dsh/profiles/dev/cordis.patch.yml', 'mcp: {}\n');
+  await writeRel(root, '.dsh/profiles/dev/cordis.patch.yml', [
+    'mcp:',
+    '  profile-memory:',
+    '    command: npx',
+    '',
+  ].join('\n'));
 
   // Amazon Q：CLI agents 目录
   await writeRel(root, '.aws/amazonq/agents/default.json', JSON.stringify({ mcpServers: {} }));
@@ -137,6 +142,8 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.agents.codebuddy?.agents).toHaveLength(1);
     expect(manifest.agents.goose?.mcp[0]?.ref).toContain('#extensions.developer');
     expect(manifest.agents['deepseek-harness']?.settings.some((entry) => entry.ref === '.dsh/profiles/dev/cordis.patch.yml')).toBe(true);
+    expect(manifest.agents['deepseek-harness']?.mcp.map((entry) => entry.ref))
+      .toContain('.dsh/profiles/dev/cordis.patch.yml#mcp.profile-memory');
     expect(manifest.agents['amazon-q']?.agents).toHaveLength(1);
 
     // 机密只保留打码样例，不落真实值

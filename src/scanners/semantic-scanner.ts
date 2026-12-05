@@ -198,13 +198,40 @@ export async function scanAgentSemantic(
   }
 
   // --- 目录型配置（profile / 补丁） ---
+  // 除整文件迁移外，也尝试从补丁文件里提取 MCP（DeepSeek Harness 的
+  // `.dsh/profiles/*/cordis.patch.yml` 可能携带 `mcp:` 定义）。
+  const profileMcpKeys = [...new Set((profile.mcp ?? []).map((source) => source.key))];
   for (const dirRel of profile.configDirs ?? []) {
     const dirFull = abs(root, dirRel);
     const files: string[] = [];
     await collectStructuredFiles(dirFull, 2, files);
     for (const full of files) {
       const rel = path.relative(root, full).split(path.sep).join('/');
-      await addSettings(rel, kindFromPath(full));
+      const kind = kindFromPath(full);
+      await addSettings(rel, kind);
+      if (profileMcpKeys.length === 0) {
+        continue;
+      }
+      let parsed: unknown;
+      try {
+        parsed = parseStructured(kind, await fs.readFile(full, 'utf8'));
+      } catch {
+        continue;
+      }
+      for (const key of profileMcpKeys) {
+        const container = (parsed as Record<string, unknown> | null)?.[key];
+        if (!container || typeof container !== 'object' || Array.isArray(container)) {
+          continue;
+        }
+        for (const name of Object.keys(container as Record<string, unknown>)) {
+          domain.mcp.push({
+            id: `mcp-${name}`,
+            kind: 'mcp',
+            path: full,
+            ref: `${rel}#${key}.${name}`,
+          });
+        }
+      }
     }
   }
 
