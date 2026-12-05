@@ -461,11 +461,14 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'pi',
     aliases: ['pi-agent', 'pi-coding-agent'],
     displayName: 'Pi',
-    criticalKeys: ['model', 'mcp'],
-    mcpKeys: ['mcp', 'mcpServers'],
-    configFiles: () => [json('.pi/agent/config.json'), json('.pi/settings.json')],
-    experimental: true,
-    note: '公开资料未完全证实路径，按 ~/.pi 探测；未找到时不影响其他工具。',
+    criticalKeys: ['model', 'mcpServers'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [
+      json('.pi/agent/settings.json'),
+      json('.pi/agent/mcp.json'),
+      json('.pi/agent/models.json'),
+    ],
+    note: '官方文档确认用户级目录 ~/.pi/agent：MCP 在 mcp.json（mcpServers），auth.json 含凭据不纳入迁移；PI_CODING_AGENT_DIR 可覆盖目录。',
   },
 ];
 

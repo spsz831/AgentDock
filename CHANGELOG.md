@@ -12,14 +12,26 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - `uninstall` 撤销整文件合并后清理空的 MCP 容器；完全由包创建的配置在卸载后保留文件路径、清空包内容，避免误删用户依赖的配置文件。
 - `uninstall` 的 YAML / JSONC 反合并纳入回归测试。
+- Pi 旧路径 `.pi/agent/config.json`、`.pi/settings.json` 与官方文档不符，导致已安装 Pi 不被识别；现已在本机实测（8 款工具被识别，2 个 MCP / 4 个 memory / 5 个 skills）。
+- 跨平台路径测试覆盖 Goose / Zed / Amp / Claude Desktop / VS Code 系工具在 Windows、macOS、Linux 的目录约定。
+- CI 新增 `path-probe`：在 ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi CLI，执行 `pi mcp add` 并断言写入 `~/.pi/agent/mcp.json`。
+
+
+
 
 ### Changed
 - `agents` / `doctor --agent all` 的安装检测纳入语义目录：只有 `.codebuddy/skills/`、规则目录等存在时也会识别为已安装，不再要求必须有配置文件。
 - 新增注册表「路径唯一归属」测试：共用 `~/.gemini` 的 Gemini CLI 与 Antigravity 各自只认领自己的文件，避免重复采集。
 - DeepSeek Harness 的 `profiles/**` 补丁文件现在也会提取 `mcp:` 定义，`list` / `report` 的 MCP 清单不再漏掉 profile 级 server；文件本身仍以整文件合并迁移。
+- Pi 路径按官方文档修正为 `~/.pi/agent`：`settings.json` / `mcp.json` / `models.json`，MCP 键为 `mcpServers`；新增 user-level 指令、`prompts/` 规则目录与 `skills/` 技能目录采集。
+
+
+
+
+
 
 ### Tests
-- 全套 28 个文件 / 189 项测试通过。
+- 全套 29 个文件 / 193 项测试通过。
 
 ## [1.4.1] - 2026-12-05
 

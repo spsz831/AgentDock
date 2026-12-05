@@ -223,8 +223,17 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
     configDirs: ['.dsh/profiles'],
   },
   pi: {
-    mcp: [mcp('.pi/agent/config.json', 'json', 'mcp')],
-    configs: [file('.pi/settings.json', 'json')],
+    mcp: [mcp('.pi/agent/mcp.json', 'json', 'mcpServers')],
+    configs: [
+      file('.pi/agent/settings.json', 'json'),
+      file('.pi/agent/models.json', 'json'),
+    ],
+    instructions: [
+      file('.pi/agent/AGENTS.md', 'text'),
+      file('.pi/agent/CLAUDE.md', 'text'),
+    ],
+    ruleDirs: ['.pi/agent/prompts'],
+    skillDirs: ['.pi/agent/skills'],
   },
 };
 

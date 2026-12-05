@@ -211,7 +211,7 @@ restore/
 | `pearai` | PearAI | `PearAI/User/settings.json`（实验性） |
 | `omp` | omp（oh-my-pi） | `.omp/agent/config.yml` |
 | `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
-| `pi` | Pi | `.pi/agent/config.json`（实验性） |
+| `pi` | Pi | `~/.pi/agent/settings.json`、`mcp.json`、`models.json` |
 
 `agentdock agents` 可查看本机实际检测到的工具与配置文件。
 
@@ -224,7 +224,7 @@ restore/
 
 安装采用**整文件深合并**：目标机已有的配置键与 MCP 会保留，包内同名键覆盖；全新目标机则完整还原。Claude 仍只合并 `.claude.json` 的 `mcpServers`，Codex 仍只合并 `config.toml` 的 `mcp_servers`，行为与此前一致。
 
-**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被扫描；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 与 Pi 的部分路径仍属实验性；JSONC 注释在导出后不保留（内容仍有效）；没有 MCP 的工具（如 Aider）只迁移配置文件。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
+**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被扫描；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 的部分路径仍属实验性；JSONC 注释在导出后不保留（内容仍有效）；没有 MCP 的工具（如 Aider）只迁移配置文件。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
 
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 

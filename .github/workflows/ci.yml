@@ -33,6 +33,35 @@ jobs:
       - name: Test
         run: npm test
 
+  path-probe:
+    # 真实安装探针：三平台在隔离 HOME 中安装 Pi CLI，验证官方用户级配置落盘路径。
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install Pi CLI
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+
+      - name: Probe user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/pi-home"
+          mkdir -p "$probe_home"
+          export HOME="$probe_home"
+          export USERPROFILE="$probe_home"
+          pi mcp add probe -- echo hi
+          test -f "$probe_home/.pi/agent/mcp.json"
+          grep -q '"probe"' "$probe_home/.pi/agent/mcp.json"
+
   real-machine-e2e:
     # 三平台真机闭环：scan → pack → verify → install（隔离临时 HOME，不碰真实配置）
     strategy:

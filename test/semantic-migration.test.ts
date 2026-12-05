@@ -121,6 +121,14 @@ async function makeSemanticHome(): Promise<string> {
   await writeRel(root, '.aws/amazonq/agents/default.json', JSON.stringify({ mcpServers: {} }));
   await writeRel(root, '.aws/amazonq/cli-agents/reviewer.json', JSON.stringify({ name: 'reviewer' }));
 
+  // Pi：官方用户级目录 ~/.pi/agent（mcp.json + settings.json + skills）
+  await writeRel(root, '.pi/agent/settings.json', JSON.stringify({ model: 'pi' }, null, 2));
+  await writeRel(root, '.pi/agent/mcp.json', JSON.stringify({
+    mcpServers: { docs: { command: 'npx' } },
+  }, null, 2));
+  await writeRel(root, '.pi/agent/AGENTS.md', '# Pi 全局指令\n');
+  await writeRel(root, '.pi/agent/skills/lint/SKILL.md', '# lint skill\n');
+
   return root;
 }
 
@@ -145,6 +153,9 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.agents['deepseek-harness']?.mcp.map((entry) => entry.ref))
       .toContain('.dsh/profiles/dev/cordis.patch.yml#mcp.profile-memory');
     expect(manifest.agents['amazon-q']?.agents).toHaveLength(1);
+    expect(manifest.agents.pi?.mcp[0]?.ref).toBe('.pi/agent/mcp.json#mcpServers.docs');
+    expect(manifest.agents.pi?.memory.map((entry) => entry.ref)).toContain('.pi/agent/AGENTS.md');
+    expect(manifest.agents.pi?.skills).toHaveLength(1);
 
     // 机密只保留打码样例，不落真实值
     expect(manifest.secrets.some((secret) => secret.key === 'AGENTDOCK_GEMINI_GITHUB_TOKEN')).toBe(true);
@@ -205,6 +216,8 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(await readRel(target, '.codebuddy/skills/review/SKILL.md')).toContain('review skill');
     expect(await readRel(target, '.codebuddy/agents/planner.md')).toContain('planner');
     expect(await readRel(target, '.aws/amazonq/cli-agents/reviewer.json')).toContain('reviewer');
+    expect(await readRel(target, '.pi/agent/AGENTS.md')).toContain('Pi 全局指令');
+    expect(await readRel(target, '.pi/agent/skills/lint/SKILL.md')).toContain('lint skill');
 
     // 幂等重装
     await expect(installPackage(pkgDir, target)).resolves.toBeTruthy();
