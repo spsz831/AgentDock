@@ -160,6 +160,7 @@ restore/
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
 | `snapshot` | 采集关键配置文件（`.claude.json` / `settings.json` / `config.toml`）为本地快照；`list` 查看历史，`--redact` 打码敏感值，`--if-changed` 无变化时跳过 | `agentdock snapshot --if-changed` |
 | `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
+| `recover` | 按完整度评分列出快照候选并恢复最完整的一份；默认 dry-run，`--apply` 写入，支持 `--undo` | `agentdock recover --apply` |
 | `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |
 | `uninstall` | 反向卸载：移除包安装的文件/目录，按「与包内容是否一致」安全删除，merge 条目精确摘回包贡献的键（不动用户改动） | `agentdock uninstall ./pkg ~` |
@@ -242,11 +243,18 @@ agentdock diff --snapshot latest --exit-code   # 有差异时退出码 1，便�
 agentdock restore --snapshot latest
 agentdock restore --snapshot latest --apply
 agentdock restore --undo --apply               # 撤销刚才的恢复
+
+# 不确定该用哪份备份时：按完整度评分（文件齐全度 + 顶层键/env/MCP 数量）排序
+agentdock recover                               # 只看候选与推荐
+agentdock recover --apply                       # 恢复评分最高的一份
+agentdock recover --snapshot <id> --apply       # 指定某一份
+agentdock recover --undo --apply                # 撤销
 ```
 
 - 快照目录：`~/.agentdock/snapshots/<id>/`，含 `snapshot.json` 元数据与 `files/` 配置文件副本；`~/.agentdock/snapshots/index.json` 为索引。
 - 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
 - `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
+- `recover` 的完整度评分：文件齐全度 0–60、顶层键 0–20、env 0–10、MCP 0–10；脱敏快照无法还原真实密钥，扣 20 分。恢复前同样自动生成写前快照。
 
 ## 离线交付（pack / verify / attest）
 

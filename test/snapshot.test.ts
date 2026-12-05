@@ -221,6 +221,45 @@ describe('cli history', () => {
   });
 });
 
+describe('cli recover', () => {
+  it('按完整度评分推荐并恢复最完整的快照', async () => {
+    const root = await makeHome('ad-recover-');
+    await runCli(['snapshot', '--root', root]);
+    const goodId = await snapshotId(root);
+
+    // 制造一份更残缺的配置并快照：键、env、MCP 都变少
+    await write(root, '.claude.json', JSON.stringify({ theme: 'light' }, null, 2));
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify({ theme: 'light' }, null, 2));
+    await runCli(['snapshot', '--root', root]);
+
+    const listed = await runCli(['recover', '--root', root, '--json']);
+    const data = lastJson(listed).data;
+    expect(data.candidates).toHaveLength(2);
+    expect(data.recommended).toBe(goodId);
+    expect(data.candidates[0].score).toBeGreaterThan(data.candidates[1].score);
+
+    const settingsPath = path.join(root, '.claude', 'settings.json');
+    const applied = await runCli(['recover', '--apply', '--root', root, '--json']);
+    expect(applied.exitCode).toBe(0);
+    expect(lastJson(applied).data.restored.applied).toBe(true);
+    const restored = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+    expect(restored.model).toBe('model-a');
+    expect(restored.env.ANTHROPIC_AUTH_TOKEN).toBe(TOKEN);
+
+    const undo = await runCli(['recover', '--undo', '--apply', '--root', root, '--json']);
+    expect(undo.exitCode).toBe(0);
+    const afterUndo = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+    expect(afterUndo.theme).toBe('light');
+  });
+
+  it('没有快照时返回空候选', async () => {
+    const root = await makeHome('ad-recover-none-');
+    const res = await runCli(['recover', '--root', root, '--json']);
+    expect(res.exitCode).toBe(0);
+    expect(lastJson(res).data.candidates).toEqual([]);
+  });
+});
+
 describe('doctor config-baseline', () => {
   it('顶层键大面积减少时判为失败', async () => {
     const root = await makeHome('ad-baseline-');

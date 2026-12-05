@@ -13,6 +13,7 @@ import { runSyncCommand } from './commands/sync';
 import { runSnapshotCommand } from './commands/snapshot';
 import { runRestoreCommand } from './commands/restore';
 import { runHistoryCommand } from './commands/history';
+import { runRecoverCommand } from './commands/recover';
 import { runPackCommand } from './commands/pack';
 import { runVerifyCommand } from './commands/verify';
 import { runAttestCommand } from './commands/attest';
@@ -224,6 +225,8 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runRestoreCommand(options);
     case 'history':
       return runHistoryCommand(options);
+    case 'recover':
+      return runRecoverCommand(options);
     default:
       return {
         exitCode: 1,

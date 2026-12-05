@@ -329,6 +329,37 @@ export interface SnapshotHistoryData {
   entries: SnapshotHistoryEntry[];
 }
 
+export interface RecoverScoreBreakdown {
+  /** 配置文件齐全度（0–60）。 */
+  files: number;
+  /** 顶层键数量（0–20）。 */
+  keys: number;
+  /** env 键数量（0–10）。 */
+  env: number;
+  /** MCP 数量（0–10）。 */
+  mcp: number;
+  /** 脱敏快照无法还原真实密钥，扣 20 分。 */
+  redactedPenalty: number;
+}
+
+export interface RecoverCandidate {
+  id: string;
+  createdAt: string;
+  agent: SnapshotAgent;
+  files: number;
+  redacted: boolean;
+  score: number;
+  breakdown: RecoverScoreBreakdown;
+  missingFiles: string[];
+}
+
+export interface RecoverData {
+  dir: string;
+  candidates: RecoverCandidate[];
+  recommended?: string;
+  restored?: RestoreResultData;
+}
+
 export type RestoreAction = 'create' | 'overwrite' | 'skip';
 
 export interface RestorePlanEntry {
