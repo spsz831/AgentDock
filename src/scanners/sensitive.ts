@@ -34,6 +34,40 @@ export function looksLikeSecret(value: unknown): boolean {
 }
 
 /**
+ * 纯数字 / 布尔 / 空值：这类值来自配置项（如 `CLAUDE_CODE_MAX_CONTEXT_TOKENS=32000`），
+ * 即使键名包含 token 也不应视为机密。真实令牌几乎不会只由数字组成。
+ */
+function isNonSecretScalar(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return true;
+  }
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
+    return true;
+  }
+  return /^(true|false|null|none|undefined)$/i.test(trimmed);
+}
+
+/**
+ * 判定一个键值对是否应按机密处理：
+ * 1. 值本身匹配已知令牌形状 → 是；
+ * 2. 键名像凭据，且值不是纯数字 / 布尔等配置标量 → 是；
+ * 3. 其余 → 否。
+ */
+export function isSensitiveEntry(name: string, value: unknown): boolean {
+  if (looksLikeSecret(value)) {
+    return true;
+  }
+  if (!isSecretKey(name)) {
+    return false;
+  }
+  if (typeof value === 'string') {
+    return !isNonSecretScalar(value);
+  }
+  return typeof value === 'object' && value !== null;
+}
+
+/**
  * Scan arbitrary text (e.g. a free-text skill/agent/memory file) for leaked
  * secret tokens. Tokenizes on whitespace and common delimiters, then tests each
  * token against the same value patterns used by `looksLikeSecret`.
@@ -166,7 +200,7 @@ export function collectSecrets(
   for (const [key, value] of Object.entries(node)) {
     const childPath = `${basePath}.${key}`;
     if (typeof value === 'string') {
-      if (isSecretKey(key) || looksLikeSecret(value)) {
+      if (isSensitiveEntry(key, value)) {
         accumulator.push({ key, value, jsonPath: childPath });
       }
     } else if (typeof value === 'object' && value !== null) {
@@ -227,7 +261,7 @@ export function maskSecretsInPlace(
   for (const [key, value] of Object.entries(node)) {
     const childPath = `${basePath}.${key}`;
     if (typeof value === 'string') {
-      if (isSecretKey(key) || looksLikeSecret(value)) {
+      if (isSensitiveEntry(key, value)) {
         const keyName = allocateSecretKey(registry, secretKeyName(agent, childPath), value);
         (node as Record<string, unknown>)[key] =
           secretsEnv && secretsEnv[keyName] !== undefined ? secretsEnv[keyName] : `{{${keyName}}}`;

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.1] - 2026-12-05
+
+### Fixed
+- **机密识别误报**：`CLAUDE_CODE_MAX_CONTEXT_TOKENS`、`CLAUDE_CODE_MAX_OUTPUT_TOKENS` 等纯数字 / 布尔配置不再被当成令牌，`.env.example` 与包的 `secrets` 清单只保留真正需要填写的凭据。
+- 判定逻辑收敛为 `isSensitiveEntry(key, value)`：值匹配已知令牌形状仍优先识别；键名像凭据但值为纯数字 / 布尔 / 空值时跳过。
+- 更新 `mixed-full` golden 样本与 `sensitive` 测试，锁定新行为。
+
 ## [1.4.0] - 2026-12-05
 
 语义化迁移落地：`scan` / `export` / `install`（以及 `pack` / `sync`）从 Claude Code / Codex 扩展到注册表中的全部 37 款工具，迁移 MCP、全局指令 / rules、skills 与子代理。

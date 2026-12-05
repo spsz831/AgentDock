@@ -6,8 +6,7 @@
   },
   "secretValues": {
     "AGENTDOCK_CLAUDE_GITHUB_TOKEN": "ghp_fixmixedgh0000000001",
-    "AGENTDOCK_CODEX_GITHUB_TOKEN": "ghp_fixmixedcx0000000001",
-    "AGENTDOCK_CLAUDE_CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000"
+    "AGENTDOCK_CODEX_GITHUB_TOKEN": "ghp_fixmixedcx0000000001"
   },
   "claudeJsonKeys": ["mcpServers"]
 }

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateSecretKey,
+  collectSecrets,
   createSecretKeyRegistry,
   findSecretLeaks,
+  isSensitiveEntry,
   maskSecretsInPlace,
   maskSecretsInText,
+  type FoundSecret,
 } from '../src/scanners/sensitive';
 
 describe('sensitive free-text detection', () => {
@@ -17,6 +20,42 @@ describe('sensitive free-text detection', () => {
 
     expect(out).not.toContain('abcdefgh12345');
     expect(findSecretLeaks(out)).toEqual([]);
+  });
+});
+
+describe('numeric / boolean config values are not secrets', () => {
+  it('skips token-named keys whose value is a plain number or boolean', () => {
+    expect(isSensitiveEntry('CLAUDE_CODE_MAX_CONTEXT_TOKENS', '272000000000')).toBe(false);
+    expect(isSensitiveEntry('CLAUDE_CODE_MAX_OUTPUT_TOKENS', '32000')).toBe(false);
+    expect(isSensitiveEntry('DISABLE_TOKEN_REFRESH', 'true')).toBe(false);
+    expect(isSensitiveEntry('API_KEY', '')).toBe(false);
+    // 真实令牌仍然识别
+    expect(isSensitiveEntry('GITHUB_TOKEN', 'ghp_REALVALUE1234567890')).toBe(true);
+    expect(isSensitiveEntry('ANTHROPIC_AUTH_TOKEN', 'magpie-custom-secret-123')).toBe(true);
+  });
+
+  it('collectSecrets / maskSecretsInPlace keep numeric token settings intact', () => {
+    const payload = {
+      env: {
+        CLAUDE_CODE_MAX_CONTEXT_TOKENS: '272000000000',
+        CLAUDE_CODE_MAX_OUTPUT_TOKENS: '320000000000',
+        ANTHROPIC_AUTH_TOKEN: 'magpie-custom-secret-123',
+        GITHUB_TOKEN: 'ghp_REALVALUE1234567890',
+      },
+    };
+    const found: FoundSecret[] = [];
+    collectSecrets(payload, 'settings.json', found);
+    expect(found.map((item) => item.key)).toEqual(['ANTHROPIC_AUTH_TOKEN', 'GITHUB_TOKEN']);
+
+    const allocated = maskSecretsInPlace(payload, 'settings.json', 'claude');
+    expect(allocated.map((item) => item.key)).toEqual([
+      'AGENTDOCK_CLAUDE_ANTHROPIC_AUTH_TOKEN',
+      'AGENTDOCK_CLAUDE_GITHUB_TOKEN',
+    ]);
+    expect(payload.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS).toBe('272000000000');
+    expect(payload.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBe('320000000000');
+    expect(payload.env.ANTHROPIC_AUTH_TOKEN).toBe('{{AGENTDOCK_CLAUDE_ANTHROPIC_AUTH_TOKEN}}');
+    expect(payload.env.GITHUB_TOKEN).toBe('{{AGENTDOCK_CLAUDE_GITHUB_TOKEN}}');
   });
 });
 
