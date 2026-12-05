@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
+import { printTargets, assertTempPath } from './e2e-guard';
 
 const repoRoot = path.resolve(__dirname, '..');
 const cliPath = path.join(repoRoot, 'dist', 'src', 'cli.js');
@@ -21,6 +22,9 @@ const homeA = path.join(tempRoot, 'home-a');
 const homeB = path.join(tempRoot, 'home-b');
 const homeB2 = path.join(tempRoot, 'home-b2');
 const shared = path.join(tempRoot, 'shared-bundle');
+
+// 变量名不使用 $home / $HOME；HOME 仅作为被测进程的环境变量传入
+printTargets({ tempRoot, homeA, homeB, homeB2, shared });
 
 const SKILL_REL = '.claude/skills/demo-skill/SKILL.md';
 const SKILL_V1 = '# Demo Skill v1\n';
@@ -43,6 +47,7 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 function writeIn(home: string, rel: string, content: string): void {
+  assertTempPath(home, 'HOME');
   const full = path.join(home, ...rel.split('/'));
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content, 'utf8');
@@ -58,6 +63,7 @@ function run(
   expectedExit = 0,
   extraEnv: Record<string, string> = {},
 ): ReturnType<typeof spawnSync> {
+  assertTempPath(home, 'HOME');
   const result = spawnSync(process.execPath, [cliPath, ...args], {
     encoding: 'utf8',
     // HOME / USERPROFILE 指到对应"机器"的隔离目录，验证 home 路径展开且不污染真实目录。

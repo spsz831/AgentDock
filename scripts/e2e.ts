@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
+import { printTargets, assertTempPath } from './e2e-guard';
 
 const repoRoot = path.resolve(__dirname, '..');
 const cliPath = path.join(repoRoot, 'dist', 'src', 'cli.js');
@@ -20,6 +21,9 @@ const scanOut = path.join(tempRoot, 'scan');
 const packageDir = path.join(tempRoot, 'package');
 const packageZip = `${packageDir}.zip`;
 const targetDir = path.join(tempRoot, 'target');
+
+// 变量名不使用 $home / $HOME；HOME 仅作为被测进程的环境变量传入
+printTargets({ tempRoot, fakeHome, scanOut, packageDir, targetDir });
 
 const steps: string[] = [];
 
@@ -36,6 +40,7 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 function write(rel: string, content: string): void {
+  assertTempPath(fakeHome, 'fakeHome');
   const full = path.join(fakeHome, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content, 'utf8');
