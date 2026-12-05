@@ -39,6 +39,13 @@ describe('跨平台安装路径（Windows / macOS / Linux）', () => {
     }
   });
 
+  it('omp 使用官方用户级目录 ~/.omp/agent', () => {
+    const paths = agentConfigFiles('omp').map((file) => file.relPath);
+    expect(paths).toContain('.omp/agent/config.yml');
+    expect(paths).toContain('.omp/agent/models.yml');
+    expect(paths).toContain('.omp/agent/mcp.json');
+  });
+
   it('Pi 使用官方用户级目录 ~/.pi/agent', () => {
     const paths = agentConfigFiles('pi').map((file) => file.relPath);
     expect(paths).toEqual([

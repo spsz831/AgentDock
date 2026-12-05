@@ -79,6 +79,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['claude-code', 'anthropic'],
     displayName: 'Claude Code',
     verification: 'confirmed',
+    docs: 'https://docs.claude.com/en/docs/claude-code/settings',
     criticalKeys: ['model', 'modelPicker', 'mcpServers', 'env'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [
@@ -92,6 +93,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['openai-codex', 'codex-cli'],
     displayName: 'OpenAI Codex',
     verification: 'confirmed',
+    docs: 'https://github.com/openai/codex',
     criticalKeys: ['model', 'model_providers', 'mcp_servers'],
     mcpKeys: ['mcp_servers'],
     configFiles: () => [toml('.codex/config.toml')],
@@ -133,6 +135,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['cursor', 'grok', 'cursor-ide'],
     displayName: 'Grok Build（原 Cursor）',
     verification: 'confirmed',
+    docs: 'https://cursor.com/docs/context/mcp',
     criticalKeys: ['mcpServers', 'model'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [
@@ -146,6 +149,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['trae-cn', 'trae-ide'],
     displayName: 'TRAE',
     verification: 'confirmed',
+    docs: 'https://docs.trae.ai/ide/add-mcp-servers',
     criticalKeys: ['model', 'mcp', 'mcpServers'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -196,6 +200,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['github-copilot', 'copilot-vscode'],
     displayName: 'GitHub Copilot',
     verification: 'confirmed',
+    docs: 'https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp',
     criticalKeys: ['mcp', 'mcpServers', 'github.copilot'],
     mcpKeys: ['mcp', 'mcpServers'],
     configFiles: () => [
@@ -239,6 +244,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['continue-dev'],
     displayName: 'Continue',
     verification: 'confirmed',
+    docs: 'https://docs.continue.dev/customize/model-providers/more/mcp',
     criticalKeys: ['models', 'model', 'mcpServers', 'context'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -338,6 +344,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['codebuddy-code', 'tencent-codebuddy'],
     displayName: 'CodeBuddy（腾讯）',
     verification: 'confirmed',
+    docs: 'https://www.codebuddy.ai/docs/zh/ide/User-guide/MCP',
     criticalKeys: ['model', 'mcpServers', 'permissions'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -464,10 +471,15 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'omp',
     aliases: ['oh-my-pi', 'omp-agent'],
     displayName: 'omp（oh-my-pi）',
-    criticalKeys: ['model', 'providers', 'mcp'],
-    mcpKeys: ['mcp', 'mcpServers'],
-    configFiles: () => [yaml('.omp/agent/config.yml')],
-    note: '支持 PI_CODING_AGENT_DIR 覆盖目录（v1.3 仅默认路径）。',
+    docs: 'https://github.com/can1357/oh-my-pi',
+    criticalKeys: ['model', 'providers', 'mcpServers'],
+    mcpKeys: ['mcpServers', 'mcp'],
+    configFiles: () => [
+      yaml('.omp/agent/config.yml'),
+      yaml('.omp/agent/models.yml'),
+      json('.omp/agent/mcp.json'),
+    ],
+    note: '用户级 MCP 在 ~/.omp/agent/mcp.json（mcpServers），设置与模型分别在 config.yml / models.yml；旧版 config.yml 内的 mcp 键仍兼容读取。',
   },
   {
     id: 'deepseek-harness',

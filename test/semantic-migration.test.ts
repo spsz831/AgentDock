@@ -121,6 +121,13 @@ async function makeSemanticHome(): Promise<string> {
   await writeRel(root, '.aws/amazonq/agents/default.json', JSON.stringify({ mcpServers: {} }));
   await writeRel(root, '.aws/amazonq/cli-agents/reviewer.json', JSON.stringify({ name: 'reviewer' }));
 
+  // omp：用户级 MCP 在 mcp.json，设置 / 模型在 yml
+  await writeRel(root, '.omp/agent/config.yml', 'model: omp\n');
+  await writeRel(root, '.omp/agent/models.yml', 'providers: {}\n');
+  await writeRel(root, '.omp/agent/mcp.json', JSON.stringify({
+    mcpServers: { 'omp-memory': { command: 'npx' } },
+  }, null, 2));
+
   // Pi：官方用户级目录 ~/.pi/agent（mcp.json + settings.json + skills）
   await writeRel(root, '.pi/agent/settings.json', JSON.stringify({ model: 'pi' }, null, 2));
   await writeRel(root, '.pi/agent/mcp.json', JSON.stringify({
@@ -153,6 +160,9 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.agents['deepseek-harness']?.mcp.map((entry) => entry.ref))
       .toContain('.dsh/profiles/dev/cordis.patch.yml#mcp.profile-memory');
     expect(manifest.agents['amazon-q']?.agents).toHaveLength(1);
+    expect(manifest.agents.omp?.mcp.map((entry) => entry.ref))
+      .toContain('.omp/agent/mcp.json#mcpServers.omp-memory');
+    expect(manifest.agents.omp?.settings).toHaveLength(3);
     expect(manifest.agents.pi?.mcp[0]?.ref).toBe('.pi/agent/mcp.json#mcpServers.docs');
     expect(manifest.agents.pi?.memory.map((entry) => entry.ref)).toContain('.pi/agent/AGENTS.md');
     expect(manifest.agents.pi?.skills).toHaveLength(1);

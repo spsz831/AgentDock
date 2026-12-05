@@ -97,6 +97,13 @@ describe('agent registry', () => {
       expect(agentVerification(adapter!), id).toBe('confirmed');
     }
     expect(resolveAgentAdapter('pi')?.docs).toContain('docs.pi.dev');
+    expect(declaredPaths('omp')).toContain('.omp/agent/mcp.json');
+    expect(declaredPaths('omp')).toContain('.omp/agent/models.yml');
+    for (const adapter of AGENT_ADAPTERS) {
+      if (agentVerification(adapter) === 'confirmed') {
+        expect(adapter.docs, `${adapter.id} 缺少官方文档来源`).toBeTruthy();
+      }
+    }
     expect(agentVerification(resolveAgentAdapter('void')!)).toBe('experimental');
     expect(agentVerification(resolveAgentAdapter('aider')!)).toBe('documented');
 

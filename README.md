@@ -209,7 +209,7 @@ restore/
 | `gptme` | gptme | `.config/gptme/config.toml` |
 | `void` | Void | `Void/User/settings.json`（实验性） |
 | `pearai` | PearAI | `PearAI/User/settings.json`（实验性） |
-| `omp` | omp（oh-my-pi） | `.omp/agent/config.yml` |
+| `omp` | omp（oh-my-pi） | `~/.omp/agent/config.yml`、`models.yml`、`mcp.json` |
 | `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
 | `pi` | Pi | `~/.pi/agent/settings.json`、`mcp.json`、`models.json` |
 

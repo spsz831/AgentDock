@@ -94,6 +94,33 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 
 跨平台目录约定由 `test/paths.test.ts` 锁定，随现有三平台 CI 一起运行；它验证的是路径生成逻辑，不等同于真实安装。
 
+## 来源审计
+
+`confirmed` 工具必须同时具备“真实验证”和官方来源链接（由 `test/registry.test.ts` 强制）。当前已登记：
+
+| 工具 | 级别 | 来源 |
+|---|---|---|
+| Claude Code | confirmed | https://docs.claude.com/en/docs/claude-code/settings |
+| OpenAI Codex | confirmed | https://github.com/openai/codex |
+| Gemini CLI | confirmed | https://geminicli.com/docs/get-started/configuration/ |
+| Grok Build（Cursor） | confirmed | https://cursor.com/docs/context/mcp |
+| TRAE | confirmed | https://docs.trae.ai/ide/add-mcp-servers |
+| GitHub Copilot | confirmed | https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp |
+| Continue | confirmed | https://docs.continue.dev/customize/model-providers/more/mcp |
+| CodeBuddy | confirmed | https://www.codebuddy.ai/docs/zh/ide/User-guide/MCP |
+| Pi | confirmed | https://docs.pi.dev/latest/configuration |
+| omp（oh-my-pi） | documented | https://github.com/can1357/oh-my-pi |
+
+以下 `documented` 工具尚未在注册表里登记来源，属于待补清单；补齐前不应升级为 `confirmed`：
+
+- OpenCode、Antigravity、Qoder、Cline、Windsurf、Roo Code、Kilo Code、Goose、Qwen、Kiro、Aider、Zed、LM Studio、Claude Desktop、Amp、Kimi、Amazon Q、Warp、Junie、iFlow、Comate、gptme、Factory Droid、Void、PearAI、DeepSeek Harness。
+
+补充来源时：
+
+1. 在 `src/agents/registry.ts` 对应适配器上添加 `docs`；
+2. 如路径有变化，同步 `configFiles()` 与 `src/agents/semantic.ts`；
+3. 跑 `npx vitest run test/registry.test.ts test/semantic-migration.test.ts test/paths.test.ts`。
+
 ## 当前覆盖
 
 - `confirmed`：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi

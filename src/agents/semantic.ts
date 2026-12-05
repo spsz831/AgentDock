@@ -216,7 +216,14 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
     mcp: [mcp(user('PearAI', 'settings.json'), 'json', 'mcp')],
   },
   omp: {
-    mcp: [mcp('.omp/agent/config.yml', 'yaml', 'mcp')],
+    mcp: [
+      mcp('.omp/agent/mcp.json', 'json', 'mcpServers'),
+      mcp('.omp/agent/config.yml', 'yaml', 'mcp'),
+    ],
+    configs: [
+      file('.omp/agent/config.yml', 'yaml'),
+      file('.omp/agent/models.yml', 'yaml'),
+    ],
   },
   'deepseek-harness': {
     mcp: [mcp('.dsh/settings.yaml', 'yaml', 'mcp')],
