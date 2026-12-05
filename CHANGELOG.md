@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.2] - 2026-12-05
+
+第二档路径实测与接入：适配范围从 25 款扩展到 37 款。新增 CodeBuddy、Kimi Code CLI、iFlow CLI、JetBrains Junie、Amazon Q Developer、Amp、Factory Droid、Warp、百度 Comate、gptme、Void、PearAI；同时把 Qoder 扩展为 Qoder CN / 通义灵码，并补齐 Copilot CLI 的 `settings.json`。
+
+### Added
+- **CodeBuddy（腾讯）**：`~/.codebuddy/settings.json`、`settings.local.json`、`mcp.json`、`CODEBUDDY.md`（官方文档确认全局目录）。
+- **Kimi Code CLI**：`~/.kimi/config.toml` 与 `~/.kimi-code/mcp.json`（官方文档：MCP 独立于 config.toml）。
+- **iFlow CLI**：`~/.iflow/settings.json`（官方文档确认）。
+- **JetBrains Junie**：`~/.junie/mcp/mcp.json`、`~/.junie/config.json`。
+- **Amazon Q Developer**：`~/.aws/amazonq/agents/default.json`；CLI 的 `cli-agents/` 目录留待 v1.4 通配。
+- **Amp（Sourcegraph）**：`.config/amp/settings.json(c)` 与 Windows `%APPDATA%/amp/settings.json`；MCP 键为 `amp.mcpServers`。
+- **Factory Droid**：`~/.factory/mcp.json`。
+- **Warp**：`~/.warp/mcp.json`。
+- **百度 Comate**：`.comate/mcp.json`（实验性，用户级路径待实测）。
+- **gptme**：`~/.config/gptme/config.toml`。
+- **Void / PearAI**：按 VS Code 分支的 `Void/User/settings.json`、`PearAI/User/settings.json` 探测（实验性）。
+- **Qoder**：增加 `qoder-cn` / `lingma` / `tongyi-lingma` 别名与 Qoder CN 用户目录、VS Code Lingma 扩展目录。
+- **GitHub Copilot**：补充本机实测存在的 `~/.copilot/settings.json`。
+
+### Notes
+- 本机只读探测确认了 `~/.copilot`、`~/.continue`、`~/.codebuddy`、`~/.openhands` 等目录；未安装工具的路径以官方文档为准。
+- `agentdock agents` 会标注 `experimental` 与路径说明；未确认路径的工具不应作为唯一备份依据。
+- 仍未接入：CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex（需先实测）。
+
 ## [1.3.1] - 2026-12-05
 
 适配范围从 14 款扩展到 25 款：新增 Roo Code、Kilo Code、Continue、Goose、Qwen Code、Kiro、Aider、Zed、Crush、Claude Desktop、LM Studio；GitHub Copilot 适配器同时覆盖 Copilot CLI。纯增量，无破坏性变更。

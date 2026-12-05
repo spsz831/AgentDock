@@ -38,12 +38,16 @@ function declaredPaths(agentId: string): string[] {
 
 describe('agent registry', () => {
   it('覆盖全部内置工具，支持别名与未知工具报错', () => {
-    expect(AGENT_ADAPTERS.length).toBeGreaterThanOrEqual(25);
+    expect(AGENT_ADAPTERS.length).toBeGreaterThanOrEqual(37);
     expect(normalizeAgentId('cursor')).toBe('grok-build');
     expect(normalizeAgentId('oh-my-pi')).toBe('omp');
     expect(normalizeAgentId('roo')).toBe('roo-code');
     expect(normalizeAgentId('qwen-code')).toBe('qwen');
     expect(normalizeAgentId('continue-dev')).toBe('continue');
+    expect(normalizeAgentId('codebuddy')).toBe('codebuddy');
+    expect(normalizeAgentId('kimi-code')).toBe('kimi');
+    expect(normalizeAgentId('junie-cli')).toBe('junie');
+    expect(normalizeAgentId('tongyi-lingma')).toBe('qoder');
     expect(normalizeAgentId('ALL')).toBe('all');
     expect(resolveAgentAdapter('github-copilot')?.id).toBe('copilot');
     expect(() => normalizeAgentId('not-a-tool')).toThrow(/UNKNOWN_AGENT/);
@@ -146,6 +150,31 @@ describe('snapshot 支持任意工具', () => {
     expect(diff.exitCode).toBe(0);
     expect(lastJson(diff).data.changes.some((change: any) => (
       change.path === `${continueConfig}#model` && change.change === 'modified'
+    ))).toBe(true);
+  });
+
+  it('第二档工具（CodeBuddy / Kimi / Amp / Warp）可采集并比对 TOML 与 JSONC', async () => {
+    const root = await makeRoot('ad-snap-tier2-');
+    const codebuddySettings = '.codebuddy/settings.json';
+    const kimiConfig = '.kimi/config.toml';
+    const ampSettings = '.config/amp/settings.jsonc';
+    const warpMcp = '.warp/mcp.json';
+
+    await writeRel(root, codebuddySettings, JSON.stringify({ mcpServers: { demo: { command: 'node' } } }));
+    await writeRel(root, kimiConfig, 'model = "kimi-a"\n[mcp]\n');
+    await writeRel(root, ampSettings, '{\n  // Amp 使用带点的顶层键\n  "amp.mcpServers": {},\n}\n');
+    await writeRel(root, warpMcp, JSON.stringify({ mcpServers: {} }));
+
+    const created = await runCli(['snapshot', '--agent', 'all', '--root', root, '--json']);
+    expect(created.exitCode).toBe(0);
+    const files = lastJson(created).data.files.map((file: any) => file.relPath);
+    expect(files).toEqual(expect.arrayContaining([codebuddySettings, kimiConfig, ampSettings, warpMcp]));
+
+    await writeRel(root, kimiConfig, 'model = "kimi-b"\n[mcp]\n');
+    const diff = await runCli(['diff', '--since-last', '--agent', 'all', '--root', root, '--json']);
+    expect(diff.exitCode).toBe(0);
+    expect(lastJson(diff).data.changes.some((change: any) => (
+      change.path === `${kimiConfig}#model` && change.change === 'modified'
     ))).toBe(true);
   });
 

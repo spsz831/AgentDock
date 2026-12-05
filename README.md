@@ -1,6 +1,6 @@
 # AgentDock
 
-> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Roo Code、Continue、Goose、Windsurf、GitHub Copilot、OpenCode 等 25 款工具）的**诊断 · 迁移 · 交付**工具。
+> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Roo Code、Continue、Goose、Windsurf、GitHub Copilot、OpenCode 等 37 款工具）的**诊断 · 迁移 · 交付**工具。
 > 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
@@ -171,7 +171,7 @@ restore/
 
 ## 支持的 AI 编程工具
 
-文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 25 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`、`roo` → `roo-code`），`--agent all` 自动采集全部已安装工具：
+文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 37 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`、`roo` → `roo-code`），`--agent all` 自动采集全部已安装工具：
 
 | 工具 id | 显示名 | 关键配置 |
 |---|---|---|
@@ -182,7 +182,7 @@ restore/
 | `opencode` | OpenCode | `.config/opencode/opencode.json(c)`、`AGENTS.md` |
 | `grok-build` | Grok Build（原 Cursor） | `.cursor/mcp.json`、Cursor 用户设置 |
 | `trae` | TRAE | `Trae CN` / `Trae` 用户设置与 `mcp.json` |
-| `qoder` | Qoder | `Qoder/User/settings.json`、`mcp.json` |
+| `qoder` | Qoder（含 Qoder CN / 通义灵码） | `Qoder` / `Qoder CN` 用户设置与 `mcp.json`、Lingma 扩展目录 |
 | `cline` | Cline | VS Code `globalStorage/.../cline_mcp_settings.json` |
 | `windsurf` | Windsurf | `.codeium/windsurf/mcp_config.json` |
 | `copilot` | GitHub Copilot | VS Code 用户 `settings.json`、`mcp.json`、`~/.copilot/mcp-config.json` |
@@ -197,13 +197,25 @@ restore/
 | `crush` | Crush（Charm） | `.config/crush/crush.json` |
 | `claude-desktop` | Claude Desktop | `claude_desktop_config.json`（MCP 宿主） |
 | `lm-studio` | LM Studio | `.lmstudio/mcp.json`（MCP 宿主） |
+| `codebuddy` | CodeBuddy（腾讯） | `.codebuddy/settings.json`、`settings.local.json`、`mcp.json`、`CODEBUDDY.md` |
+| `kimi` | Kimi Code CLI | `.kimi/config.toml`、`.kimi-code/mcp.json` |
+| `iflow` | iFlow CLI（心流） | `.iflow/settings.json` |
+| `junie` | JetBrains Junie | `.junie/mcp/mcp.json`、`.junie/config.json` |
+| `amazon-q` | Amazon Q Developer | `.aws/amazonq/agents/default.json` |
+| `amp` | Amp（Sourcegraph） | `.config/amp/settings.json(c)`、Windows `%APPDATA%/amp/` |
+| `factory-droid` | Factory Droid | `.factory/mcp.json` |
+| `warp` | Warp | `.warp/mcp.json` |
+| `comate` | 百度 Comate | `.comate/mcp.json`（用户级路径待实测） |
+| `gptme` | gptme | `.config/gptme/config.toml` |
+| `void` | Void | `Void/User/settings.json`（实验性） |
+| `pearai` | PearAI | `PearAI/User/settings.json`（实验性） |
 | `omp` | omp（oh-my-pi） | `.omp/agent/config.yml` |
 | `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
 | `pi` | Pi | `.pi/agent/config.json`（实验性） |
 
 `agentdock agents` 可查看本机实际检测到的工具与配置文件。语义扫描（`scan` / `export` / `pack` / `sync`）目前仍只支持 Claude Code 与 Codex，其余工具计划在 v1.4 补齐。
 
-**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被快照；账号云同步的配置可能只落盘部分内容；Qoder 与 Pi 的路径仍属实验性；DeepSeek Harness 的 `profiles/*/cordis.patch.yml` 需目录通配，计划 v1.4 支持。
+**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被快照；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 与 Pi 的部分路径仍属实验性；DeepSeek Harness 的 `profiles/*/cordis.patch.yml`、Amazon Q 的 `cli-agents/`、CodeBuddy 的 `rules/` / `skills/` 等目录需要通配采集，计划 v1.4 支持。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
 
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 
@@ -298,7 +310,7 @@ agentdock recover --undo --apply                # 撤销
 - 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
 - `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
 - `recover` 的完整度评分：文件齐全度 0–60、顶层键 0–20、env 0–10、MCP 0–10；脱敏快照无法还原真实密钥，扣 20 分。恢复前同样自动生成写前快照。
-- 快照与基线已支持全部 25 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent roo-code`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
+- 快照与基线已支持全部 37 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent roo-code`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
 
 ## 离线交付（pack / verify / attest）
 
