@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-05
 
 配置可观测与可回滚：新增本地配置快照、逐键差异、时间线、恢复/撤销、快照候选评分、快照分享与团队基线偏离检查，`doctor` 增加「配置基线」与「MCP 重复定义」检查；e2e 脚本增加临时目录写路径守卫。18 项新测试。
 
