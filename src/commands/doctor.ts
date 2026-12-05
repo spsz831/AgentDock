@@ -15,6 +15,7 @@ export async function runDoctorCommand(options: ParsedCliOptions = {}): Promise<
       fromScan: options.fromScan,
       package: options.package,
       out,
+      baseline: options.baseline,
     });
 
     if (options.json === true) {

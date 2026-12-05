@@ -288,6 +288,33 @@ describe('cli recover', () => {
   });
 });
 
+describe('doctor team-baseline', () => {
+  it('与指定团队基线比对：一致通过、漂移告警、关键项缺失失败', async () => {
+    const root = await makeHome('ad-team-');
+    await runCli(['snapshot', '--root', root, '--agent', 'claude']);
+    const id = await snapshotId(root);
+
+    const checkOf = (result: { stdout: string[] }) =>
+      lastJson(result).data.checks.find((item: any) => item.id === 'team-baseline');
+
+    const ok = await runCli(['doctor', '--agent', 'claude', '--root', root, '--baseline', id, '--json']);
+    expect(checkOf(ok).status).toBe('pass');
+
+    const settingsPath = path.join(root, '.claude', 'settings.json');
+    const settings = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+    settings.model = 'model-b';
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify(settings, null, 2));
+
+    const drift = await runCli(['doctor', '--agent', 'claude', '--root', root, '--baseline', id, '--json']);
+    expect(checkOf(drift).status).toBe('warn');
+
+    delete settings.model;
+    await write(root, path.join('.claude', 'settings.json'), JSON.stringify(settings, null, 2));
+    const broken = await runCli(['doctor', '--agent', 'claude', '--root', root, '--baseline', id, '--json']);
+    expect(checkOf(broken).status).toBe('fail');
+  });
+});
+
 describe('doctor config-baseline', () => {
   it('顶层键大面积减少时判为失败', async () => {
     const root = await makeHome('ad-baseline-');

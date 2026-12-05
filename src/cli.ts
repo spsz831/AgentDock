@@ -81,6 +81,16 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       options.ifChanged = true;
       continue;
     }
+    if (arg === '--baseline') {
+      const nextArg = args[index + 1];
+      if (nextArg && !nextArg.startsWith('--')) {
+        options.baseline = nextArg;
+        index += 1;
+      } else {
+        positionals.push(arg);
+      }
+      continue;
+    }
     if (arg === '--zip') {
       options.zip = true;
       continue;

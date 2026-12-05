@@ -7,8 +7,8 @@ import { scanClaude, RUN_STATE_NAMES } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
 import { findSecretLeaks } from '../scanners/sensitive';
 import { collectMcpDefs, collectTextNpxSpecs, inspectMcpDef, type AttestRisk } from './supply-chain';
-import { latestSnapshot, readSnapshotContents } from './snapshot';
-import { parseConfigObject } from './snapshot-diff';
+import { latestSnapshot, loadSnapshot, readSnapshotContents, configFilesFor } from './snapshot';
+import { buildSnapshotDiff, parseConfigObject } from './snapshot-diff';
 import { parse as parseToml } from 'smol-toml';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
@@ -24,6 +24,8 @@ export interface DoctorOptions {
   package?: string;
   /** Write a doctor-report.md into this directory. */
   out?: string;
+  /** 与指定快照（id / 路径）做团队基线偏离检查。 */
+  baseline?: string;
 }
 
 // ===== helpers =====
@@ -181,7 +183,8 @@ async function mcpDuplicateCheck(root: string): Promise<DoctorCheck> {
 /**
  * 配置基线：与本 agent 最近一次快照比对，发现大面积顶层键减少或关键项消失时判失败。
  * 无快照时保持 pass，仅提示先建立基线（避免升级后首次体检即报警）。
- */async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
+ */
+async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
   const latest = await latestSnapshot(root, agent).catch(() => null);
   if (!latest) {
     return {
@@ -251,6 +254,81 @@ async function mcpDuplicateCheck(root: string): Promise<DoctorCheck> {
     findings,
     `当前配置与最近快照 ${latest.meta.id} 一致`,
     '配置相对最近快照出现大面积缺失或关键项消失。先运行 `agentdock diff --since-last` 查看逐项差异；确认需要回滚后运行 `agentdock restore --snapshot <id> --apply`。',
+  );
+}
+
+/** 取差异路径中 `#` 后的首层键，如 `.claude.json#mcpServers.github` → `mcpServers`。 */
+function topLevelKeyOf(changePath: string): string {
+  const hash = changePath.indexOf('#');
+  const rest = hash >= 0 ? changePath.slice(hash + 1) : changePath;
+  return rest.split('.')[0];
+}
+
+/**
+ * 团队基线：与显式指定的快照比对（通常由 `snapshot pull` 导入）。
+ * 关键项缺失 → fail；其余差异 → warn。脱敏基线只比结构、不比值。
+ */
+async function teamBaselineCheck(root: string, baselineRef: string): Promise<DoctorCheck> {
+  let baseline;
+  try {
+    baseline = await loadSnapshot(root, baselineRef);
+  } catch (error) {
+    return {
+      id: 'team-baseline',
+      label: '团队基线偏离',
+      status: 'fail',
+      detail: `无法读取团队基线：${baselineRef}`,
+      findings: [{ severity: 'error', message: (error as Error).message }],
+      remediation: '先 `agentdock snapshot pull <共享目录>` 导入团队基线，或用 `--baseline <快照目录>` 指定快照路径。',
+    };
+  }
+
+  const before = await readSnapshotContents(baseline);
+  const after = new Map<string, Buffer>();
+  for (const relPath of configFilesFor(baseline.meta.agent)) {
+    try {
+      after.set(relPath, await fs.readFile(path.join(root, ...relPath.split('/'))));
+    } catch {
+      // 当前环境缺少该文件，由 diff 的 removed 条目体现
+    }
+  }
+
+  const files = [...new Set([...before.keys(), ...after.keys()])];
+  const diff = buildSnapshotDiff({ from: baseline.meta.id, to: 'current', files, before, after });
+  // 脱敏基线的值本来就与当前明文不同，只比较结构（新增 / 删除）
+  const changes = baseline.meta.redacted
+    ? diff.changes.filter((change) => change.change !== 'modified')
+    : diff.changes;
+
+  const critical = new Set(
+    baseline.meta.agent === 'all'
+      ? [...BASELINE_CRITICAL_KEYS.claude, ...BASELINE_CRITICAL_KEYS.codex]
+      : BASELINE_CRITICAL_KEYS[baseline.meta.agent],
+  );
+  const findings: DoctorFinding[] = [];
+  for (const change of changes) {
+    if (change.change === 'removed' && critical.has(topLevelKeyOf(change.path))) {
+      findings.push({
+        severity: 'error',
+        message: `团队基线的关键配置项在当前环境缺失：${change.path}`,
+      });
+    }
+  }
+  if (changes.length > 0) {
+    const summary = changes.slice(0, 5).map((change) => `${change.change} ${change.path}`).join('；');
+    findings.push({
+      severity: 'warn',
+      message: `与团队基线共有 ${changes.length} 处差异：${summary}${changes.length > 5 ? ' …' : ''}`,
+    });
+  }
+
+  const scopeNote = baseline.meta.redacted ? '（脱敏基线仅比结构）' : '';
+  return makeCheck(
+    'team-baseline',
+    '团队基线偏离',
+    findings,
+    `当前配置与团队基线 ${baseline.meta.id} 一致${scopeNote}`,
+    '与团队基线存在差异。先运行 `agentdock diff --snapshot <id>` 查看逐项差异；需要对齐时用 `agentdock restore --snapshot <id> --apply`，确认无误后再重启 Claude/Codex。',
   );
 }
 
@@ -672,6 +750,9 @@ async function doctorLive(options: DoctorOptions): Promise<DoctorReportData> {
   }
   if (options.agent === 'codex' || options.agent === 'all') {
     checks.push(...await doctorLiveCodex(root));
+  }
+  if (options.baseline) {
+    checks.push(await teamBaselineCheck(root, options.baseline));
   }
   return finalize('live', options.agent, root, checks);
 }

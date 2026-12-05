@@ -149,6 +149,8 @@ export interface ParsedCliOptions {
   exitCode?: boolean;
   /** `snapshot`：配置与最近快照一致时不重复创建。 */
   ifChanged?: boolean;
+  /** `doctor`：与指定快照（id / 路径）做团队基线偏离检查。 */
+  baseline?: string;
 }
 
 export interface CommandResult {

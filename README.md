@@ -154,7 +154,7 @@ restore/
 | `sign` | 对包的 `agentdock.lock.json` 做 detached 签名，默认写出 `<包>.sig`；目录与 zip 均支持 | `agentdock sign ./pkg.zip` |
 | `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 只预览不落盘 | `agentdock install ./pkg ~` |
 | `validate` | 校验 manifest 合法性 | `agentdock validate ./pkg/manifest.resolved.json` |
-| `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密、MCP 重复定义（每项附**修复建议**） | `agentdock doctor --agent all --root ~` |
+| `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密、MCP 重复定义（每项附**修复建议**）；`--baseline` 与指定团队基线比对 | `agentdock doctor --baseline <id>` |
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
@@ -239,6 +239,9 @@ agentdock snapshot --redact          # 敏感值打码后保存（结构与键�
 agentdock snapshot push ./agentdock-baseline            # 写到 ./.agentdock-baseline/.agentdock-snapshots/<id>/
 agentdock snapshot pull ./agentdock-baseline            # 另一台机器导入后可 recover
 agentdock snapshot push ./repo --force                  # 确需导出明文时才加 --force
+
+# 团队基线偏离检查：关键项（model/modelPicker/mcpServers/env）缺失判失败，其余差异告警
+agentdock doctor --agent claude --baseline <快照 id 或路径>
 
 # 与最近快照逐键比对（新增 / 删除 / 修改；值统一打码）
 agentdock diff --since-last

@@ -31,7 +31,7 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 | `install` | `<package> [target]` | `--overwrite`、`--dry-run`、`--json` |
 | `validate` | `<manifest>` | `--json` |
 | `diff` | `<package> [target]`；快照模式无位置参数 | `--overwrite`、`--since-last`、`--snapshot <id|path>`、`--exit-code`、`--json` |
-| `doctor` | — | `--agent`、`--root <dir>`、`--out <dir>`、`--package <目录|zip>`、`--profile <default|xinchuang>`、`--json` |
+| `doctor` | — | `--agent`、`--root <dir>`、`--out <dir>`、`--package <目录|zip>`、`--profile <default|xinchuang>`、`--baseline <id|path>`、`--json` |
 | `report` | — | `--agent`、`--root <dir>`、`--out <dir>`、`--package <目录|zip>`、`--profile <default|xinchuang>`、`--json` |
 | `list` | — | `--agent`、`--out <dir>`、`--package <目录|zip>`、`--json` |
 | `config` | `[show|get|set|unset] [key] [value]` | `--json` |
