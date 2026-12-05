@@ -8,6 +8,15 @@ import { toJsonError, toJsonLine } from '../utils/command-json';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import { t } from '../i18n';
 
+export interface AgentCapabilities {
+  mcp: boolean;
+  instructions: boolean;
+  rules: boolean;
+  skills: boolean;
+  agents: boolean;
+  configs: boolean;
+}
+
 export interface AgentCatalogEntry {
   id: string;
   displayName: string;
@@ -18,6 +27,8 @@ export interface AgentCatalogEntry {
   verification: AgentVerification;
   /** 官方文档 / 来源链接。 */
   docs?: string;
+  /** 语义迁移能力：MCP / 指令 / 规则 / 技能 / 子代理 / 配置文件。 */
+  capabilities: AgentCapabilities;
   /** 已存在的配置文件 / 语义目录（相对主目录）。 */
   configFiles: string[];
   /** 声明支持但当前不存在的配置文件 / 语义目录。 */
@@ -30,6 +41,27 @@ export interface AgentCatalogData {
   supported: number;
   installed: number;
   agents: AgentCatalogEntry[];
+}
+
+/** Claude / Codex 走专用扫描器，没有语义 profile，需要单独声明能力。 */
+const CAPABILITY_OVERRIDES: Record<string, Partial<AgentCapabilities>> = {
+  claude: { instructions: true, rules: false, skills: true, agents: true },
+  codex: { instructions: true, rules: false, skills: false, agents: false },
+};
+
+function agentCapabilities(
+  adapter: { id: string; mcpKeys: string[]; configFiles: () => unknown[] },
+): AgentCapabilities {
+  const profile = agentSemanticProfile(adapter.id);
+  return {
+    mcp: adapter.mcpKeys.length > 0,
+    instructions: (profile?.instructions?.length ?? 0) > 0,
+    rules: (profile?.ruleDirs?.length ?? 0) > 0,
+    skills: (profile?.skillDirs?.length ?? 0) > 0,
+    agents: (profile?.agentDirs?.length ?? 0) + (profile?.agentJsonDirs?.length ?? 0) > 0,
+    configs: adapter.configFiles().length > 0,
+    ...CAPABILITY_OVERRIDES[adapter.id],
+  };
 }
 
 /**
@@ -64,6 +96,7 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
         experimental: adapter.experimental === true,
         verification: agentVerification(adapter),
         ...(adapter.docs ? { docs: adapter.docs } : {}),
+        capabilities: agentCapabilities(adapter),
         configFiles: existing,
         missingFiles: missing,
         ...(adapter.note ? { note: adapter.note } : {}),
@@ -90,6 +123,13 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
         level: t(`agents.verification.${agent.verification}`),
         files: agent.configFiles.length,
       }));
+      const caps = (Object.keys(agent.capabilities) as (keyof AgentCapabilities)[])
+        .filter((key) => agent.capabilities[key])
+        .map((key) => t(`agents.capability.${key}`))
+        .join(', ');
+      if (caps) {
+        lines.push(t('agents.capabilities', { caps }));
+      }
       if (agent.experimental) {
         lines.push(t('agents.note', { note: t('agents.experimental') }));
       }

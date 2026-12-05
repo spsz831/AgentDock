@@ -110,6 +110,14 @@ describe('agent registry', () => {
     const pi = lastJson(res).data.agents.find((agent: any) => agent.id === 'pi');
     expect(pi.verification).toBe('confirmed');
     expect(pi.docs).toContain('docs.pi.dev');
+
+    const agents = lastJson(res).data.agents;
+    expect(agents.find((agent: any) => agent.id === 'claude').capabilities)
+      .toMatchObject({ mcp: true, instructions: true, skills: true, agents: true });
+    expect(agents.find((agent: any) => agent.id === 'codebuddy').capabilities)
+      .toMatchObject({ rules: true, skills: true, agents: true });
+    expect(agents.find((agent: any) => agent.id === 'gemini').capabilities)
+      .toMatchObject({ mcp: true, instructions: true, configs: true });
     await fs.rm(root, { recursive: true, force: true });
   });
 

@@ -45,6 +45,7 @@
   - `@earendil-works/pi-coding-agent@1.8.0`
   - `@google/gemini-cli@0.72.0`
   - `@openai/codex@0.174.0`
+  - `@qwen-code/qwen-code@0.29.4`
 - 每个探针使用 `$RUNNER_TEMP` 下的独立目录，runner 结束后销毁。
 
 | 工具 | 隔离变量 | 探针命令 | 断言 |
@@ -52,6 +53,7 @@
 | Pi | `HOME`、`USERPROFILE` | `pi mcp add probe -- echo hi` | `~/.pi/agent/mcp.json` 存在且包含 `probe` |
 | Gemini CLI | `HOME`、`USERPROFILE` | `gemini mcp add -s user probe echo hi` | `~/.gemini/settings.json` 存在且包含 `probe` |
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
+| Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
 
 ### 为什么 Codex 用 `CODEX_HOME`
 
@@ -154,7 +156,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 ## 当前覆盖
 
 - `confirmed`：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi
-- CI 真实安装探针：Pi、Gemini CLI、Codex（三平台）
+- CI 真实安装探针：Pi、Gemini CLI、Codex、Qwen Code（三平台）
 - 其余工具：`documented` 或 `experimental`
 
 ## 验证命令
