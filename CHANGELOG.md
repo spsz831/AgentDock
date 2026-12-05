@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - Pi 路径按官方文档修正为 `~/.pi/agent`：`settings.json` / `mcp.json` / `models.json`，MCP 键为 `mcpServers`；新增 user-level 指令、`prompts/` 规则目录与 `skills/` 技能目录采集。
 - 新增路径可信度分级：`agentdock agents` 为每个工具标注 `confirmed` / `documented` / `experimental`，并展示官方文档链接；本机实测的 9 款标为 `confirmed`，其余按文档或推断如实标注。
 - CI `path-probe` 从 Pi 扩展到 Gemini CLI 与 Codex：三平台隔离 HOME 中执行 `mcp add` 并断言落盘路径。
+- 新增 `docs/verification.md`：说明三档可信度、CI 探针隔离方式（含 Codex 必须用 `CODEX_HOME`）、新增探针步骤与静态审计流程。
 
 
 

@@ -1,0 +1,119 @@
+# 路径验证与 CI 探针
+
+本文说明 AgentDock 如何验证各 AI 编程工具的配置文件路径，以及为什么不采用“逐款本地安装”的方式。
+
+## 目标
+
+注册表（`src/agents/registry.ts`）和语义层（`src/agents/semantic.ts`）声明了 37 款工具的路径。路径错了，`snapshot` / `scan` / `install` 都会静默失效。验证的目标是：
+
+1. 不把推测路径当成“已验证支持”；
+2. 不在开发者的真实主目录里安装、写入或留下测试数据；
+3. 用可重复的方式证明“工具确实会写到我们声明的路径”。
+
+## 三档可信度
+
+`agentdock agents` 会为每个工具显示一档，JSON 输出字段为 `verification`：
+
+| 级别 | 含义 | 升级条件 |
+|---|---|---|
+| `confirmed` | 官方文档 + 本机或 CI 真实安装验证过 | 探针通过，或本机实际扫描到该工具的配置 |
+| `documented` | 按官方文档实现，尚未在真实安装上复验 | 有官方文档来源 |
+| `experimental` | 路径仍为推断 | 无可靠来源 |
+
+可信度定义在 `src/agents/registry.ts` 的 `AgentVerification`，由 `agentVerification()` 推导；工具可以通过 `verification` 和 `docs` 字段显式声明。
+
+原则：**没有证据就不升级**。宁可标 `experimental`，也不为了覆盖率宣称支持。
+
+## 为什么不逐款本地安装
+
+- GUI / IDE 工具没有稳定的无人值守写配置方式，安装后仍需登录、点界面，无法自动断言路径。
+- 在本机安装会污染真实 `~/.xxx`，与 AgentDock “不写真实用户配置”的约束冲突。
+- 37 款 × 3 平台的安装、登录、清理成本远高于收益。
+
+因此采用两层策略：
+
+1. **CI 临时探针**：只覆盖有安全、非交互命令的 CLI；
+2. **静态审计**：其余工具核对官方文档 / 源码，按证据标注 `documented` 或 `experimental`。
+
+## CI 探针工作方式
+
+工作流：`.github/workflows/ci.yml` 的 `path-probe` job。
+
+- 矩阵：`ubuntu-latest`、`macos-latest`、`windows-latest`
+- Node.js：22（Pi 要求 22.19+）
+- 全局安装固定版本：
+  - `@earendil-works/pi-coding-agent@1.8.0`
+  - `@google/gemini-cli@0.72.0`
+  - `@openai/codex@0.174.0`
+- 每个探针使用 `$RUNNER_TEMP` 下的独立目录，runner 结束后销毁。
+
+| 工具 | 隔离变量 | 探针命令 | 断言 |
+|---|---|---|---|
+| Pi | `HOME`、`USERPROFILE` | `pi mcp add probe -- echo hi` | `~/.pi/agent/mcp.json` 存在且包含 `probe` |
+| Gemini CLI | `HOME`、`USERPROFILE` | `gemini mcp add -s user probe echo hi` | `~/.gemini/settings.json` 存在且包含 `probe` |
+| Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
+
+### 为什么 Codex 用 `CODEX_HOME`
+
+Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通过系统 API 定位真实主目录。只改 `HOME` 会写进真实 `~/.codex/config.toml`。因此 Codex 探针必须使用 `CODEX_HOME` 指向临时目录。
+
+> 不要在本机用真实 HOME 运行 Codex 探针。若误写，执行 `codex mcp remove probe` 清理并检查 `~/.codex/config.toml`。
+
+## 新增一个探针
+
+1. 确认工具提供非交互的“写配置”命令，例如 `mcp add`；
+2. 确认它有可隔离的目录环境变量（`HOME`、`XDG_CONFIG_HOME`、`CODEX_HOME` 等）；
+3. 在 `path-probe` 中追加一个 step，遵循下面的结构：
+
+```yaml
+      - name: Probe <tool> user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/<tool>-home"
+          mkdir -p "$probe_home"
+          export HOME="$probe_home"
+          export USERPROFILE="$probe_home"
+          <tool> mcp add probe -- echo hi
+          test -f "$probe_home/<declared-path>"
+          grep -q '"probe"' "$probe_home/<declared-path>"
+```
+
+4. 同时断言文件路径和写入内容，避免“文件存在但写到了别处”；
+5. 在 `src/agents/registry.ts` 里把该工具的 `verification` 升级为 `confirmed`，并补 `docs` 链接；
+6. 更新本文的探针表格与 README 的 confirmed 列表。
+
+## 静态审计
+
+对没有安全探针的工具：
+
+1. 以官方文档 / 开源仓库为准，记录来源；
+2. 路径存在平台差异时，补 `process.platform` 分支与 `test/paths.test.ts` 断言；
+3. 只能推测时保持 `experimental`，并在 `note` 中写清限制；
+4. 用户提供真实机器证据后，再升级为 `confirmed`。
+
+跨平台目录约定由 `test/paths.test.ts` 锁定，随现有三平台 CI 一起运行；它验证的是路径生成逻辑，不等同于真实安装。
+
+## 当前覆盖
+
+- `confirmed`：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi
+- CI 真实安装探针：Pi、Gemini CLI、Codex（三平台）
+- 其余工具：`documented` 或 `experimental`
+
+## 验证命令
+
+```bash
+# 查看本机识别结果与可信度
+agentdock agents
+
+# 仅跑路径相关测试
+npx vitest run test/paths.test.ts test/registry.test.ts
+
+# 本地查看 CI 探针结论（需已登录 gh）
+gh run list --workflow CI --limit 1
+```
+
+CI 的 `path-probe` 失败时，先看日志里是“安装失败”还是“路径断言失败”：
+
+- 安装失败：检查 npm 版本是否被撤包、Node 版本是否满足；
+- 路径断言失败：先核对工具最新文档，确认是工具改了路径，还是探针命令变了，再决定改注册表还是改探针。
