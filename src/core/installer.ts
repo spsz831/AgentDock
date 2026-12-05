@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
+import { kindFromPath, parseStructured, stringifyStructured } from '../utils/config-format';
 import type { InstallPlan } from './exporter';
 import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
 import {
@@ -16,9 +16,23 @@ import {
   writeTextFile,
 } from '../utils/fs';
 
-/** Parse a data file by its extension (TOML or JSON). */
+/** 按扩展名解析结构化配置（JSON / JSONC / YAML / TOML）。 */
 function parseByExt(filePath: string, content: string): unknown {
-  return path.extname(filePath).toLowerCase() === '.toml' ? parseToml(content) : JSON.parse(content);
+  const kind = kindFromPath(filePath);
+  if (kind === 'text') {
+    throw new Error(`CONFIG_FORMAT_UNSUPPORTED: ${filePath}`);
+  }
+  return parseStructured(kind, content);
+}
+
+/** 按扩展名写回结构化配置，保持目标文件格式。 */
+async function writeByExt(filePath: string, data: unknown): Promise<void> {
+  const kind = kindFromPath(filePath);
+  if (kind === 'json' || kind === 'text') {
+    await writeJsonFile(filePath, data);
+    return;
+  }
+  await writeTextFile(filePath, stringifyStructured(kind, data));
 }
 
 export interface InstallResult {
@@ -156,11 +170,7 @@ async function mergeDataFile(from: string, to: string, mergeKeys?: string[]): Pr
   }
   // Fresh target: restore the entire payload (in the target's format).
   if (!(await pathExists(to))) {
-    if (path.extname(to).toLowerCase() === '.toml') {
-      await writeTextFile(to, stringifyToml(source as Record<string, unknown>));
-    } else {
-      await writeJsonFile(to, source);
-    }
+    await writeByExt(to, source);
     return;
   }
   // planInstall 已确保可合并目标要么不存在、要么可解析；此处解析失败说明目标刚被外部改动，
@@ -169,11 +179,7 @@ async function mergeDataFile(from: string, to: string, mergeKeys?: string[]): Pr
   const merged = mergeKeys && mergeKeys.length > 0
     ? mergeOnlyKeys(target, source, mergeKeys)
     : deepMerge(target, source);
-  if (path.extname(to).toLowerCase() === '.toml') {
-    await writeTextFile(to, stringifyToml(merged as Record<string, unknown>));
-  } else {
-    await writeJsonFile(to, merged);
-  }
+  await writeByExt(to, merged);
 }
 
 /**

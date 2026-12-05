@@ -3,11 +3,15 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { scanClaude } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
+import { scanAgentSemantic } from '../scanners/semantic-scanner';
 import { renderEnvExample } from '../scanners/sensitive';
+import { AGENT_ADAPTERS, normalizeAgentId, resolveAgentAdapter } from '../agents/registry';
+import { agentSemanticProfile } from '../agents/semantic';
 import type { AgentDockManifestV3, AgentDomain, SecretEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
 
-export type ScanAgent = 'claude' | 'codex' | 'all';
+/** 任意已注册工具 id 或 `all`。 */
+export type ScanAgent = string;
 
 export interface ScanOptions {
   agent: ScanAgent;
@@ -22,10 +26,8 @@ export interface ScanReportData {
   manifestPath: string;
   envExamplePath: string;
   reportPath: string;
-  counts: {
-    claude?: Record<string, number>;
-    codex?: Record<string, number>;
-  };
+  /** 工具 id → 各域条目数。 */
+  counts: Record<string, Record<string, number>>;
   secretsCount: number;
   skipped: string[];
   notes: string[];
@@ -43,6 +45,22 @@ function countDomain(domain: AgentDomain): Record<string, number> {
   };
 }
 
+function domainTotal(domain: AgentDomain): number {
+  return Object.values(domain).reduce((sum, entries) => sum + entries.length, 0);
+}
+
+function emptyDomain(): AgentDomain {
+  return {
+    mcp: [],
+    skills: [],
+    agents: [],
+    plugins: [],
+    hooks: [],
+    memory: [],
+    settings: [],
+  };
+}
+
 function renderReport(
   manifest: AgentDockManifestV3,
   reportData: ScanReportData,
@@ -52,29 +70,22 @@ function renderReport(
   lines.push(`- Secrets isolated: **${reportData.secretsCount}**`);
   lines.push('');
 
-  const claude = manifest.agents.claude;
-  if (claude) {
-    lines.push('## Claude Code', '');
-    lines.push(`- MCP servers: ${claude.mcp.length}`);
-    lines.push(`- Skills: ${claude.skills.length}`);
-    lines.push(`- Agents: ${claude.agents.length}`);
-    lines.push(`- Plugins: ${claude.plugins.length}`);
-    lines.push(`- Hooks: ${claude.hooks.length}`);
-    lines.push(`- Memory files: ${claude.memory.length}`);
-    lines.push(`- settings.json: ${claude.settings.length ? 'yes' : 'no'}`);
-    lines.push('');
-  }
-
-  const codex = manifest.agents.codex;
-  if (codex) {
-    lines.push('## Codex (OpenAI)', '');
-    lines.push(`- MCP servers: ${codex.mcp.length} (captured inside config.toml)`);
-    lines.push(`- Skills: ${codex.skills.length}`);
-    lines.push(`- Agents: ${codex.agents.length}`);
-    lines.push(`- Plugins: ${codex.plugins.length}`);
-    lines.push(`- Hooks: ${codex.hooks.length}`);
-    lines.push(`- Memory files: ${codex.memory.length}`);
-    lines.push(`- config.toml: ${codex.settings.length ? 'yes' : 'no'}`);
+  for (const [agentId, domain] of Object.entries(manifest.agents)) {
+    if (!domain) {
+      continue;
+    }
+    const adapter = resolveAgentAdapter(agentId);
+    lines.push(`## ${adapter?.displayName ?? agentId} (\`${agentId}\`)`, '');
+    lines.push(`- MCP servers: ${domain.mcp.length}`);
+    lines.push(`- Skills: ${domain.skills.length}`);
+    lines.push(`- Agents: ${domain.agents.length}`);
+    lines.push(`- Plugins: ${domain.plugins.length}`);
+    lines.push(`- Hooks: ${domain.hooks.length}`);
+    lines.push(`- Memory / instructions: ${domain.memory.length}`);
+    lines.push(`- Config files: ${domain.settings.length}`);
+    if (adapter?.experimental) {
+      lines.push('- 状态：实验性路径（未完全实测）');
+    }
     lines.push('');
   }
 
@@ -112,35 +123,55 @@ export interface ScanOutput {
   report: ScanReportData;
 }
 
+async function scanOne(agentId: string, root: string): Promise<{
+  domain: AgentDomain;
+  secrets: SecretEntry[];
+  skipped: string[];
+  notes: string[];
+}> {
+  if (agentId === 'claude') {
+    return scanClaude(root);
+  }
+  if (agentId === 'codex') {
+    return scanCodex(root);
+  }
+  const profile = agentSemanticProfile(agentId);
+  if (!profile) {
+    return { domain: emptyDomain(), secrets: [], skipped: [], notes: [`${agentId} 暂无语义化配置`] };
+  }
+  return scanAgentSemantic(root, profile, agentId);
+}
+
 export async function runScan(options: ScanOptions): Promise<ScanOutput> {
-  const agents: { claude?: AgentDomain; codex?: AgentDomain } = {};
+  const agents: AgentDockManifestV3['agents'] = {};
   const secrets: SecretEntry[] = [];
   const skipped: string[] = [];
   const notes: string[] = [];
   const counts: ScanReportData['counts'] = {};
 
-  if (options.agent === 'claude' || options.agent === 'all') {
-    const result = await scanClaude(options.root);
-    agents.claude = result.domain;
-    secrets.push(...result.secrets);
-    skipped.push(...result.skipped);
-    notes.push(...result.notes);
-    counts.claude = countDomain(result.domain);
-  }
+  const agentIds = options.agent === 'all'
+    ? AGENT_ADAPTERS.map((adapter) => adapter.id)
+    : [normalizeAgentId(options.agent, false)];
 
-  if (options.agent === 'codex' || options.agent === 'all') {
-    const result = await scanCodex(options.root);
-    agents.codex = result.domain;
+  for (const agentId of agentIds) {
+    const result = await scanOne(agentId, options.root);
+    const total = domainTotal(result.domain);
+    // `all` 模式下跳过本机未安装 / 无定义的工具，避免产出 30 多个空域。
+    if (options.agent === 'all' && total === 0) {
+      continue;
+    }
+    agents[agentId] = result.domain;
     secrets.push(...result.secrets);
     skipped.push(...result.skipped);
     notes.push(...result.notes);
-    counts.codex = countDomain(result.domain);
+    counts[agentId] = countDomain(result.domain);
   }
 
   const manifest: AgentDockManifestV3 = {
     version: 3,
     project: { name: `${path.basename(options.root) || 'local'}-ai-env` },
     agents,
+    scanRoot: options.root,
     secrets,
     outputs: { type: 'directory', path: options.out },
   };

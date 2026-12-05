@@ -16,11 +16,6 @@ export async function runScanCommand(options: ParsedCliOptions = {}): Promise<Co
     : (config.out ? path.resolve(config.out) : path.resolve('agentdock-scan'));
 
   try {
-    if (agent !== 'claude' && agent !== 'codex' && agent !== 'all') {
-      throw new Error(
-        `SCAN_AGENT_UNSUPPORTED: 语义扫描暂只支持 claude / codex / all；${agent} 已由文件级能力支持（snapshot / diff / restore / history / doctor）`,
-      );
-    }
     const { report } = await runScan({ agent, root, out });
 
     if (options.json === true) {

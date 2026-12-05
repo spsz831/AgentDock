@@ -6,6 +6,9 @@ import { runDoctor } from './doctor';
 import { renderReportHtml } from './report-html';
 import { scanClaude } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
+import { scanAgentSemantic } from '../scanners/semantic-scanner';
+import { AGENT_ADAPTERS } from '../agents/registry';
+import { agentSemanticProfile } from '../agents/semantic';
 import { ensureDirectory, pathExists, writeJsonFile, writeTextFile } from '../utils/fs';
 import type {
   AgentDockManifestV3,
@@ -21,7 +24,7 @@ import type {
 } from '../manifest/types';
 
 export interface ReportOptions {
-  agent: 'claude' | 'codex' | 'all';
+  agent: string;
   /** Home directory to inspect (live mode). Defaults to os.homedir(). */
   root?: string;
   /** Audit a scan artifact (agentdock.scan.yml). */
@@ -36,7 +39,7 @@ export interface ReportOptions {
 
 // ===== inventory =====
 
-function countDomain(agent: 'claude' | 'codex', domain: AgentDomain): ReportInventoryAgent {
+function countDomain(agent: string, domain: AgentDomain): ReportInventoryAgent {
   const mcp = domain.mcp.length;
   const skills = domain.skills.length;
   const agents = domain.agents.length;
@@ -65,25 +68,42 @@ function makeInventory(agents: ReportInventoryAgent[], secretsCount: number): Re
   };
 }
 
-async function inventoryLive(agentFilter: 'claude' | 'codex' | 'all', root: string): Promise<ReportInventory> {
+async function inventoryLive(agentFilter: string, root: string): Promise<ReportInventory> {
   const agents: ReportInventoryAgent[] = [];
   let secretsCount = 0;
 
-  if (agentFilter === 'claude' || agentFilter === 'all') {
-    const scan = await scanClaude(root);
-    agents.push(countDomain('claude', scan.domain));
-    secretsCount += scan.secrets.length;
-  }
-  if (agentFilter === 'codex' || agentFilter === 'all') {
-    const scan = await scanCodex(root);
-    agents.push(countDomain('codex', scan.domain));
+  const agentIds = agentFilter === 'all'
+    ? AGENT_ADAPTERS.map((adapter) => adapter.id)
+    : [agentFilter];
+
+  for (const agentId of agentIds) {
+    let scan: { domain: AgentDomain; secrets: unknown[] } | undefined;
+    if (agentId === 'claude') {
+      scan = await scanClaude(root);
+    } else if (agentId === 'codex') {
+      scan = await scanCodex(root);
+    } else {
+      const profile = agentSemanticProfile(agentId);
+      if (profile) {
+        scan = await scanAgentSemantic(root, profile, agentId);
+      }
+    }
+    if (!scan) {
+      continue;
+    }
+    const total = Object.values(scan.domain).reduce((sum, entries) => sum + entries.length, 0);
+    // `all` 模式下跳过本机未安装 / 无定义的工具。
+    if (agentFilter === 'all' && total === 0) {
+      continue;
+    }
+    agents.push(countDomain(agentId, scan.domain));
     secretsCount += scan.secrets.length;
   }
 
   return makeInventory(agents, secretsCount);
 }
 
-function inventoryFromManifest(manifest: AgentDockManifestV3, agentFilter: 'claude' | 'codex' | 'all'): ReportInventory {
+function inventoryFromManifest(manifest: AgentDockManifestV3, agentFilter: string): ReportInventory {
   const agents: ReportInventoryAgent[] = [];
   const entries = Object.entries(manifest.agents ?? {}) as [string, AgentDomain | undefined][];
   for (const [name, domain] of entries) {
@@ -93,12 +113,12 @@ function inventoryFromManifest(manifest: AgentDockManifestV3, agentFilter: 'clau
     if (agentFilter !== 'all' && agentFilter !== name) {
       continue;
     }
-    agents.push(countDomain(name as 'claude' | 'codex', domain));
+    agents.push(countDomain(name, domain));
   }
   return makeInventory(agents, manifest.secrets?.length ?? 0);
 }
 
-async function inventoryFromScan(scanPath: string, agentFilter: 'claude' | 'codex' | 'all'): Promise<ReportInventory> {
+async function inventoryFromScan(scanPath: string, agentFilter: string): Promise<ReportInventory> {
   const manifestPath = path.resolve(scanPath);
   if (!(await pathExists(manifestPath))) {
     return makeInventory([], 0);
@@ -107,7 +127,7 @@ async function inventoryFromScan(scanPath: string, agentFilter: 'claude' | 'code
   return inventoryFromManifest(manifest, agentFilter);
 }
 
-async function inventoryFromPackage(pkgDir: string, agentFilter: 'claude' | 'codex' | 'all'): Promise<ReportInventory> {
+async function inventoryFromPackage(pkgDir: string, agentFilter: string): Promise<ReportInventory> {
   const manifestPath = path.join(path.resolve(pkgDir), 'manifest.resolved.json');
   if (!(await pathExists(manifestPath))) {
     return makeInventory([], 0);

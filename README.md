@@ -213,9 +213,18 @@ restore/
 | `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
 | `pi` | Pi | `.pi/agent/config.json`（实验性） |
 
-`agentdock agents` 可查看本机实际检测到的工具与配置文件。语义扫描（`scan` / `export` / `pack` / `sync`）目前仍只支持 Claude Code 与 Codex，其余工具计划在 v1.4 补齐。
+`agentdock agents` 可查看本机实际检测到的工具与配置文件。
 
-**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被快照；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 与 Pi 的部分路径仍属实验性；DeepSeek Harness 的 `profiles/*/cordis.patch.yml`、Amazon Q 的 `cli-agents/`、CodeBuddy 的 `rules/` / `skills/` 等目录需要通配采集，计划 v1.4 支持。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
+**语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 37 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
+
+- **MCP**：按工具声明的配置文件与容器键提取（`mcpServers` / `mcp` / `context_servers` / `extensions` / `amp.mcpServers`），支持 JSON、JSONC、YAML、TOML。
+- **指令 / 规则**：`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`CODEBUDDY.md`、`QWEN.md`、Windsurf `global_rules.md`，以及 `.cursor/rules`、`.continue/rules`、`.codebuddy/rules` 等规则目录。
+- **技能 / 子代理**：`.claude/skills`、`.codebuddy/skills`、`.factory/skills`、`.codebuddy/agents`、Amazon Q `cli-agents/` 等目录按子目录 / 文件采集。
+- **目录型配置**：DeepSeek Harness 的 `.dsh/profiles/**` 补丁文件自动纳入。
+
+安装采用**整文件深合并**：目标机已有的配置键与 MCP 会保留，包内同名键覆盖；全新目标机则完整还原。Claude 仍只合并 `.claude.json` 的 `mcpServers`，Codex 仍只合并 `config.toml` 的 `mcp_servers`，行为与此前一致。
+
+**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被扫描；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 与 Pi 的部分路径仍属实验性；JSONC 注释在导出后不保留（内容仍有效）；没有 MCP 的工具（如 Aider）只迁移配置文件。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
 
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 

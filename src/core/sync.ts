@@ -219,7 +219,7 @@ export function filterManifest(
         return included && !excluded;
       });
     }
-    agents[agentName as 'claude' | 'codex'] = next as unknown as typeof domain;
+    agents[agentName] = next as unknown as typeof domain;
   }
   return { ...manifest, agents };
 }

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
+import { kindFromPath, parseStructured, stringifyStructured } from '../utils/config-format';
 import { planInstall, type PlanEntry } from './installer';
 import {
   acquireLock,
@@ -47,10 +47,13 @@ function deepEqual(a: unknown, b: unknown): boolean {
  * unmerge. Returns the keys that were removed.
  */
 async function unmergeDataFile(sourcePath: string, toPath: string, mergeKeys?: string[]): Promise<string[]> {
-  const parse = (filePath: string, content: string): Record<string, unknown> =>
-    path.extname(filePath).toLowerCase() === '.toml'
-      ? (parseToml(content) as Record<string, unknown>)
-      : (JSON.parse(content) as Record<string, unknown>);
+  const parse = (filePath: string, content: string): Record<string, unknown> => {
+    const kind = kindFromPath(filePath);
+    if (kind === 'text') {
+      throw new Error(`CONFIG_FORMAT_UNSUPPORTED: ${filePath}`);
+    }
+    return parseStructured(kind, content) as Record<string, unknown>;
+  };
 
   let source: Record<string, unknown>;
   try {
@@ -97,10 +100,11 @@ async function unmergeDataFile(sourcePath: string, toPath: string, mergeKeys?: s
   }
 
   if (removed.length > 0) {
-    if (path.extname(toPath).toLowerCase() === '.toml') {
-      await writeTextFile(toPath, stringifyToml(target as Record<string, unknown>));
-    } else {
+    const kind = kindFromPath(toPath);
+    if (kind === 'json' || kind === 'text') {
       await writeJsonFile(toPath, target);
+    } else {
+      await writeTextFile(toPath, stringifyStructured(kind, target));
     }
   }
   return removed;

@@ -16,6 +16,8 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 **v1.0.0 之后**：已冻结的命令、flag、包格式与 `--json` schema 只在 MAJOR 版本提升时才会发生破坏性变更。
 
 > v1.3.0 起，`snapshot` / `history` / `diff --since-last` / `doctor` 的 `--agent` 取值扩展为工具注册表中的任意 id 或 `all`（新增 `agentdock agents` 查看）。原有 `claude` / `codex` / `all` 语义不变，属于向后兼容的取值扩展。
+>
+> v1.4.0 起，`scan` / `export` / `report` / `list` / `sync` 的 `--agent` 同样接受任意已注册工具 id 或 `all`；manifest v3 新增可选 `scanRoot` 字段，包格式仍为 `formatVersion: 1`，旧扫描产物与旧包继续可用。
 
 ## 2. 命令与 flag 冻结清单
 
@@ -23,7 +25,7 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 
 | 命令 | 位置参数 | 稳定 flag |
 |------|----------|-----------|
-| `scan` | — | `--agent <claude|codex|all>`、`--root <dir>`、`--out <dir>`、`--json` |
+| `scan` | — | `--agent <id|all>`、`--root <dir>`、`--out <dir>`、`--json` |
 | `export` | `[manifest]` | `--from-scan <scan.yml>`、`--out <dir>`、`--env <file>`、`--overwrite`、`--json` |
 | `pack` | — | `--from-scan <scan.yml>`、`--out <dir>`、`--env <file>`、`--overwrite`、`--zip`、`--json` |
 | `verify` | `<包目录|包.zip>` | `--strict`、`--signature <file>`、`--json` |

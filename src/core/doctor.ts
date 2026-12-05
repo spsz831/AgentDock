@@ -932,7 +932,7 @@ async function doctorScan(options: DoctorOptions): Promise<DoctorReportData> {
 
   // 1. 引用完整性：manifest 记录的源文件是否仍存在
   const missing: DoctorFinding[] = [];
-  const domains = [manifest.agents.claude, manifest.agents.codex].filter(Boolean) as AgentDomain[];
+  const domains = Object.values(manifest.agents).filter(Boolean) as AgentDomain[];
   for (const dom of domains) {
     for (const entries of Object.values(dom)) {
       for (const entry of entries as DomainEntry[]) {

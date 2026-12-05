@@ -76,10 +76,14 @@ export interface SecretEntry {
 export interface AgentDockManifestV3 {
   version: 3;
   project: AgentDockProject;
+  /** 工具 id → 域；v1.4 起覆盖注册表中的全部工具。 */
   agents: {
     claude?: AgentDomain;
     codex?: AgentDomain;
+    [agentId: string]: AgentDomain | undefined;
   };
+  /** 扫描时的用户主目录（绝对路径），供 `export --from-scan` 还原相对路径。 */
+  scanRoot?: string;
   secrets: SecretEntry[];
   outputs: AgentDockOutput;
   options?: AgentDockOptions;
@@ -197,7 +201,7 @@ export type ReportProfile = 'default' | 'xinchuang';
 export type ReportGrade = 'A' | 'B' | 'C' | 'D';
 
 export interface ReportInventoryAgent {
-  agent: 'claude' | 'codex';
+  agent: string;
   mcp: number;
   skills: number;
   agents: number;
@@ -228,7 +232,7 @@ export interface ReportData extends DoctorReportData {
 export type ListMode = 'scan' | 'package';
 
 export interface AgentListInfo {
-  agent: 'claude' | 'codex';
+  agent: string;
   mcp: string[];
   skills: string[];
   agents: string[];

@@ -12,7 +12,6 @@ import {
   type FreeTextSecret,
 } from '../scanners/sensitive';
 import type { Dirent } from 'node:fs';
-import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import {
   acquireLock,
   copyDirectorySafe,
@@ -25,6 +24,7 @@ import {
 } from '../utils/fs';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
 import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
+import { kindFromPath, parseStructured, stringifyStructured } from '../utils/config-format';
 import type { InstallPlan, InstallPlanEntry } from './exporter';
 
 export interface ScanExportOptions {
@@ -89,6 +89,11 @@ function deriveScanRoot(manifest: AgentDockManifestV3): string {
       continue;
     }
     for (const entry of iterEntries(domain)) {
+      // 有新版本 manifest 直接记录的主目录则优先使用；
+      // 空环境（没有任何条目）仍然报错，避免产出一个无内容的空包。
+      if (manifest.scanRoot) {
+        return manifest.scanRoot;
+      }
       const parts = entry.path.split(path.sep);
       const idxClaude = parts.indexOf('.claude');
       if (idxClaude >= 0) {
@@ -189,9 +194,11 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
         continue;
       }
       const agent = agentName;
+      const legacy = agent === 'claude' || agent === 'codex';
 
-      // --- MCP: aggregate all captured servers into one .claude.json payload ---
-      if (domain.mcp.length > 0) {
+      // --- Claude MCP: aggregate all captured servers into one .claude.json payload ---
+      // 其余工具的 MCP 已包含在其 settings 配置文件里（整文件合并），无需单独聚合。
+      if (agent === 'claude' && domain.mcp.length > 0) {
         const claudeJsonPath = domain.mcp[0].path;
         if (!(await pathExists(claudeJsonPath))) {
           throw new Error(`SCAN_EXPORT_MISSING_SOURCE: ${claudeJsonPath} (scanned but no longer present)`);
@@ -226,7 +233,7 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
       // --- Everything else ---
       for (const entry of iterEntries(domain)) {
         if (entry.kind === 'mcp') {
-          continue; // handled above
+          continue; // Claude 已在上方聚合；其他工具随 settings 配置文件迁移
         }
         if (!(await pathExists(entry.path))) {
           throw new Error(`SCAN_EXPORT_MISSING_SOURCE: ${entry.path} (scanned but no longer present)`);
@@ -236,39 +243,40 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
         const kind: 'file' | 'directory' = stat.isDirectory() ? 'directory' : 'file';
         const targetDisk = path.join(payloadSourcesRoot, rel);
 
+        let merge: boolean | undefined;
+        let mergeKeys: string[] | undefined;
+
         if (kind === 'directory') {
           // recursive copy (skill dirs), then mask/inject any leaked
           // tokens inside the copied text files (prevents plaintext riding into the package)
           await copyDirectorySafe(entry.path, targetDisk);
           await processDirectoryTexts(targetDisk, agent);
         } else if (entry.kind === 'settings') {
-          if (path.extname(entry.path) === '.toml') {
-            // Codex config.toml: parse as TOML, mask secrets at the object
-            // level (same detectors as JSON), re-emit as TOML so the restore
-            // lands back as a valid .codex/config.toml.
+          const format = kindFromPath(entry.path);
+          if (format === 'text') {
+            await copyFileSafe(entry.path, targetDisk);
+          } else {
             try {
-              const parsed = parseToml(await fs.readFile(entry.path, 'utf8'));
+              const parsed = parseStructured(format, await fs.readFile(entry.path, 'utf8'));
               recordAllocated(maskSecretsInPlace(parsed, entry.path, agent, env, undefined, secretKeyRegistry));
-              await writeTextFile(targetDisk, stringifyToml(parsed as Record<string, unknown>));
+              await writeTextFile(targetDisk, stringifyStructured(format, parsed));
             } catch (parseErr) {
-              // Malformed TOML: fall back to a verbatim copy so export never
-              // crashes. Secrets in such a file are NOT masked here; `doctor`
-              // still flags leaked tokens in the resulting package.
+              // 解析失败：按原样复制，export 不崩溃；doctor 仍会检查机密泄露。
               await copyFileSafe(entry.path, targetDisk);
               console.warn(
                 `[agentdock] 警告：无法解析 ${entry.path}（${String((parseErr as Error).message)}），已按原样复制（机密未脱敏，请用 doctor 检查）`,
               );
             }
-          } else {
-            try {
-              const obj = JSON.parse(await fs.readFile(entry.path, 'utf8'));
-              recordAllocated(maskSecretsInPlace(obj, entry.path, agent, env, undefined, secretKeyRegistry));
-              await writeTextFile(targetDisk, JSON.stringify(obj, null, 2));
-            } catch (parseErr) {
-              await copyFileSafe(entry.path, targetDisk);
-              console.warn(
-                `[agentdock] 警告：无法解析 ${entry.path}（${String((parseErr as Error).message)}），已按原样复制（机密未脱敏，请用 doctor 检查）`,
-              );
+            if (legacy) {
+              // Codex config.toml 只合并 mcp_servers，保留目标机自己的 model/provider。
+              if (format === 'toml') {
+                merge = true;
+                mergeKeys = ['mcp_servers'];
+              }
+            } else {
+              // 其他工具：整个配置文件深合并（目标已有键保留，本机配置覆盖同名键），
+              // 这样 MCP 与模型 / 供应商设置一起迁移，且不破坏目标机原有配置。
+              merge = true;
             }
           }
         } else {
@@ -295,14 +303,6 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
           }
         }
 
-        // Codex `config.toml` (and any TOML settings entry) is merged rather
-        // than overwritten, so installing onto a machine that already has a
-        // config.toml keeps its own model/provider settings and only adds the
-        // package's `mcp_servers` — mirroring the Claude `.claude.json` merge
-        // behavior (which scopes to `mcpServers`) and closing the Codex parity
-        // gap. On a fresh target the whole file is restored.
-        const merge = entry.kind === 'settings' && path.extname(entry.path) === '.toml' ? true : undefined;
-        const mergeKeys = merge ? ['mcp_servers'] : undefined;
         sources.push({ id: entry.id, kind, from: toFrom(rel), to: rel, merge, mergeKeys });
       }
     }

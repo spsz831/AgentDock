@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 2026-12-05
+
+语义化迁移落地：`scan` / `export` / `install`（以及 `pack` / `sync`）从 Claude Code / Codex 扩展到注册表中的全部 37 款工具，迁移 MCP、全局指令 / rules、skills 与子代理。
+
+### Added
+- **通用语义扫描器 `src/scanners/semantic-scanner.ts`**：按工具语义声明采集 MCP、指令、规则目录、技能目录、子代理目录与目录型配置。
+- **语义注册表 `src/agents/semantic.ts`**：为 35 款工具声明 MCP 配置文件 + 容器键（`mcpServers` / `mcp` / `context_servers` / `extensions` / `amp.mcpServers` 等）、指令文件、规则 / 技能 / 子代理目录。
+- **统一配置格式工具 `src/utils/config-format.ts`**：JSON / JSONC / YAML / TOML 的解析与序列化；`snapshot` 差异解析复用之。
+- **多格式安装合并**：`install` 的 merge 现在支持 YAML 与 JSONC（此前仅 JSON / TOML），并按目标扩展名保留格式。
+- **目录型配置采集**：DeepSeek Harness `.dsh/profiles/**`、Amazon Q `cli-agents/`、CodeBuddy `rules/` / `skills/` / `agents/`、Continue `.continue/rules/`、Cursor `.cursor/rules/`、Factory Droid `.factory/skills/`。
+- **`scanRoot`**：v3 manifest 记录扫描主目录，`export --from-scan` 不再依赖 `.claude` / `.codex` 路径推断。
+- 新增 `test/semantic-migration.test.ts`（3 项）：四种格式的 scan→export→install 闭环、目标机整文件合并、指令 / 规则 / 技能迁移、未知工具报错。
+
+### Changed
+- `scan` / `export` / `report` / `list` / `sync` 的 `--agent` 从 `claude|codex|all` 扩展为任意注册工具 id 或 `all`；旧取值完全兼容。
+- 非 Claude / Codex 工具的配置文件以 `merge` 方式安装：保留目标机已有键与 MCP，包内同名键覆盖；全新目标机完整还原。
+- Claude `.claude.json`（仅 `mcpServers`）与 Codex `config.toml`（仅 `mcp_servers`）的合并语义保持不变。
+- `list` / `report` 的清单与报告支持全部工具，显示名取自注册表。
+
+### Limitations
+- JSONC 导出后写回标准 JSON（不保留注释）；YAML / TOML 保留格式。
+- 系统钥匙串 / VS Code SecretStorage 中的密钥仍不会被扫描；实验性路径（Comate、Void、PearAI、Pi 等）仍需真机验证。
+- 云端账号同步且未落盘的配置无法迁移。
+
 ## [1.3.2] - 2026-12-05
 
 第二档路径实测与接入：适配范围从 25 款扩展到 37 款。新增 CodeBuddy、Kimi Code CLI、iFlow CLI、JetBrains Junie、Amazon Q Developer、Amp、Factory Droid、Warp、百度 Comate、gptme、Void、PearAI；同时把 Qoder 扩展为 Qoder CN / 通义灵码，并补齐 Copilot CLI 的 `settings.json`。

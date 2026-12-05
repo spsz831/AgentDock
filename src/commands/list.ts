@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { runList } from '../core/list';
+import { resolveAgentAdapter } from '../agents/registry';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ListReportData, ParsedCliOptions } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
@@ -11,7 +12,7 @@ export async function runListCommand(options: ParsedCliOptions = {}): Promise<Co
     const report = await runList({
       fromScan: options.fromScan,
       package: options.package,
-      agent: options.agent as 'claude' | 'codex' | 'all' | undefined,
+      agent: options.agent,
       out,
     });
 
@@ -27,7 +28,7 @@ export async function runListCommand(options: ParsedCliOptions = {}): Promise<Co
     lines.push(`List (${report.mode}) — ${report.project.name || 'untitled'}`);
     lines.push(report.summary);
     for (const info of report.agents) {
-      const title = info.agent === 'claude' ? 'Claude Code' : 'Codex';
+      const title = resolveAgentAdapter(info.agent)?.displayName ?? info.agent;
       lines.push(`  ${title}: ${info.totals.all} 项`);
       lines.push(`    MCP: ${info.totals.mcp ? info.mcp.join(', ') : '—'}`);
       lines.push(`    Skills: ${info.totals.skills ? info.skills.join(', ') : '—'}`);

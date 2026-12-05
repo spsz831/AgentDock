@@ -44,7 +44,7 @@ function joinRel(...parts: string[]): string {
 }
 
 /** Windows 使用 AppData/Roaming，macOS 使用 Library/Application Support，Linux 使用 XDG .config。 */
-function appDataDir(): string {
+export function appDataDir(): string {
   if (process.platform === 'win32') return 'AppData/Roaming';
   if (process.platform === 'darwin') return 'Library/Application Support';
   return '.config';
@@ -70,7 +70,7 @@ function text(relPath: string): AgentConfigFile {
   return { relPath, kind: 'text' };
 }
 
-function vsCodeUser(appName: string): string {
+export function vsCodeUser(appName: string): string {
   return joinRel(appDataDir(), appName, 'User');
 }
 

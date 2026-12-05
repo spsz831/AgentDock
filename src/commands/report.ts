@@ -11,11 +11,6 @@ export async function runReportCommand(options: ParsedCliOptions = {}): Promise<
   const profile = options.profile ?? 'default';
 
   try {
-    if (agent !== 'claude' && agent !== 'codex' && agent !== 'all') {
-      throw new Error(
-        `REPORT_AGENT_UNSUPPORTED: 语义报告暂只支持 claude / codex / all；${agent} 可先用 snapshot / doctor 做文件级体检`,
-      );
-    }
     const report = await runReport({
       agent,
       root: options.root,

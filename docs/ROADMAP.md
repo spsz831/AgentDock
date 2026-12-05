@@ -55,7 +55,7 @@
 - ✅ 1.3.0：适配器注册表；`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents`；JSONC / YAML 解析。
 - ✅ 1.3.1：第一档扩展至 25 款——Roo Code、Kilo Code、Continue、Goose、Qwen Code、Kiro、Aider、Zed、Crush、Claude Desktop、LM Studio，并让 Copilot 覆盖 CLI。
 - ✅ 1.3.2：第二档路径实测后扩展至 37 款——CodeBuddy、Kimi、iFlow、Junie、Amazon Q、Amp、Droid、Warp、Comate、gptme、Void、PearAI；Qoder 覆盖 Qoder CN / 通义灵码。
-- 1.4.0（计划）：把语义化 `scan` / `export` / `install` 扩展到新工具——MCP 定义、rules / instructions、skills 的识别与迁移；`DeepSeek Harness` 的 `profiles/*` 通配。
+- ✅ 1.4.0：语义化 `scan` / `export` / `install` 扩展到全部 37 款工具——MCP、rules / instructions、skills / agents 的识别与迁移；新增 JSONC / YAML / TOML 统一读写、整文件深合并与 `scanRoot` 记录；`DeepSeek Harness` 的 `profiles/**`、Amazon Q `cli-agents/`、CodeBuddy `rules/` / `skills/` 目录通配。
 - 1.5.0（计划）：omp / DeepSeek Harness 的 YAML / profile 语义、Gemini CLI 与 Antigravity 共用目录的精确归属、Pi 路径实测确认。
 
 ## 1.0 后（候选方向，未排期）

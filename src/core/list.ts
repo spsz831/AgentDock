@@ -19,7 +19,7 @@ export interface ListOptions {
   /** Path to an install package directory (reads `manifest.resolved.json`). */
   package?: string;
   /** Filter to a single agent; defaults to 'all'. */
-  agent?: 'claude' | 'codex' | 'all';
+  agent?: string;
   /** Write a `list-report.md` into this directory. */
   out?: string;
 }
@@ -41,13 +41,19 @@ function displayName(entry: DomainEntry): string {
   let name = entry.ref ?? entry.path;
   // strip a leading "<file>#" prefix (e.g. .claude.json#, config.toml#)
   name = name.replace(/^[^#]*#/, '');
+  if (entry.kind === 'mcp') {
+    // 取最后一个点号后的 server 名，兼容 mcpServers / mcp / context_servers /
+    // extensions / amp.mcpServers 等不同容器键。
+    const segments = name.split('.');
+    name = segments[segments.length - 1] ?? name;
+  }
   name = name.replace(/^mcpServers\./, '');
   name = name.replace(/^[a-z]+\//, '');
   name = name.replace(/\.(md|json|toml|sh|ts|js|txt)$/i, '');
   return name || path.basename(entry.path);
 }
 
-function buildAgentInfo(agentName: 'claude' | 'codex', domain: AgentDomain): AgentListInfo {
+function buildAgentInfo(agentName: string, domain: AgentDomain): AgentListInfo {
   const mcp = domain.mcp.map(displayName);
   const skills = domain.skills.map(displayName);
   const agents = domain.agents.map(displayName);
@@ -209,7 +215,7 @@ export async function runList(options: ListOptions): Promise<ListReportData> {
     if (agentFilter !== 'all' && agentFilter !== name) {
       continue;
     }
-    agents.push(buildAgentInfo(name as 'claude' | 'codex', domain));
+    agents.push(buildAgentInfo(name, domain));
   }
 
   const report: ListReportData = {
