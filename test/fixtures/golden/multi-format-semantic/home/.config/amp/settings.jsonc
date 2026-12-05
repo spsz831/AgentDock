@@ -1,0 +1,11 @@
+{
+  // Amp 使用带点的字面量顶层键
+  "amp.mcpServers": {
+    "web": {
+      "command": "npx",
+      "env": {
+        "API_KEY": "sk-ampgolden000000000001"
+      }
+    },
+  },
+}

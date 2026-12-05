@@ -19,6 +19,7 @@ import YAML from 'yaml';
 import { parse as parseToml } from 'smol-toml';
 import { runCli } from '../src/cli';
 import { findSecretLeaks } from '../src/scanners/sensitive';
+import { stripJsonc } from '../src/utils/config-format';
 import type { AgentDockManifestV3 } from '../src/manifest/types';
 
 const GOLDEN_ROOT = path.join(__dirname, 'fixtures', 'golden');
@@ -57,13 +58,20 @@ async function walkFiles(dir: string, rel = ''): Promise<Map<string, string>> {
   return out;
 }
 
-/** 按扩展名做语义解析：JSON/TOML parse 后比较，其余按纯文本比较。 */
+/** 按扩展名做语义解析：JSON / JSONC / YAML / TOML parse 后比较，其余按纯文本比较。 */
 function parseByRel(rel: string, content: string): unknown {
-  if (rel.toLowerCase().endsWith('.json')) {
+  const lower = rel.toLowerCase();
+  if (lower.endsWith('.jsonc')) {
+    return JSON.parse(stripJsonc(content));
+  }
+  if (lower.endsWith('.json')) {
     return JSON.parse(content);
   }
-  if (rel.toLowerCase().endsWith('.toml')) {
+  if (lower.endsWith('.toml')) {
     return parseToml(content);
+  }
+  if (lower.endsWith('.yml') || lower.endsWith('.yaml')) {
+    return YAML.parse(content);
   }
   return content;
 }
@@ -126,8 +134,9 @@ describe.each(SAMPLES)('golden sample: %s', (sampleName: string) => {
       expect(scanResult.exitCode).toBe(0, scanResult.stderr.join('\n'));
       const manifestPath = path.join(scanDir, 'agentdock.scan.yml');
       const manifest = YAML.parse(await fs.readFile(manifestPath, 'utf8')) as AgentDockManifestV3;
-      countDomain(manifest.agents.claude as never, expectations.counts.claude);
-      countDomain(manifest.agents.codex as never, expectations.counts.codex);
+      for (const [agentId, expected] of Object.entries(expectations.counts)) {
+        countDomain(manifest.agents[agentId] as never, expected);
+      }
 
       // token 池 = 结构化密钥值（对象级检测，仅凭字段名命中）+ 自由文本检测。
       // 两者缺一不可：SERENA_SESSION_TOKEN 这类无令牌形态的值只有字段名能识别。

@@ -1,0 +1,7 @@
+{
+  "description": "CodeBuddy 语义迁移：MCP + 指令 + 规则目录 + 技能目录 + 子代理目录",
+  "counts": {
+    "codebuddy": { "mcp": 1, "skills": 1, "agents": 1, "plugins": 0, "hooks": 0, "memory": 2, "settings": 2 }
+  },
+  "secretValues": {}
+}

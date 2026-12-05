@@ -1,0 +1,13 @@
+{
+  "description": "多格式语义迁移：Gemini(JSON) + Continue(YAML) + Amp(JSONC) + Kimi(TOML)，覆盖指令、规则与 MCP",
+  "counts": {
+    "gemini": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 },
+    "continue": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 1, "settings": 1 },
+    "amp": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 1 },
+    "kimi": { "mcp": 1, "skills": 0, "agents": 0, "plugins": 0, "hooks": 0, "memory": 0, "settings": 2 }
+  },
+  "secretValues": {
+    "AGENTDOCK_GEMINI_GITHUB_TOKEN": "ghp_goldengemini00000001",
+    "AGENTDOCK_AMP_API_KEY": "sk-ampgolden000000000001"
+  }
+}

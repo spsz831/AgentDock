@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- golden 样本 `multi-format-semantic`：Gemini（JSON + 指令）、Continue（YAML + 规则）、Amp（JSONC，带点顶层键）、Kimi（TOML + 独立 MCP 文件）的 scan → export → install 闭环。
+- golden 样本 `codebuddy-skills`：MCP + 指令 + 规则目录 + 技能目录 + 子代理目录。
+- golden 测试框架支持按工具声明 `counts`，并对 JSONC / YAML 做语义比对（不再要求字节一致）。
+
+### Fixed
+- `uninstall` 撤销整文件合并后清理空的 MCP 容器；完全由包创建的配置在卸载后保留文件路径、清空包内容，避免误删用户依赖的配置文件。
+- `uninstall` 的 YAML / JSONC 反合并纳入回归测试。
+
+### Tests
+- 全套 28 个文件 / 187 项测试通过。
+
 ## [1.4.1] - 2026-12-05
 
 ### Fixed

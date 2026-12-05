@@ -97,9 +97,15 @@ async function unmergeDataFile(sourcePath: string, toPath: string, mergeKeys?: s
         removed.push(`${mcpKey}.${server}`);
       }
     }
+    // 容器里的 server 全部移除后，不留下空的 `mcpServers: {}`。
+    if (Object.keys(targetServers).length === 0 && mcpKey in target) {
+      delete target[mcpKey];
+    }
   }
 
   if (removed.length > 0) {
+    // 保守策略：即使撤销后对象为空，也保留配置文件本身（写回 `{}`），
+    // 避免误删用户/工具依赖的配置文件路径。空的 MCP 容器已在上面清理。
     const kind = kindFromPath(toPath);
     if (kind === 'json' || kind === 'text') {
       await writeJsonFile(toPath, target);
