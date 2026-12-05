@@ -7,8 +7,9 @@ import {
   listSnapshots,
   snapshotsDir,
 } from '../core/snapshot';
+import { normalizeAgentId } from '../agents/registry';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
-import type { CommandResult, ParsedCliOptions, SnapshotAgent } from '../manifest/types';
+import type { CommandResult, ParsedCliOptions } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
 import { t } from '../i18n';
 
@@ -107,7 +108,7 @@ export async function runSnapshotCommand(
       return { exitCode: 0, stdout: lines, stderr: [] };
     }
 
-    const agent: SnapshotAgent = options.agent ?? 'all';
+    const agent = normalizeAgentId(options.agent ?? 'all');
 
     if (options.ifChanged === true) {
       const unchanged = await findUnchangedSnapshot(root, agent);

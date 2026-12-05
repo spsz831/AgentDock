@@ -114,7 +114,8 @@ export interface ParsedCliOptions {
   writePath?: string;
   backup?: boolean;
   force?: boolean;
-  agent?: 'claude' | 'codex' | 'all';
+  /** AI 编程工具 id（见 `src/agents/registry.ts`）或 `all`。 */
+  agent?: string;
   root?: string;
   out?: string;
   fromScan?: string;
@@ -255,8 +256,9 @@ export interface ListInstallEntry {
 
 // ===== Snapshots (produced by `snapshot`) =====
 
-export type SnapshotAgent = 'claude' | 'codex' | 'all';
-export type SnapshotFileKind = 'json' | 'toml' | 'text';
+/** 快照范围：任意已注册工具 id 或 `all`（旧快照中的 claude / codex 保持兼容）。 */
+export type SnapshotAgent = string;
+export type SnapshotFileKind = 'json' | 'jsonc' | 'yaml' | 'toml' | 'text';
 
 export interface SnapshotFileEntry {
   /** 相对用户主目录的路径，统一使用 `/`，例如 `.claude/settings.json`。 */

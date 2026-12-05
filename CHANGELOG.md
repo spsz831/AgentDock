@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-05
+
+从「Claude Code / Codex 双助手」扩展为「自动支持全部 AI 编程工具」：新增适配器注册表，`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents` 查看支持与检测结果；配置解析新增 JSONC 与 YAML。向后兼容，仅新增命令、flag 取值与输出字段。
+
+### Added
+- **适配器注册表 `src/agents/registry.ts`**：以数据方式声明每款工具的配置文件、关键配置项与 MCP 键；支持 id 与别名（`cursor` → `grok-build`、`oh-my-pi` → `omp` 等）。
+- **文件级能力覆盖 14 款工具**：Claude Code、Codex、Gemini CLI、Antigravity、OpenCode、Grok Build（原 Cursor）、TRAE、Qoder、Cline、Windsurf、GitHub Copilot、omp（oh-my-pi）、DeepSeek Harness、Pi。
+- **`agentdock agents [--root <dir>] [--json]`**：列出全部支持工具、别名、是否检测到配置、已存在的配置文件与实验性路径说明。
+- **JSONC / YAML 解析**：`snapshot` 与 `diff` 可解析带注释的 `opencode.json(c)`、`omp` / DeepSeek Harness 的 YAML 配置；`--redact` 同时覆盖 JSON / YAML / TOML 中的令牌键。
+- **`doctor --agent <工具id>`**：为 Claude / Codex 之外的工具提供通用体检——配置存在性、配置可解析、供应链风险、MCP 重复定义、配置基线（`config-valid:<id>` / `config-baseline:<id>` 等）。
+- 新增 11 项测试（`test/registry.test.ts`），覆盖别名、跨工具快照、JSONC/YAML 差异、恢复、通用体检与未知工具报错。
+
+### Changed
+- `snapshot` / `history` / `diff --since-last` 的 `--agent` 取值从 `claude|codex|all` 扩展为任意注册工具 id 或 `all`；旧取值与旧快照完全兼容。
+- `doctor --agent all` 在 Claude / Codex 专属检查之外，自动纳入本机已安装的其他工具（未安装的工具不产生噪音）。
+- `mcp-duplicate` 检查按工具分组，避免把不同工具中的同名 MCP 误判为重复。
+- `recover` 的 `all` 快照评分改为以「历史快照出现过的文件」为参照，避免未安装工具被计为缺失而失真。
+
+### Limitations
+- 语义扫描 / 报告 / 同步（`scan` / `export` / `pack` / `sync`）仍只支持 Claude Code 与 Codex，传其他工具会返回明确错误；计划在 v1.4 补齐 MCP / rules / skills 的语义化扫描与导出。
+- 系统钥匙串、VS Code SecretStorage 中的密钥不在快照范围内；Qoder / Pi 路径为实验性；DeepSeek Harness `profiles/*/cordis.patch.yml` 需通配支持（v1.4）。
+
 ## [1.2.0] - 2026-12-05
 
 配置可观测与可回滚：新增本地配置快照、逐键差异、时间线、恢复/撤销、快照候选评分、快照分享与团队基线偏离检查，`doctor` 增加「配置基线」与「MCP 重复定义」检查；e2e 脚本增加临时目录写路径守卫。18 项新测试。

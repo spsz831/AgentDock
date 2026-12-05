@@ -1,6 +1,6 @@
 # AgentDock
 
-> 你的 AI 编码助手（Claude Code / Codex）的**诊断 · 迁移 · 交付**工具。
+> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Windsurf、GitHub Copilot、OpenCode 等 14 款工具）的**诊断 · 迁移 · 交付**工具。
 > 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
@@ -157,6 +157,7 @@ restore/
 | `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密、MCP 重复定义（每项附**修复建议**）；`--baseline` 与指定团队基线比对 | `agentdock doctor --baseline <id>` |
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
+| `agents` | 列出自动支持的全部 AI 编程工具、本机检测结果与配置文件 | `agentdock agents` |
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
 | `snapshot` | 采集关键配置文件为本地快照；`list` 查看历史，`--redact` 打码，`--if-changed` 无变化跳过；`push` / `pull` 经共享目录（如内网 Git）分发快照 | `agentdock snapshot --redact` · `agentdock snapshot push ./git-repo` |
 | `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
@@ -168,7 +169,30 @@ restore/
 
 `doctor` 退出码已量化，便于 CI / 自动化区分严重度：**0** = 全通过、**1** = 仅有警告（可迁移但有隐患）、**2** = 存在失败（需处理）。加 `--json` 可机读，remediation 字段随报告一同返回。
 
-支持的双助手：**Claude Code**（JSON：`settings.json` + `.claude.json`）与 **Codex**（TOML：`config.toml` + `AGENTS.md`）。
+## 支持的 AI 编程工具
+
+文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 14 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`），`--agent all` 自动采集全部已安装工具：
+
+| 工具 id | 显示名 | 关键配置 |
+|---|---|---|
+| `claude` | Claude Code | `.claude.json`、`.claude/settings*.json` |
+| `codex` | OpenAI Codex | `.codex/config.toml` |
+| `gemini` | Gemini CLI | `.gemini/settings.json`、`GEMINI.md` |
+| `antigravity` | Antigravity | `.gemini/config/mcp_config.json` |
+| `opencode` | OpenCode | `.config/opencode/opencode.json(c)`、`AGENTS.md` |
+| `grok-build` | Grok Build（原 Cursor） | `.cursor/mcp.json`、Cursor 用户设置 |
+| `trae` | TRAE | `Trae CN` / `Trae` 用户设置与 `mcp.json` |
+| `qoder` | Qoder | `Qoder/User/settings.json`、`mcp.json` |
+| `cline` | Cline | VS Code `globalStorage/.../cline_mcp_settings.json` |
+| `windsurf` | Windsurf | `.codeium/windsurf/mcp_config.json` |
+| `copilot` | GitHub Copilot | VS Code 用户 `settings.json`、`mcp.json` |
+| `omp` | omp（oh-my-pi） | `.omp/agent/config.yml` |
+| `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
+| `pi` | Pi | `.pi/agent/config.json`（实验性） |
+
+`agentdock agents` 可查看本机实际检测到的工具与配置文件。语义扫描（`scan` / `export` / `pack` / `sync`）目前仍只支持 Claude Code 与 Codex，其余工具计划在 v1.4 补齐。
+
+**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被快照；账号云同步的配置可能只落盘部分内容；Qoder 与 Pi 的路径仍属实验性；DeepSeek Harness 的 `profiles/*/cordis.patch.yml` 需目录通配，计划 v1.4 支持。
 
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 
@@ -263,6 +287,7 @@ agentdock recover --undo --apply                # 撤销
 - 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
 - `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
 - `recover` 的完整度评分：文件齐全度 0–60、顶层键 0–20、env 0–10、MCP 0–10；脱敏快照无法还原真实密钥，扣 20 分。恢复前同样自动生成写前快照。
+- 快照与基线已支持全部 14 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent omp`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
 
 ## 离线交付（pack / verify / attest）
 

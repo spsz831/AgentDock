@@ -2,6 +2,7 @@ import { planInstall } from '../core/installer';
 import { defaultScanRoot } from '../core/scan';
 import { latestSnapshot, loadSnapshot, readLiveConfig, readSnapshotContents } from '../core/snapshot';
 import { buildSnapshotDiff } from '../core/snapshot-diff';
+import { normalizeAgentId } from '../agents/registry';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandErrorCode } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions, SnapshotDiffData } from '../manifest/types';
@@ -33,9 +34,10 @@ async function runSnapshotDiff(options: ParsedCliOptions): Promise<CommandResult
   const root = options.root ?? defaultScanRoot();
 
   try {
+    const agentFilter = options.agent ? normalizeAgentId(options.agent) : undefined;
     const snapshot = options.snapshot
       ? await loadSnapshot(root, options.snapshot)
-      : await latestSnapshot(root);
+      : await latestSnapshot(root, agentFilter);
 
     if (!snapshot) {
       const message = t('diff.noSnapshot');

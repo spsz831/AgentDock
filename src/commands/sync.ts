@@ -146,10 +146,16 @@ export async function runSyncCommand(
 
     const file = await loadSyncFile(options.config);
     const config = await loadConfig();
+    const syncAgent = options.agent ?? file.agent ?? config.agent ?? 'all';
+    if (syncAgent !== 'claude' && syncAgent !== 'codex' && syncAgent !== 'all') {
+      throw new Error(
+        `SYNC_AGENT_UNSUPPORTED: 同步依赖语义扫描，暂只支持 claude / codex / all；${syncAgent} 可先用 snapshot push/pull 分发配置快照`,
+      );
+    }
     const opts: SyncOptions = {
       target,
       root,
-      agent: options.agent ?? file.agent ?? config.agent ?? 'all',
+      agent: syncAgent,
       mode: options.mode ?? file.mode ?? 'full',
       include: options.include ?? file.include ?? [],
       exclude: options.exclude ?? file.exclude ?? [],

@@ -1,0 +1,326 @@
+/**
+ * AI 编程工具适配器注册表（v1.3）。
+ *
+ * 目标：把「文件级能力」（snapshot / diff / restore / history / recover /
+ * doctor 配置基线）从硬编码的 claude / codex 扩展为按工具注册表自动覆盖。
+ * 每个适配器只声明自己的配置文件位置与关键配置项，命令层不再判断具体工具。
+ *
+ * 路径约定：统一使用相对用户主目录的 `/` 分隔路径（Windows 的
+ * `AppData/Roaming` 与 macOS 的 `Library/Application Support` 都在主目录内），
+ * 这样快照与恢复仍受 `safeResolveWithin(root)` 保护，不会写到家目录之外。
+ */
+
+import path from 'node:path';
+import { pathExists } from '../utils/fs';
+
+export type AgentConfigKind = 'json' | 'jsonc' | 'yaml' | 'toml' | 'text';
+
+export interface AgentConfigFile {
+  /** 相对用户主目录的路径，统一 `/` 分隔。 */
+  relPath: string;
+  kind: AgentConfigKind;
+}
+
+export interface AgentAdapter {
+  /** 稳定的工具 id，用于 `--agent` 与快照元数据。 */
+  id: string;
+  /** 兼容旧名称 / 常见写法（如 cursor → grok-build）。 */
+  aliases: string[];
+  displayName: string;
+  /** 顶层配置项：相对快照消失时判为「关键配置被改写」。 */
+  criticalKeys: string[];
+  /** 可能承载 MCP 定义的顶层键（用于重复定义与供应链检查）。 */
+  mcpKeys: string[];
+  /** 该工具的关键配置文件；不存在时调用方自动跳过。 */
+  configFiles(): AgentConfigFile[];
+  /** 路径未完全证实，仅作可用性尝试。 */
+  experimental?: boolean;
+  /** 已知限制说明，展示在 `agentdock agents` 中。 */
+  note?: string;
+}
+
+function joinRel(...parts: string[]): string {
+  return parts.join('/');
+}
+
+/** Windows 使用 AppData/Roaming，macOS 使用 Library/Application Support，Linux 使用 XDG .config。 */
+function appDataDir(): string {
+  if (process.platform === 'win32') return 'AppData/Roaming';
+  if (process.platform === 'darwin') return 'Library/Application Support';
+  return '.config';
+}
+
+function json(relPath: string): AgentConfigFile {
+  return { relPath, kind: 'json' };
+}
+
+function jsonc(relPath: string): AgentConfigFile {
+  return { relPath, kind: 'jsonc' };
+}
+
+function yaml(relPath: string): AgentConfigFile {
+  return { relPath, kind: 'yaml' };
+}
+
+function toml(relPath: string): AgentConfigFile {
+  return { relPath, kind: 'toml' };
+}
+
+function text(relPath: string): AgentConfigFile {
+  return { relPath, kind: 'text' };
+}
+
+function vsCodeUser(appName: string): string {
+  return joinRel(appDataDir(), appName, 'User');
+}
+
+export const AGENT_ADAPTERS: AgentAdapter[] = [
+  {
+    id: 'claude',
+    aliases: ['claude-code', 'anthropic'],
+    displayName: 'Claude Code',
+    criticalKeys: ['model', 'modelPicker', 'mcpServers', 'env'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [
+      json('.claude.json'),
+      json('.claude/settings.json'),
+      json('.claude/settings.local.json'),
+    ],
+  },
+  {
+    id: 'codex',
+    aliases: ['openai-codex', 'codex-cli'],
+    displayName: 'OpenAI Codex',
+    criticalKeys: ['model', 'model_providers', 'mcp_servers'],
+    mcpKeys: ['mcp_servers'],
+    configFiles: () => [toml('.codex/config.toml')],
+  },
+  {
+    id: 'gemini',
+    aliases: ['gemini-cli', 'google-gemini'],
+    displayName: 'Gemini CLI',
+    criticalKeys: ['model', 'mcpServers', 'selectedAuthType'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [json('.gemini/settings.json'), text('.gemini/GEMINI.md')],
+    note: '与 Antigravity 共用 ~/.gemini；本工具只认领 settings.json 与 GEMINI.md，按文件归属避免重复快照。',
+  },
+  {
+    id: 'antigravity',
+    aliases: ['antigravity-ide', 'google-antigravity'],
+    displayName: 'Antigravity',
+    criticalKeys: ['mcpServers'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [json('.gemini/config/mcp_config.json')],
+    note: '工作区级 .agents/mcp_config.json 属于项目配置，不在主目录快照内。',
+  },
+  {
+    id: 'opencode',
+    aliases: ['open-code', 'sst-opencode'],
+    displayName: 'OpenCode',
+    criticalKeys: ['model', 'provider', 'mcp', 'instructions'],
+    mcpKeys: ['mcp'],
+    configFiles: () => [
+      jsonc('.config/opencode/opencode.json'),
+      jsonc('.config/opencode/opencode.jsonc'),
+      text('.config/opencode/AGENTS.md'),
+    ],
+  },
+  {
+    id: 'grok-build',
+    aliases: ['cursor', 'grok', 'cursor-ide'],
+    displayName: 'Grok Build（原 Cursor）',
+    criticalKeys: ['mcpServers', 'model'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [
+      json('.cursor/mcp.json'),
+      json(joinRel(vsCodeUser('Cursor'), 'settings.json')),
+    ],
+    note: 'Cursor 已更名为 Grok Build；保留 ~/.cursor 旧目录与 Cursor 用户设置目录兼容。',
+  },
+  {
+    id: 'trae',
+    aliases: ['trae-cn', 'trae-ide'],
+    displayName: 'TRAE',
+    criticalKeys: ['model', 'mcp', 'mcpServers'],
+    mcpKeys: ['mcpServers', 'mcp'],
+    configFiles: () => [
+      json(joinRel(vsCodeUser('Trae CN'), 'settings.json')),
+      json(joinRel(vsCodeUser('Trae CN'), 'mcp.json')),
+      json(joinRel(vsCodeUser('Trae'), 'settings.json')),
+      json(joinRel(vsCodeUser('Trae'), 'mcp.json')),
+    ],
+    note: '同时探测 Trae CN 与 Trae 两个用户数据目录。',
+  },
+  {
+    id: 'qoder',
+    aliases: ['qoder-ide'],
+    displayName: 'Qoder',
+    criticalKeys: ['model', 'mcpServers'],
+    mcpKeys: ['mcpServers', 'mcp'],
+    configFiles: () => [
+      json(joinRel(vsCodeUser('Qoder'), 'settings.json')),
+      json(joinRel(vsCodeUser('Qoder'), 'mcp.json')),
+    ],
+    experimental: true,
+    note: 'VS Code 系目录名（Qoder/User）基于公开资料推断，尚未在全部平台实测。',
+  },
+  {
+    id: 'cline',
+    aliases: ['claude-dev', 'cline-vscode'],
+    displayName: 'Cline',
+    criticalKeys: ['mcpServers'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [
+      json(joinRel(vsCodeUser('Code'), 'globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json')),
+      json(joinRel(vsCodeUser('Code - Insiders'), 'globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json')),
+    ],
+  },
+  {
+    id: 'windsurf',
+    aliases: ['codeium-windsurf'],
+    displayName: 'Windsurf',
+    criticalKeys: ['mcpServers'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [json('.codeium/windsurf/mcp_config.json')],
+  },
+  {
+    id: 'copilot',
+    aliases: ['github-copilot', 'copilot-vscode'],
+    displayName: 'GitHub Copilot',
+    criticalKeys: ['mcp', 'mcpServers', 'github.copilot'],
+    mcpKeys: ['mcp', 'mcpServers'],
+    configFiles: () => [
+      json(joinRel(vsCodeUser('Code'), 'settings.json')),
+      json(joinRel(vsCodeUser('Code'), 'mcp.json')),
+      json(joinRel(vsCodeUser('Code - Insiders'), 'settings.json')),
+    ],
+    note: '仓库级 .github/copilot-instructions.md 与 .vscode/mcp.json 属于项目配置，不在主目录快照内。',
+  },
+  {
+    id: 'omp',
+    aliases: ['oh-my-pi', 'omp-agent'],
+    displayName: 'omp（oh-my-pi）',
+    criticalKeys: ['model', 'providers', 'mcp'],
+    mcpKeys: ['mcp', 'mcpServers'],
+    configFiles: () => [yaml('.omp/agent/config.yml')],
+    note: '支持 PI_CODING_AGENT_DIR 覆盖目录（v1.3 仅默认路径）。',
+  },
+  {
+    id: 'deepseek-harness',
+    aliases: ['dsh', 'deepseek'],
+    displayName: 'DeepSeek Harness',
+    criticalKeys: ['model', 'providers', 'mcp'],
+    mcpKeys: ['mcp', 'mcpServers'],
+    configFiles: () => [yaml('.dsh/settings.yaml')],
+    note: 'profiles/*/cordis.patch.yml 需要目录通配，计划在 v1.4 支持。',
+  },
+  {
+    id: 'pi',
+    aliases: ['pi-agent', 'pi-coding-agent'],
+    displayName: 'Pi',
+    criticalKeys: ['model', 'mcp'],
+    mcpKeys: ['mcp', 'mcpServers'],
+    configFiles: () => [json('.pi/agent/config.json'), json('.pi/settings.json')],
+    experimental: true,
+    note: '公开资料未完全证实路径，按 ~/.pi 探测；未找到时不影响其他工具。',
+  },
+];
+
+export function listAgentAdapters(): AgentAdapter[] {
+  return AGENT_ADAPTERS;
+}
+
+/** 按 id 或别名查找适配器（大小写不敏感）。 */
+export function resolveAgentAdapter(value: string): AgentAdapter | undefined {
+  const needle = value.trim().toLowerCase();
+  return AGENT_ADAPTERS.find(
+    (adapter) => adapter.id === needle || adapter.aliases.includes(needle),
+  );
+}
+
+/**
+ * 把 `--agent` 输入规范化为稳定 id；`all` 原样返回。
+ * 未知工具抛出 `UNKNOWN_AGENT`，由命令层转成稳定错误码。
+ */
+export function normalizeAgentId(value: string, allowAll = true): string {
+  const normalized = value.trim().toLowerCase();
+  if (allowAll && normalized === 'all') {
+    return 'all';
+  }
+  const adapter = resolveAgentAdapter(normalized);
+  if (!adapter) {
+    const supported = AGENT_ADAPTERS.map((item) => item.id).join('、');
+    throw new Error(
+      `UNKNOWN_AGENT: 不支持的 AI 编程工具 "${value}"；可用：${supported}（运行 \`agentdock agents\` 查看详情）`,
+    );
+  }
+  return adapter.id;
+}
+
+/** 单个工具或 `all`（全部工具取并集、按路径去重）的关键配置文件。 */
+export function agentConfigFiles(agent: string): AgentConfigFile[] {
+  if (agent === 'all') {
+    const seen = new Set<string>();
+    const files: AgentConfigFile[] = [];
+    for (const adapter of AGENT_ADAPTERS) {
+      for (const file of adapter.configFiles()) {
+        if (seen.has(file.relPath)) {
+          continue;
+        }
+        seen.add(file.relPath);
+        files.push(file);
+      }
+    }
+    return files;
+  }
+
+  const adapter = resolveAgentAdapter(agent);
+  if (!adapter) {
+    throw new Error(`UNKNOWN_AGENT: 不支持的 AI 编程工具 "${agent}"`);
+  }
+  return adapter.configFiles();
+}
+
+/** 关键配置项（`all` 时取并集）。 */
+export function agentCriticalKeys(agent: string): string[] {
+  if (agent === 'all') {
+    return [...new Set(AGENT_ADAPTERS.flatMap((adapter) => adapter.criticalKeys))];
+  }
+  const adapter = resolveAgentAdapter(agent);
+  return adapter ? [...adapter.criticalKeys] : [];
+}
+
+/** 承载 MCP 定义的键（`all` 时取并集）。 */
+export function agentMcpKeys(agent: string): string[] {
+  if (agent === 'all') {
+    return [...new Set(AGENT_ADAPTERS.flatMap((adapter) => adapter.mcpKeys))];
+  }
+  const adapter = resolveAgentAdapter(agent);
+  return adapter ? [...adapter.mcpKeys] : [];
+}
+
+/** 主目录下是否存在该工具的任意配置文件。 */
+export async function isAgentInstalled(root: string, agent: string): Promise<boolean> {
+  const adapter = resolveAgentAdapter(agent);
+  if (!adapter) {
+    return false;
+  }
+  for (const file of adapter.configFiles()) {
+    const abs = path.join(root, ...file.relPath.split('/'));
+    if (await pathExists(abs)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 已安装的工具 id 列表（只包含检测到配置文件的工具）。 */
+export async function detectInstalledAgents(root: string): Promise<string[]> {
+  const installed: string[] = [];
+  for (const adapter of AGENT_ADAPTERS) {
+    if (await isAgentInstalled(root, adapter.id)) {
+      installed.push(adapter.id);
+    }
+  }
+  return installed;
+}

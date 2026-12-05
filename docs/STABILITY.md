@@ -15,6 +15,8 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 
 **v1.0.0 之后**：已冻结的命令、flag、包格式与 `--json` schema 只在 MAJOR 版本提升时才会发生破坏性变更。
 
+> v1.3.0 起，`snapshot` / `history` / `diff --since-last` / `doctor` 的 `--agent` 取值扩展为工具注册表中的任意 id 或 `all`（新增 `agentdock agents` 查看）。原有 `claude` / `codex` / `all` 语义不变，属于向后兼容的取值扩展。
+
 ## 2. 命令与 flag 冻结清单
 
 以下命令与 flag 在 v1.0 起视为稳定 API。新增 flag 可以出现在 MINOR 版本；已有 flag 的语义不在 MINOR / PATCH 中改变。
@@ -37,8 +39,9 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 | `config` | `[show|get|set|unset] [key] [value]` | `--json` |
 | `uninstall` | `<package> [target]` | `--dry-run`、`--force`、`--json` |
 | `sync` | `push|pull|status [target]` | `--apply`、`--dry-run`、`--overwrite`、`--backup`、`--with-env`、`--undo`、`--root <dir>`、`--agent`、`--mode <full|selective>`、`--include <rule>`、`--exclude <rule>`、`--config <file>`、`--json` |
-| `snapshot` | `[create|list|push|pull]` | `--agent <claude|codex|all>`、`--root <dir>`、`--redact`、`--if-changed`、`--snapshot <id>`、`--force`、`--json` |
-| `history` | — | `--agent <claude|codex|all>`、`--root <dir>`、`--json` |
+| `snapshot` | `[create|list|push|pull]` | `--agent <id|all>`、`--root <dir>`、`--redact`、`--if-changed`、`--snapshot <id>`、`--force`、`--json` |
+| `history` | — | `--agent <id|all>`、`--root <dir>`、`--json` |
+| `agents` | — | `--root <dir>`、`--json` |
 | `recover` | — | `--snapshot <id>`、`--apply`、`--undo`、`--root <dir>`、`--json`、`--dry-run` |
 | `restore` | — | `--snapshot <id|path>`、`--undo`、`--apply`、`--root <dir>`、`--json` |
 | `--help` / `-h` | — | — |

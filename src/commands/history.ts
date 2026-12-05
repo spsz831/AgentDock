@@ -7,6 +7,7 @@ import {
   type LoadedSnapshot,
 } from '../core/snapshot';
 import { buildSnapshotDiff } from '../core/snapshot-diff';
+import { normalizeAgentId } from '../agents/registry';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type {
   CommandResult,
@@ -41,8 +42,9 @@ export async function runHistoryCommand(options: ParsedCliOptions = {}): Promise
   const root = options.root ?? defaultScanRoot();
 
   try {
+    const agentFilter = options.agent ? normalizeAgentId(options.agent) : undefined;
     const all = await listSnapshots(root);
-    const filtered = all.filter((entry) => matchesAgent(entry.agent, options.agent));
+    const filtered = all.filter((entry) => matchesAgent(entry.agent, agentFilter));
     const dir = snapshotsDir(root);
 
     if (options.json === true) {

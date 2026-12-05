@@ -18,7 +18,7 @@ export interface ScanOptions {
 }
 
 export interface ScanReportData {
-  agent: ScanAgent;
+  agent: string;
   manifestPath: string;
   envExamplePath: string;
   reportPath: string;

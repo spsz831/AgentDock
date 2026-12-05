@@ -7,15 +7,24 @@ import { scanClaude, RUN_STATE_NAMES } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
 import { findSecretLeaks } from '../scanners/sensitive';
 import { collectMcpDefs, collectTextNpxSpecs, inspectMcpDef, type AttestRisk } from './supply-chain';
-import { latestSnapshot, loadSnapshot, readSnapshotContents, configFilesFor } from './snapshot';
+import { latestSnapshot, loadSnapshot, readSnapshotContents } from './snapshot';
 import { buildSnapshotDiff, parseConfigObject } from './snapshot-diff';
+import {
+  agentConfigFiles,
+  agentCriticalKeys,
+  detectInstalledAgents,
+  listAgentAdapters,
+  normalizeAgentId,
+  resolveAgentAdapter,
+  type AgentAdapter,
+} from '../agents/registry';
 import { parse as parseToml } from 'smol-toml';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
 import type { DoctorMode, DoctorReportData, DoctorCheck, DoctorFinding, CheckStatus } from '../manifest/types';
 
 export interface DoctorOptions {
-  agent: 'claude' | 'codex' | 'all';
+  agent: string;
   /** Home directory to inspect (live mode). Defaults to os.homedir(). */
   root?: string;
   /** Audit a scan artifact (agentdock.scan.yml). */
@@ -42,10 +51,14 @@ function supplyRiskFinding(risk: AttestRisk): DoctorFinding {
  * 供应链风险检查：未固定版本的 npx -y / uvx 远程拉取（doctor live 复用
  * attest 的共享检测；风险统一为 warn 级，`unpinned-npx` 在 attest 中才是 high）。
  */
-function supplyChainCheck(findings: DoctorFinding[]): DoctorCheck {
+function supplyChainCheck(
+  findings: DoctorFinding[],
+  checkId = 'supply-chain',
+  label = '供应链风险',
+): DoctorCheck {
   return makeCheck(
-    'supply-chain',
-    '供应链风险',
+    checkId,
+    label,
     findings,
     '未发现未固定版本的 npx -y / uvx 远程拉取命令',
     SUPPLY_CHAIN_REMEDIATION,
@@ -88,17 +101,8 @@ function makeCheck(id: string, label: string, findings: DoctorFinding[], passDet
   return check;
 }
 
-const BASELINE_FILES: Record<'claude' | 'codex', string[]> = {
-  claude: ['.claude.json', '.claude/settings.json', '.claude/settings.local.json'],
-  codex: ['.codex/config.toml'],
-};
-
-const BASELINE_CRITICAL_KEYS: Record<'claude' | 'codex', string[]> = {
-  claude: ['model', 'modelPicker', 'mcpServers', 'env'],
-  codex: ['model', 'model_providers', 'mcp_servers'],
-};
-
 interface McpSource {
+  agent: string;
   file: string;
   servers: Record<string, unknown>;
 }
@@ -116,82 +120,121 @@ function stableValue(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** 收集 Claude 各配置文件中根级 mcpServers（项目级定义不参与跨文件比对）。 */
-async function collectClaudeMcpSources(root: string): Promise<McpSource[]> {
+/** 收集某个工具各配置文件中根级 MCP 定义（项目级定义不参与跨文件比对）。 */
+async function collectMcpSources(root: string, agentId: string): Promise<McpSource[]> {
+  const adapter = resolveAgentAdapter(agentId);
+  if (!adapter) {
+    return [];
+  }
+
   const sources: McpSource[] = [];
-  for (const relPath of ['.claude.json', '.claude/settings.json', '.claude/settings.local.json']) {
-    const abs = path.join(root, ...relPath.split('/'));
-    if (!(await fileExists(abs))) {
+  const seen = new Set<string>();
+  for (const file of adapter.configFiles()) {
+    if (file.kind === 'text') {
       continue;
     }
+    const abs = path.join(root, ...file.relPath.split('/'));
+    let text: string;
     try {
-      const parsed = JSON.parse(await fs.readFile(abs, 'utf8')) as { mcpServers?: unknown };
-      const servers = parsed?.mcpServers;
-      if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
-        sources.push({ file: abs, servers: servers as Record<string, unknown> });
-      }
+      text = await fs.readFile(abs, 'utf8');
     } catch {
-      // 解析失败已由 config-valid 检查报告
+      continue;
+    }
+    const parsed = parseConfigObject(file.relPath, text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      continue;
+    }
+    const obj = parsed as Record<string, unknown>;
+    for (const key of adapter.mcpKeys) {
+      const servers = obj[key];
+      if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
+        const sourceKey = `${abs}#${key}`;
+        if (seen.has(sourceKey)) {
+          continue;
+        }
+        seen.add(sourceKey);
+        sources.push({ agent: adapter.id, file: abs, servers: servers as Record<string, unknown> });
+      }
     }
   }
   return sources;
 }
 
-/** 同一 MCP id 在多个配置文件中重复定义：值不一致 → warn，值一致 → info。 */
-async function mcpDuplicateCheck(root: string): Promise<DoctorCheck> {
-  const sources = await collectClaudeMcpSources(root);
-  const byId = new Map<string, { file: string; value: unknown }[]>();
+/**
+ * 同一 MCP id 在多个配置文件中重复定义：值不一致 → warn，值一致 → info。
+ * 按工具分组，避免把不同工具里的同名 MCP 误判为重复。
+ */
+async function mcpDuplicateCheck(
+  root: string,
+  agentIds: string[],
+  checkId = 'mcp-duplicate',
+): Promise<DoctorCheck> {
+  const sources = (await Promise.all(agentIds.map((agentId) => collectMcpSources(root, agentId)))).flat();
+  const byId = new Map<string, { agent: string; file: string; value: unknown }[]>();
   for (const source of sources) {
     for (const [id, value] of Object.entries(source.servers)) {
-      const list = byId.get(id) ?? [];
-      list.push({ file: source.file, value });
-      byId.set(id, list);
+      const key = `${source.agent}\u0000${id}`;
+      const list = byId.get(key) ?? [];
+      list.push({ agent: source.agent, file: source.file, value });
+      byId.set(key, list);
     }
   }
 
+  const multiAgent = agentIds.length > 1;
   const findings: DoctorFinding[] = [];
-  for (const [id, defs] of [...byId.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [key, defs] of [...byId.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (defs.length < 2) {
       continue;
     }
+    const id = key.split('\u0000')[1];
+    const agent = defs[0].agent;
+    const adapter = resolveAgentAdapter(agent);
+    const prefix = multiAgent && adapter ? `[${adapter.displayName}] ` : '';
     const files = defs.map((def) => path.basename(def.file));
     const distinct = new Set(defs.map((def) => stableValue(def.value)));
     if (distinct.size > 1) {
       findings.push({
         severity: 'warn',
-        message: `MCP "${id}" 在 ${files.join('、')} 中重复定义且值不一致；重启后 /mcp 可能出现重复项`,
+        message: `${prefix}MCP "${id}" 在 ${files.join('、')} 中重复定义且值不一致；重启后可能出现重复项`,
         path: defs.map((def) => def.file).join(', '),
       });
     } else {
       findings.push({
         severity: 'info',
-        message: `MCP "${id}" 在 ${files.join('、')} 中重复定义（值一致，可清理冗余）`,
+        message: `${prefix}MCP "${id}" 在 ${files.join('、')} 中重复定义（值一致，可清理冗余）`,
         path: defs.map((def) => def.file).join(', '),
       });
     }
   }
 
   return makeCheck(
-    'mcp-duplicate',
+    checkId,
     'MCP 重复定义',
     findings,
     '未发现同一 MCP 在多个配置文件中重复定义',
-    '同一 MCP id 在多处定义时，Claude Code 可能加载出重复项（`/mcp` 出现两次）或按加载顺序覆盖。保留一处（推荐 `.claude.json` 的全局 `mcpServers`），删除 `.claude/settings*.json` 中的重复定义后重启。',
+    '同一 MCP id 在多处定义时，工具可能加载出重复项（如 Claude Code 的 `/mcp` 出现两次）或按加载顺序覆盖。保留一处（推荐全局配置），删除其他文件中的重复定义后重启。',
   );
 }
 
 /**
- * 配置基线：与本 agent 最近一次快照比对，发现大面积顶层键减少或关键项消失时判失败。
+ * 配置基线：与本工具最近一次快照比对，发现大面积顶层键减少或关键项消失时判失败。
  * 无快照时保持 pass，仅提示先建立基线（避免升级后首次体检即报警）。
  */
-async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Promise<DoctorCheck> {
+async function configBaselineCheck(
+  root: string,
+  agent: string,
+  files: string[],
+  criticalKeys: string[],
+  checkId = 'config-baseline',
+  label = '配置基线',
+): Promise<DoctorCheck> {
   const latest = await latestSnapshot(root, agent).catch(() => null);
   if (!latest) {
     return {
-      id: 'config-baseline',
-      label: '配置基线',
+      id: checkId,
+      label,
       status: 'pass',
-      detail: '尚无配置快照，无法比对；建议运行 `agentdock snapshot` 建立基线',
+      detail: `尚无配置快照，无法比对；建议运行 \`agentdock snapshot --agent ${agent}\` 建立基线`,
       findings: [],
     };
   }
@@ -199,7 +242,7 @@ async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Pro
   const before = await readSnapshotContents(latest);
   const findings: DoctorFinding[] = [];
 
-  for (const relPath of BASELINE_FILES[agent]) {
+  for (const relPath of files) {
     const beforeBuffer = before.get(relPath);
     if (!beforeBuffer) {
       continue;
@@ -238,7 +281,7 @@ async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Pro
         });
       }
     }
-    for (const key of BASELINE_CRITICAL_KEYS[agent]) {
+    for (const key of criticalKeys) {
       if (
         Object.prototype.hasOwnProperty.call(beforeObj, key)
         && !Object.prototype.hasOwnProperty.call(afterObj, key)
@@ -249,8 +292,8 @@ async function configBaselineCheck(root: string, agent: 'claude' | 'codex'): Pro
   }
 
   return makeCheck(
-    'config-baseline',
-    '配置基线',
+    checkId,
+    label,
     findings,
     `当前配置与最近快照 ${latest.meta.id} 一致`,
     '配置相对最近快照出现大面积缺失或关键项消失。先运行 `agentdock diff --since-last` 查看逐项差异；确认需要回滚后运行 `agentdock restore --snapshot <id> --apply`。',
@@ -285,7 +328,7 @@ async function teamBaselineCheck(root: string, baselineRef: string): Promise<Doc
 
   const before = await readSnapshotContents(baseline);
   const after = new Map<string, Buffer>();
-  for (const relPath of configFilesFor(baseline.meta.agent)) {
+  for (const relPath of agentConfigFiles(baseline.meta.agent).map((file) => file.relPath)) {
     try {
       after.set(relPath, await fs.readFile(path.join(root, ...relPath.split('/'))));
     } catch {
@@ -300,11 +343,7 @@ async function teamBaselineCheck(root: string, baselineRef: string): Promise<Doc
     ? diff.changes.filter((change) => change.change !== 'modified')
     : diff.changes;
 
-  const critical = new Set(
-    baseline.meta.agent === 'all'
-      ? [...BASELINE_CRITICAL_KEYS.claude, ...BASELINE_CRITICAL_KEYS.codex]
-      : BASELINE_CRITICAL_KEYS[baseline.meta.agent],
-  );
+  const critical = new Set(agentCriticalKeys(baseline.meta.agent));
   const findings: DoctorFinding[] = [];
   for (const change of changes) {
     if (change.change === 'removed' && critical.has(topLevelKeyOf(change.path))) {
@@ -594,10 +633,15 @@ async function doctorLiveClaude(root: string): Promise<DoctorCheck[]> {
   checks.push(supplyChainCheck(supplyFindings));
 
   // 6. MCP 重复定义：同一 id 在多个配置文件中重复
-  checks.push(await mcpDuplicateCheck(root));
+  checks.push(await mcpDuplicateCheck(root, ['claude']));
 
   // 7. 配置基线：与最近快照比对，识别大面积改写
-  checks.push(await configBaselineCheck(root, 'claude'));
+  checks.push(await configBaselineCheck(
+    root,
+    'claude',
+    agentConfigFiles('claude').map((file) => file.relPath),
+    agentCriticalKeys('claude'),
+  ));
 
   return checks;
 }
@@ -737,24 +781,134 @@ async function doctorLiveCodex(root: string): Promise<DoctorCheck[]> {
   checks.push(supplyChainCheck(supplyFindings));
 
   // 6. 配置基线：与最近快照比对，识别大面积改写
-  checks.push(await configBaselineCheck(root, 'codex'));
+  checks.push(await configBaselineCheck(
+    root,
+    'codex',
+    agentConfigFiles('codex').map((file) => file.relPath),
+    agentCriticalKeys('codex'),
+  ));
+
+  return checks;
+}
+
+/**
+ * 通用适配器体检（v1.3）：配置存在性、可解析性、供应链风险、MCP 重复、配置基线。
+ * Claude / Codex 走上面的专属检查；其余工具走这条通用路径。
+ */
+async function doctorLiveAdapter(adapter: AgentAdapter, root: string): Promise<DoctorCheck[]> {
+  const checks: DoctorCheck[] = [];
+  const configs = adapter.configFiles();
+  const existing: { relPath: string; abs: string }[] = [];
+  for (const file of configs) {
+    const abs = path.join(root, ...file.relPath.split('/'));
+    if (await fileExists(abs)) {
+      existing.push({ relPath: file.relPath, abs });
+    }
+  }
+
+  if (existing.length === 0) {
+    checks.push({
+      id: `config-present:${adapter.id}`,
+      label: `${adapter.displayName} 配置存在`,
+      status: 'warn',
+      detail: `未找到 ${adapter.displayName} 的配置文件`,
+      findings: [],
+      remediation: `若已安装 ${adapter.displayName}，确认 --root 指向正确的用户主目录；否则可忽略${adapter.experimental ? `（该工具路径仍属实验性：${adapter.note ?? '待核实'}）` : ''}。`,
+    });
+    return checks;
+  }
+
+  // 1. 配置合法性
+  const parseFindings: DoctorFinding[] = [];
+  const parsedByFile = new Map<string, unknown>();
+  for (const { relPath, abs } of existing) {
+    const file = configs.find((item) => item.relPath === relPath);
+    if (!file || file.kind === 'text') {
+      continue;
+    }
+    let text: string;
+    try {
+      text = await fs.readFile(abs, 'utf8');
+    } catch {
+      parseFindings.push({ severity: 'error', message: '配置文件无法读取', path: abs });
+      continue;
+    }
+    if (text.trim().length === 0) {
+      continue;
+    }
+    const parsed = parseConfigObject(relPath, text);
+    if (parsed === null) {
+      parseFindings.push({ severity: 'error', message: `${file.kind.toUpperCase()} 解析失败`, path: abs });
+      continue;
+    }
+    parsedByFile.set(abs, parsed);
+  }
+  checks.push(makeCheck(
+    `config-valid:${adapter.id}`,
+    `${adapter.displayName} 配置文件合法`,
+    parseFindings,
+    `${adapter.displayName} 配置文件均可解析`,
+    `修复 ${adapter.displayName} 配置文件的语法后重试（见上方路径与报错）。`,
+  ));
+
+  // 2. 供应链风险
+  const supplyFindings: DoctorFinding[] = [];
+  for (const [abs, parsed] of parsedByFile) {
+    supplyFindingsFromStructured(abs, parsed, supplyFindings);
+  }
+  checks.push(supplyChainCheck(
+    supplyFindings,
+    `supply-chain:${adapter.id}`,
+    `${adapter.displayName} 供应链风险`,
+  ));
+
+  // 3. MCP 重复定义（仅同一工具内比较）
+  checks.push(await mcpDuplicateCheck(root, [adapter.id], `mcp-duplicate:${adapter.id}`));
+
+  // 4. 配置基线
+  checks.push(await configBaselineCheck(
+    root,
+    adapter.id,
+    configs.map((file) => file.relPath),
+    adapter.criticalKeys,
+    `config-baseline:${adapter.id}`,
+    `${adapter.displayName} 配置基线`,
+  ));
 
   return checks;
 }
 
 async function doctorLive(options: DoctorOptions): Promise<DoctorReportData> {
   const root = options.root ?? os.homedir();
+  const requested = normalizeAgentId(options.agent ?? 'all');
   const checks: DoctorCheck[] = [];
-  if (options.agent === 'claude' || options.agent === 'all') {
+
+  if (requested === 'all') {
     checks.push(...await doctorLiveClaude(root));
-  }
-  if (options.agent === 'codex' || options.agent === 'all') {
     checks.push(...await doctorLiveCodex(root));
+    // 其余工具只在检测到配置时展开，避免空环境被十几条"未安装"警告淹没
+    const installed = new Set(await detectInstalledAgents(root));
+    for (const adapter of listAgentAdapters()) {
+      if (adapter.id === 'claude' || adapter.id === 'codex' || !installed.has(adapter.id)) {
+        continue;
+      }
+      checks.push(...await doctorLiveAdapter(adapter, root));
+    }
+  } else if (requested === 'claude') {
+    checks.push(...await doctorLiveClaude(root));
+  } else if (requested === 'codex') {
+    checks.push(...await doctorLiveCodex(root));
+  } else {
+    const adapter = resolveAgentAdapter(requested);
+    if (adapter) {
+      checks.push(...await doctorLiveAdapter(adapter, root));
+    }
   }
+
   if (options.baseline) {
     checks.push(await teamBaselineCheck(root, options.baseline));
   }
-  return finalize('live', options.agent, root, checks);
+  return finalize('live', requested, root, checks);
 }
 
 async function doctorScan(options: DoctorOptions): Promise<DoctorReportData> {

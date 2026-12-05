@@ -50,10 +50,15 @@
 - ✅ 1.1.0：双机 sync 真机 e2e、golden 样本扩充、`doctor` / `report` 供应链风险检查、报告「下一步」引导。
 - ✅ 1.2.0：`snapshot` / `history` / `diff --since-last` / `restore --undo` + `doctor` 配置基线与 MCP 重复定义检查——针对「配置被大面积改写」提供留基线、看差异、可回滚的闭环。
 
+## 1.3 / 1.4 / 1.5 — 全工具自动覆盖（1.3 ✅ 已完成）
+
+- ✅ 1.3.0：适配器注册表；`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents`；JSONC / YAML 解析。
+- 1.4.0（计划）：把语义化 `scan` / `export` / `install` 扩展到新工具——MCP 定义、rules / instructions、skills 的识别与迁移；`DeepSeek Harness` 的 `profiles/*` 通配。
+- 1.5.0（计划）：omp / DeepSeek Harness 的 YAML / profile 语义、Gemini CLI 与 Antigravity 共用目录的精确归属、Pi 路径实测确认。
+
 ## 1.0 后（候选方向，未排期）
 
 - 扩充 golden 样本库（同名字段占位符冲突场景等）。
-- 双机真机 sync e2e。
 - 按 PRD §12 跑验证计划（传播内容、访谈、采用信号）。
 
 ## 排期（单人维护节奏）

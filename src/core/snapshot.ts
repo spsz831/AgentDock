@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import pkg from '../../package.json';
+import { agentConfigFiles } from '../agents/registry';
 import { parseConfigObject } from './snapshot-diff';
 import {
   copyDirectorySafe,
@@ -29,12 +30,6 @@ import type {
  * `--redact` 时对疑似令牌值打码。所有写入都限制在 `<root>/.agentdock` 内。
  */
 
-/** 每个 agent 需要纳入快照的配置文件（相对用户主目录）。 */
-const CONFIG_FILES: Record<'claude' | 'codex', string[]> = {
-  claude: ['.claude.json', '.claude/settings.json', '.claude/settings.local.json'],
-  codex: ['.codex/config.toml'],
-};
-
 const SECRET_KEY_PATTERN = /(token|secret|passw|api[_-]?key|auth|credential|cookie)/i;
 const REDACTED = '***REDACTED***';
 /** 只保留最近这么多个快照的索引条目，避免 index.json 无限增长。 */
@@ -57,10 +52,9 @@ interface RestoreRecord {
   restoredAt: string;
 }
 
+/** 该工具（或 `all`）需要纳入快照的配置文件，来自适配器注册表。 */
 export function configFilesFor(agent: SnapshotAgent): string[] {
-  if (agent === 'claude') return [...CONFIG_FILES.claude];
-  if (agent === 'codex') return [...CONFIG_FILES.codex];
-  return [...CONFIG_FILES.claude, ...CONFIG_FILES.codex];
+  return agentConfigFiles(agent).map((file) => file.relPath);
 }
 
 export function snapshotsDir(root: string): string {
@@ -80,16 +74,19 @@ export function hashBuffer(data: Buffer | string): string {
 }
 
 function fileKind(relPath: string): SnapshotFileEntry['kind'] {
+  if (relPath.endsWith('.jsonc')) return 'jsonc';
   if (relPath.endsWith('.json')) return 'json';
   if (relPath.endsWith('.toml')) return 'toml';
+  if (relPath.endsWith('.yml') || relPath.endsWith('.yaml')) return 'yaml';
   return 'text';
 }
 
+/** 按行脱敏：兼容 `a = b`（TOML/INI）、`"a": "b"`（JSON/JSONC）与 `a: b`（YAML）。 */
 function redactTextByLine(text: string): string {
   return text
     .split(/\r?\n/)
     .map((line) => {
-      const match = /^(\s*[A-Za-z0-9_.-]*(?:token|secret|passw|api[_-]?key|auth|credential)[A-Za-z0-9_.-]*\s*=\s*).*/i.exec(line);
+      const match = /^(\s*"?[A-Za-z0-9_.-]*(?:token|secret|passw|api[_-]?key|auth|credential)[A-Za-z0-9_.-]*"?\s*[:=]\s*).*$/i.exec(line);
       return match ? `${match[1]}"${REDACTED}"` : line;
     })
     .join('\n');
@@ -141,9 +138,11 @@ function computeCounts(files: Map<string, Buffer>): SnapshotCounts {
       }
     }
 
-    const mcp = obj.mcpServers ?? obj.mcp_servers;
-    if (mcp && typeof mcp === 'object' && !Array.isArray(mcp)) {
-      mcpCount += Object.keys(mcp as Record<string, unknown>).length;
+    for (const key of ['mcpServers', 'mcp_servers', 'mcp']) {
+      const mcp = obj[key];
+      if (mcp && typeof mcp === 'object' && !Array.isArray(mcp)) {
+        mcpCount += Object.keys(mcp as Record<string, unknown>).length;
+      }
     }
   }
 

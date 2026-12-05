@@ -32,8 +32,12 @@ const ACTION_LABELS: Record<RestorePlanEntry['action'], string> = {
  * 完整度评分：文件齐全度 60 + 顶层键 20 + env 10 + MCP 10，
  * 脱敏快照无法还原真实密钥，扣 20 分。
  */
-function scoreSnapshot(meta: SnapshotMeta): RecoverCandidate {
-  const expected = configFilesFor(meta.agent);
+function scoreSnapshot(meta: SnapshotMeta, knownFiles?: Set<string>): RecoverCandidate {
+  // `all` 快照覆盖多个工具，缺失文件应以"历史快照里出现过的文件"为参照，
+  // 否则会把这台机器没装的工具配置全部算成缺失，评分失真。
+  const expected = meta.agent === 'all'
+    ? [...(knownFiles ?? new Set(meta.files.map((file) => file.relPath)))]
+    : configFilesFor(meta.agent);
   const present = new Set(meta.files.map((file) => file.relPath));
   const missingFiles = expected.filter((relPath) => !present.has(relPath));
   const fileRatio = expected.length === 0 ? 1 : (expected.length - missingFiles.length) / expected.length;
@@ -61,11 +65,15 @@ function scoreSnapshot(meta: SnapshotMeta): RecoverCandidate {
 
 async function buildCandidates(root: string): Promise<RecoverCandidate[]> {
   const list = await listSnapshots(root);
-  const candidates: RecoverCandidate[] = [];
+  const snapshots = [];
   for (const item of list) {
-    const snapshot = await loadSnapshot(root, item.id);
-    candidates.push(scoreSnapshot(snapshot.meta));
+    snapshots.push(await loadSnapshot(root, item.id));
   }
+  const knownFiles = new Set(snapshots.flatMap((snapshot) => (
+    snapshot.meta.files.map((file) => file.relPath)
+  )));
+
+  const candidates = snapshots.map((snapshot) => scoreSnapshot(snapshot.meta, knownFiles));
   return candidates.sort((a, b) => b.score - a.score || b.id.localeCompare(a.id));
 }
 

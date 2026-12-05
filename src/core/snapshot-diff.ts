@@ -1,4 +1,5 @@
 import { parse as parseToml } from 'smol-toml';
+import YAML from 'yaml';
 import type { SnapshotDiffData, SnapshotDiffEntry } from '../manifest/types';
 
 /**
@@ -10,14 +11,111 @@ import type { SnapshotDiffData, SnapshotDiffEntry } from '../manifest/types';
 const SENSITIVE_PATH = /(token|secret|passw|api[_-]?key|auth|credential|cookie)/i;
 const MAX_VALUE_LENGTH = 120;
 
+/** 去掉 JSONC 注释与尾随逗号，且不破坏字符串内容。 */
+function stripJsonc(text: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    const next = text[index + 1];
+
+    if (lineComment) {
+      if (char === '\n') {
+        lineComment = false;
+        out += char;
+      }
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') {
+        blockComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (inString) {
+      out += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      out += char;
+      continue;
+    }
+    if (char === '/' && next === '/') {
+      lineComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === '/' && next === '*') {
+      blockComment = true;
+      index += 1;
+      continue;
+    }
+    out += char;
+  }
+
+  // 去尾随逗号（同样跳过字符串）
+  let cleaned = '';
+  inString = false;
+  escaped = false;
+  for (let index = 0; index < out.length; index += 1) {
+    const char = out[index];
+    if (inString) {
+      cleaned += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      cleaned += char;
+      continue;
+    }
+    if (char === ',') {
+      let lookahead = index + 1;
+      while (lookahead < out.length && /\s/.test(out[lookahead])) {
+        lookahead += 1;
+      }
+      if (out[lookahead] === '}' || out[lookahead] === ']') {
+        continue;
+      }
+    }
+    cleaned += char;
+  }
+  return cleaned;
+}
+
 /** 解析配置文件为对象；解析失败或非结构化格式返回 null。 */
 export function parseConfigObject(relPath: string, text: string): unknown | null {
   try {
+    if (relPath.endsWith('.jsonc')) {
+      return JSON.parse(stripJsonc(text));
+    }
     if (relPath.endsWith('.json')) {
       return JSON.parse(text);
     }
     if (relPath.endsWith('.toml')) {
       return parseToml(text);
+    }
+    if (relPath.endsWith('.yml') || relPath.endsWith('.yaml')) {
+      return YAML.parse(text);
     }
   } catch {
     return null;

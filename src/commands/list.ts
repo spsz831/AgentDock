@@ -11,7 +11,7 @@ export async function runListCommand(options: ParsedCliOptions = {}): Promise<Co
     const report = await runList({
       fromScan: options.fromScan,
       package: options.package,
-      agent: options.agent,
+      agent: options.agent as 'claude' | 'codex' | 'all' | undefined,
       out,
     });
 
