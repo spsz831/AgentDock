@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.1] - 2026-12-05
+
+适配范围从 14 款扩展到 25 款：新增 Roo Code、Kilo Code、Continue、Goose、Qwen Code、Kiro、Aider、Zed、Crush、Claude Desktop、LM Studio；GitHub Copilot 适配器同时覆盖 Copilot CLI。纯增量，无破坏性变更。
+
+### Added
+- **11 个第一档适配器**：Roo Code / Kilo Code（复用 Cline 的 globalStorage 模式）、Continue（YAML / 旧 JSON）、Goose（extensions 即 MCP）、Qwen Code（Gemini CLI 分支）、Kiro（AWS）、Aider、Zed（`context_servers`）、Crush、Claude Desktop、LM Studio。
+- **GitHub Copilot CLI**：`copilot` 适配器增加 `~/.copilot/config.json` 与 `~/.copilot/mcp-config.json`，与 VS Code 扩展配置一并覆盖。
+- 新增 1 项测试：第一档工具的跨工具快照与 YAML 差异；别名断言扩展到 `roo` / `qwen-code` / `continue-dev`。
+
+### Notes
+- Claude Desktop / LM Studio 属于 MCP 宿主而非编码 CLI，适配目的主要是备份本机 MCP Server。
+- 第二档（通义灵码、Comate、CodeBuddy、CodeArts Snap、CodeGeeX、JetBrains AI / Junie、Amazon Q、Void / PearAI 等）需在临时目录实测路径后再加入。
+
 ## [1.3.0] - 2026-12-05
 
 从「Claude Code / Codex 双助手」扩展为「自动支持全部 AI 编程工具」：新增适配器注册表，`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents` 查看支持与检测结果；配置解析新增 JSONC 与 YAML。向后兼容，仅新增命令、flag 取值与输出字段。

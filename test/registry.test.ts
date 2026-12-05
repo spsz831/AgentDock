@@ -38,9 +38,12 @@ function declaredPaths(agentId: string): string[] {
 
 describe('agent registry', () => {
   it('覆盖全部内置工具，支持别名与未知工具报错', () => {
-    expect(AGENT_ADAPTERS.length).toBeGreaterThanOrEqual(14);
+    expect(AGENT_ADAPTERS.length).toBeGreaterThanOrEqual(25);
     expect(normalizeAgentId('cursor')).toBe('grok-build');
     expect(normalizeAgentId('oh-my-pi')).toBe('omp');
+    expect(normalizeAgentId('roo')).toBe('roo-code');
+    expect(normalizeAgentId('qwen-code')).toBe('qwen');
+    expect(normalizeAgentId('continue-dev')).toBe('continue');
     expect(normalizeAgentId('ALL')).toBe('all');
     expect(resolveAgentAdapter('github-copilot')?.id).toBe('copilot');
     expect(() => normalizeAgentId('not-a-tool')).toThrow(/UNKNOWN_AGENT/);
@@ -119,6 +122,31 @@ describe('snapshot 支持任意工具', () => {
     const meta = lastJson(created).data;
     expect(meta.agent).toBe('grok-build');
     expect(meta.files.map((file: any) => file.relPath)).toContain(cursorMcp);
+  });
+
+  it('第一档工具（Roo Code / Qwen / Continue / Claude Desktop）可采集并比对', async () => {
+    const root = await makeRoot('ad-snap-tier1-');
+    const rooMcp = declaredPaths('roo-code')[0];
+    const qwenSettings = declaredPaths('qwen')[0];
+    const continueConfig = declaredPaths('continue')[0];
+    const desktopConfig = declaredPaths('claude-desktop')[0];
+
+    await writeRel(root, rooMcp, JSON.stringify({ mcpServers: { demo: { command: 'node' } } }));
+    await writeRel(root, qwenSettings, JSON.stringify({ model: 'qwen3', mcpServers: {} }));
+    await writeRel(root, continueConfig, 'model: continue-a\nmcpServers: {}\n');
+    await writeRel(root, desktopConfig, JSON.stringify({ mcpServers: { local: { command: 'node' } } }));
+
+    const created = await runCli(['snapshot', '--agent', 'all', '--root', root, '--json']);
+    expect(created.exitCode).toBe(0);
+    const files = lastJson(created).data.files.map((file: any) => file.relPath);
+    expect(files).toEqual(expect.arrayContaining([rooMcp, qwenSettings, continueConfig, desktopConfig]));
+
+    await writeRel(root, continueConfig, 'model: continue-b\nmcpServers: {}\n');
+    const diff = await runCli(['diff', '--since-last', '--agent', 'all', '--root', root, '--json']);
+    expect(diff.exitCode).toBe(0);
+    expect(lastJson(diff).data.changes.some((change: any) => (
+      change.path === `${continueConfig}#model` && change.change === 'modified'
+    ))).toBe(true);
   });
 
   it('--agent all 跨工具采集，diff 能解析 JSONC 注释与 YAML', async () => {
