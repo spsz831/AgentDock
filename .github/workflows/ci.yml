@@ -102,8 +102,8 @@ jobs:
           export XDG_DATA_HOME="$probe_home/.local/share"
           export XDG_CACHE_HOME="$probe_home/.cache"
           # 1.19.6 的 mcp add 尚无 --global；先验证全局配置目录解析，再验证项目级写入。
-          config_dir="$(opencode debug paths config | tr -d '\r')"
-          echo "$config_dir" | grep -qi 'opencode'
+          paths_out="$(opencode debug paths | tr -d '\r')"
+          echo "$paths_out" | grep -qi 'opencode'
           mkdir -p "$probe_home/project"
           cd "$probe_home/project"
           opencode mcp add probe -- echo hi
