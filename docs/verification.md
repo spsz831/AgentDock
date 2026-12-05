@@ -111,6 +111,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Continue | confirmed | https://docs.continue.dev/customize/model-providers/more/mcp |
 | CodeBuddy | confirmed | https://www.codebuddy.ai/docs/zh/ide/User-guide/MCP |
 | Pi | confirmed | https://docs.pi.dev/latest/configuration |
+| Qwen Code | confirmed | https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ |
 | omp（oh-my-pi） | documented | https://github.com/can1357/oh-my-pi |
 
 其余 `documented` 工具的官方来源：
@@ -125,7 +126,6 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Roo Code | https://docs.roocode.com/ |
 | Kilo Code | https://kilocode.ai/docs |
 | Goose | https://block.github.io/goose/ |
-| Qwen Code | https://github.com/QwenLM/qwen-code |
 | Kiro | https://kiro.dev/docs/ |
 | Aider | https://aider.chat/docs/ |
 | Zed | https://zed.dev/docs |
@@ -155,7 +155,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 
 ## 当前覆盖
 
-- `confirmed`：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi
+- `confirmed`：Claude Code、Codex、Gemini CLI、Qwen Code、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi
 - CI 真实安装探针：Pi、Gemini CLI、Codex、Qwen Code（三平台）
 - 其余工具：`documented` 或 `experimental`
 

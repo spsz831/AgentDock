@@ -217,7 +217,7 @@ restore/
 
 **路径验证状态**：`agentdock agents` 为每款工具标注可信度：
 
-- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前为本机实测的 9 款：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi。
+- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前 10 款：Claude Code、Codex、Gemini CLI、Qwen Code、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi。
 - `documented`：按官方文档实现，尚未在真实安装上复验。
 - `experimental`：路径仍为推断，需要实测确认。
 

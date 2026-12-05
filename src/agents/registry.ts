@@ -275,6 +275,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'qwen',
     aliases: ['qwen-code', 'qwen-cli'],
     displayName: 'Qwen Code',
+    verification: 'confirmed',
+    docs: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/',
     criticalKeys: ['model', 'mcpServers', 'selectedAuthType'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [json('.qwen/settings.json'), text('.qwen/QWEN.md')],

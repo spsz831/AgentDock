@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-05
 
 ### Added
 - golden 样本 `multi-format-semantic`：Gemini（JSON + 指令）、Continue（YAML + 规则）、Amp（JSONC，带点顶层键）、Kimi（TOML + 独立 MCP 文件）的 scan → export → install 闭环。
@@ -16,9 +16,6 @@ All notable changes to this project will be documented in this file.
 - 跨平台路径测试覆盖 Goose / Zed / Amp / Claude Desktop / VS Code 系工具在 Windows、macOS、Linux 的目录约定。
 - CI 新增 `path-probe`：在 ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi CLI，执行 `pi mcp add` 并断言写入 `~/.pi/agent/mcp.json`。
 
-
-
-
 ### Changed
 - `agents` / `doctor --agent all` 的安装检测纳入语义目录：只有 `.codebuddy/skills/`、规则目录等存在时也会识别为已安装，不再要求必须有配置文件。
 - 新增注册表「路径唯一归属」测试：共用 `~/.gemini` 的 Gemini CLI 与 Antigravity 各自只认领自己的文件，避免重复采集。
@@ -31,12 +28,7 @@ All notable changes to this project will be documented in this file.
 - 静态审计补充来源：37 款工具全部登记官方文档链接，测试强制“每个工具必须有来源”；`confirmed` 仍需额外通过本机或 CI 真实验证。
 - Kimi 路径按官方文档补 `.kimi-code/config.toml` 与旧版 `.kimi/mcp.json`；iFlow 补全局 MCP 文件 `~/.iflow/mcp/config.json`。
 - `agentdock agents` 增加能力矩阵：MCP / 指令 / 规则 / 技能 / 子代理 / 配置文件，文本与 JSON 输出均可见。
-- CI `path-probe` 增加 Qwen Code：三平台隔离 HOME 中执行 `qwen mcp add --scope user` 并断言 `~/.qwen/settings.json`。
-
-
-
-
-
+- CI `path-probe` 增加 Qwen Code：三平台隔离 HOME 中执行 `qwen mcp add --scope user` 并断言 `~/.qwen/settings.json`；Qwen Code 升级为 `confirmed`。
 
 ### Tests
 - 全套 29 个文件 / 196 项测试通过。
