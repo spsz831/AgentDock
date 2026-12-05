@@ -101,9 +101,14 @@ jobs:
           export XDG_CONFIG_HOME="$probe_home/.config"
           export XDG_DATA_HOME="$probe_home/.local/share"
           export XDG_CACHE_HOME="$probe_home/.cache"
-          opencode mcp add probe --global -- echo hi
-          test -f "$probe_home/.config/opencode/opencode.json"
-          grep -q '"probe"' "$probe_home/.config/opencode/opencode.json"
+          # 1.19.6 的 mcp add 尚无 --global；先验证全局配置目录解析，再验证项目级写入。
+          config_dir="$(opencode debug paths config | tr -d '\r')"
+          echo "$config_dir" | grep -qi 'opencode'
+          mkdir -p "$probe_home/project"
+          cd "$probe_home/project"
+          opencode mcp add probe -- echo hi
+          test -f opencode.json
+          grep -q '"probe"' opencode.json
 
       - name: Probe Codex user-level MCP path
         shell: bash

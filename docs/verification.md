@@ -55,7 +55,9 @@
 | Gemini CLI | `HOME`、`USERPROFILE` | `gemini mcp add -s user probe echo hi` | `~/.gemini/settings.json` 存在且包含 `probe` |
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
 | Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
-| OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe --global -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.json` 存在且包含 `probe` |
+| OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode debug paths config` + 项目内 `opencode mcp add probe -- echo hi` | 配置目录解析到 `opencode`，项目 `opencode.json` 含 `probe` |
+
+> OpenCode 1.19.6 的 `mcp add` 还没有文档中的 `--global` 参数，因此探针验证“全局配置目录解析 + 项目级写入”；用户级写入路径仍以官方文档为准。
 
 ### 为什么 Continue 没有探针
 
