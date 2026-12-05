@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-配置可观测与可回滚：新增本地配置快照、逐键差异、时间线、恢复/撤销与快照候选评分，`doctor` 增加「配置基线」与「MCP 重复定义」检查。15 项新测试。
+配置可观测与可回滚：新增本地配置快照、逐键差异、时间线、恢复/撤销、快照候选评分与快照分享，`doctor` 增加「配置基线」与「MCP 重复定义」检查。16 项新测试。
 
 ### Added
 - **`agentdock snapshot [create|list]`**：采集 `.claude.json`、`.claude/settings.json`、`.claude/settings.local.json`、`.codex/config.toml` 到 `~/.agentdock/snapshots/<id>/`（含 `snapshot.json` 元数据、`files/` 副本与 `index.json` 索引）；默认明文本地保存，`--redact` 对令牌类值打码。
@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - **`agentdock restore --snapshot <id>` / `--undo`**：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`restore --undo --apply` 可撤销最近一次恢复（撤销后清除记录，避免重复回滚）。
 - **`doctor` / `report` 新增「配置基线」检查（live）**：与本 agent 最近快照比对，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判 fail，并给出 `diff` / `restore` 命令；无快照时保持 pass 并提示先建立基线。
 - **`snapshot --if-changed`**：与最近一次同范围快照逐文件比对，完全一致时不重复创建（输出 `created: false` / `skipped: true` 与既有快照 id），适合挂到启动脚本或计划任务；脱敏快照会先对当前内容同样脱敏再比对。
+- **`snapshot push/pull`**：`push <dir>` 把快照写到 `<dir>/.agentdock-snapshots/<id>/`（明文快照默认拒绝，需 `--redact` 或 `--force`），`pull <dir>` 导入到本地并重建索引；配合 `recover` 实现换机恢复与团队基线分发。
 - **`agentdock recover`**：列出全部快照并按完整度评分（文件齐全度 60 + 顶层键 20 + env 10 + MCP 10，脱敏扣 20）排序，默认 dry-run，`--apply` 恢复评分最高的一份（或 `--snapshot <id>` 指定），支持 `--undo --apply`。恢复前自动生成写前快照。
 - **`agentdock history`**：快照时间线，按「最新 → 最旧」逐条展示相对上一份快照的变化数量（新增 / 删除 / 修改）与最多 5 条关键路径；最早一条标记为基线。`--agent` / `--root` / `--json`。
 - 新增错误码 `SNAPSHOT_FAILED` / `SNAPSHOT_NOT_FOUND` / `RESTORE_FAILED` / `RESTORE_NO_UNDO`。

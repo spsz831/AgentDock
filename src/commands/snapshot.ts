@@ -1,19 +1,31 @@
 import { defaultScanRoot } from '../core/scan';
-import { createSnapshot, findUnchangedSnapshot, listSnapshots, snapshotsDir } from '../core/snapshot';
+import {
+  createSnapshot,
+  exportSnapshot,
+  findUnchangedSnapshot,
+  importSnapshots,
+  listSnapshots,
+  snapshotsDir,
+} from '../core/snapshot';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions, SnapshotAgent } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
 import { t } from '../i18n';
 
-function assertAction(action: string | undefined): 'create' | 'list' | 'help' | null {
+type SnapshotAction = 'create' | 'list' | 'push' | 'pull' | 'help';
+
+function assertAction(action: string | undefined): SnapshotAction | null {
   if (!action || action === 'create') return 'create';
   if (action === 'list' || action === '--list') return 'list';
+  if (action === 'push') return 'push';
+  if (action === 'pull') return 'pull';
   if (action === 'help' || action === '--help' || action === '-h') return 'help';
   return null;
 }
 
 export async function runSnapshotCommand(
   action?: string,
+  target?: string,
   options: ParsedCliOptions = {},
 ): Promise<CommandResult> {
   const root = options.root ?? defaultScanRoot();
@@ -32,6 +44,44 @@ export async function runSnapshotCommand(
   }
 
   try {
+    if (resolved === 'push' || resolved === 'pull') {
+      if (!target) {
+        return { exitCode: 1, stdout: [], stderr: [t(`snapshot.${resolved}Usage`)] };
+      }
+
+      if (resolved === 'push') {
+        const result = await exportSnapshot(root, target, options.snapshot, options.force === true);
+        if (options.json === true) {
+          return {
+            exitCode: 0,
+            stdout: [toJsonLine('snapshot', true, { action: 'push', ...result }, [])],
+            stderr: [],
+          };
+        }
+        return { exitCode: 0, stdout: [t('snapshot.pushed', { id: result.id, dest: result.dest })], stderr: [] };
+      }
+
+      const result = await importSnapshots(root, target, options.force === true);
+      if (options.json === true) {
+        return {
+          exitCode: 0,
+          stdout: [toJsonLine('snapshot', true, { action: 'pull', ...result }, [])],
+          stderr: [],
+        };
+      }
+      const lines: string[] = [];
+      if (result.imported.length > 0) {
+        lines.push(t('snapshot.pulled', { count: result.imported.length, ids: result.imported.join(', ') }));
+      }
+      if (result.skipped.length > 0) {
+        lines.push(t('snapshot.pullSkipped', { ids: result.skipped.join(', ') }));
+      }
+      if (lines.length === 0) {
+        lines.push(t('snapshot.pullNone'));
+      }
+      return { exitCode: 0, stdout: lines, stderr: [] };
+    }
+
     if (resolved === 'list') {
       const snapshots = await listSnapshots(root);
       const dir = snapshotsDir(root);

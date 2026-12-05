@@ -158,7 +158,7 @@ restore/
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
 | `list` | 列出已捕获的 MCP / Skill / Agent 等定义清单 | `agentdock list --package ./pkg` |
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
-| `snapshot` | 采集关键配置文件（`.claude.json` / `settings.json` / `config.toml`）为本地快照；`list` 查看历史，`--redact` 打码敏感值，`--if-changed` 无变化时跳过 | `agentdock snapshot --if-changed` |
+| `snapshot` | 采集关键配置文件为本地快照；`list` 查看历史，`--redact` 打码，`--if-changed` 无变化跳过；`push` / `pull` 经共享目录（如内网 Git）分发快照 | `agentdock snapshot --redact` · `agentdock snapshot push ./git-repo` |
 | `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
 | `recover` | 按完整度评分列出快照候选并恢复最完整的一份；默认 dry-run，`--apply` 写入，支持 `--undo` | `agentdock recover --apply` |
 | `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
@@ -234,6 +234,11 @@ agentdock snapshot list
 agentdock history                    # 时间线：每次快照相对上一份改了什么
 agentdock snapshot --if-changed      # 挂到启动脚本/计划任务：无变化不重复落盘
 agentdock snapshot --redact          # 敏感值打码后保存（结构与键名仍可比对）
+
+# 分享 / 换机：经共享目录（内网 Git 工作副本）分发，明文快照默认拒绝导出
+agentdock snapshot push ./agentdock-baseline            # 写到 ./.agentdock-baseline/.agentdock-snapshots/<id>/
+agentdock snapshot pull ./agentdock-baseline            # 另一台机器导入后可 recover
+agentdock snapshot push ./repo --force                  # 确需导出明文时才加 --force
 
 # 与最近快照逐键比对（新增 / 删除 / 修改；值统一打码）
 agentdock diff --since-last

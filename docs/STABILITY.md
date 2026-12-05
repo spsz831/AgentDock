@@ -37,7 +37,7 @@ AgentDock 遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/)：
 | `config` | `[show|get|set|unset] [key] [value]` | `--json` |
 | `uninstall` | `<package> [target]` | `--dry-run`、`--force`、`--json` |
 | `sync` | `push|pull|status [target]` | `--apply`、`--dry-run`、`--overwrite`、`--backup`、`--with-env`、`--undo`、`--root <dir>`、`--agent`、`--mode <full|selective>`、`--include <rule>`、`--exclude <rule>`、`--config <file>`、`--json` |
-| `snapshot` | `[create|list]` | `--agent <claude|codex|all>`、`--root <dir>`、`--redact`、`--if-changed`、`--json` |
+| `snapshot` | `[create|list|push|pull]` | `--agent <claude|codex|all>`、`--root <dir>`、`--redact`、`--if-changed`、`--snapshot <id>`、`--force`、`--json` |
 | `history` | — | `--agent <claude|codex|all>`、`--root <dir>`、`--json` |
 | `recover` | — | `--snapshot <id>`、`--apply`、`--undo`、`--root <dir>`、`--json`、`--dry-run` |
 | `restore` | — | `--snapshot <id|path>`、`--undo`、`--apply`、`--root <dir>`、`--json` |

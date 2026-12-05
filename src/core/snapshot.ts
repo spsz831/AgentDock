@@ -4,6 +4,7 @@ import path from 'node:path';
 import pkg from '../../package.json';
 import { parseConfigObject } from './snapshot-diff';
 import {
+  copyDirectorySafe,
   copyFileSafe,
   ensureDirectory,
   pathExists,
@@ -395,6 +396,121 @@ export async function findUnchangedSnapshot(root: string, agent: SnapshotAgent):
     }
   }
   return latest.meta;
+}
+
+// ===== 快照分享（push / pull） =====
+
+/** 分享目录名：目标目录下按 `<target>/.agentdock-snapshots/<id>/` 存放快照。 */
+export const SNAPSHOT_BUNDLE_DIR = '.agentdock-snapshots';
+
+export interface ExportSnapshotResult {
+  id: string;
+  dest: string;
+  redacted: boolean;
+}
+
+export interface ImportSnapshotsResult {
+  imported: string[];
+  skipped: string[];
+}
+
+/**
+ * 把一份快照复制到目标目录（如 Git 工作副本）。
+ * 明文快照含真实密钥，默认拒绝导出，必须先 `snapshot --redact` 或显式 `--force`。
+ */
+export async function exportSnapshot(
+  root: string,
+  targetDir: string,
+  id: string | undefined,
+  force: boolean,
+): Promise<ExportSnapshotResult> {
+  const list = await listSnapshots(root);
+  const chosenId = id ?? list[0]?.id;
+  if (!chosenId) {
+    throw new Error('SNAPSHOT_NOT_FOUND: 还没有可导出的快照');
+  }
+  const loaded = await loadSnapshot(root, chosenId);
+  if (!loaded.meta.redacted && !force) {
+    throw new Error('SNAPSHOT_NOT_REDACTED: 快照含明文敏感值，分享前请用 `agentdock snapshot --redact` 重新采集，或加 --force 强制导出');
+  }
+
+  const dest = path.join(targetDir, SNAPSHOT_BUNDLE_DIR, loaded.meta.id);
+  if (await pathExists(dest)) {
+    if (!force) {
+      throw new Error(`SNAPSHOT_EXISTS: 目标已存在：${dest}（加 --force 覆盖）`);
+    }
+    await fs.rm(dest, { recursive: true, force: true });
+  }
+  await copyDirectorySafe(loaded.dir, dest);
+  return { id: loaded.meta.id, dest, redacted: loaded.meta.redacted };
+}
+
+async function findSnapshotDirs(base: string): Promise<string[]> {
+  if (await pathExists(path.join(base, 'snapshot.json'))) {
+    return [base];
+  }
+  let names: string[];
+  try {
+    names = await fs.readdir(base);
+  } catch {
+    return [];
+  }
+  const dirs: string[] = [];
+  for (const name of names) {
+    const candidate = path.join(base, name);
+    if (await pathExists(path.join(candidate, 'snapshot.json'))) {
+      dirs.push(candidate);
+    }
+  }
+  return dirs;
+}
+
+/**
+ * 从目标目录导入快照：支持直接指向某份快照目录，或指向包含
+ * `.agentdock-snapshots/<id>/` 的目录（如 Git 工作副本）。
+ */
+export async function importSnapshots(
+  root: string,
+  sourceDir: string,
+  force: boolean,
+): Promise<ImportSnapshotsResult> {
+  const dirs = new Set<string>([
+    ...(await findSnapshotDirs(sourceDir)),
+    ...(await findSnapshotDirs(path.join(sourceDir, SNAPSHOT_BUNDLE_DIR))),
+  ]);
+  if (dirs.size === 0) {
+    throw new Error(`SNAPSHOT_NOT_FOUND: 在 ${sourceDir} 下未找到快照`);
+  }
+
+  const imported: string[] = [];
+  const skipped: string[] = [];
+  await ensureDirectory(snapshotsDir(root));
+
+  for (const dir of dirs) {
+    let meta: SnapshotMeta;
+    try {
+      meta = await readJsonFile<SnapshotMeta>(path.join(dir, 'snapshot.json'));
+    } catch {
+      continue;
+    }
+    // id 会被拼进本地路径，只接受安全字符，避免路径穿越
+    if (!meta.id || !/^[0-9A-Za-z._-]+$/.test(meta.id)) {
+      continue;
+    }
+    const dest = path.join(snapshotsDir(root), meta.id);
+    if (await pathExists(dest)) {
+      if (!force) {
+        skipped.push(meta.id);
+        continue;
+      }
+      await fs.rm(dest, { recursive: true, force: true });
+    }
+    await copyDirectorySafe(dir, dest);
+    imported.push(meta.id);
+  }
+
+  await writeIndex(root, await rebuildIndex(root));
+  return { imported, skipped };
 }
 
 /** 生成恢复计划（不写盘）。 */

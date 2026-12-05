@@ -220,7 +220,7 @@ export async function runCli(args: string[]): Promise<CommandResult> {
     case 'sync':
       return runSyncCommand(positionals[0], positionals[1], options);
     case 'snapshot':
-      return runSnapshotCommand(positionals[0], options);
+      return runSnapshotCommand(positionals[0], positionals[1], options);
     case 'restore':
       return runRestoreCommand(options);
     case 'history':

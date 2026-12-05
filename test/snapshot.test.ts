@@ -184,6 +184,34 @@ describe('cli snapshot --if-changed', () => {
   });
 });
 
+describe('cli snapshot push/pull', () => {
+  it('明文快照默认拒绝导出，脱敏后可分享并导入另一台机器', async () => {
+    const source = await makeHome('ad-push-src-');
+    await runCli(['snapshot', '--root', source]);
+    const shared = await fs.mkdtemp(path.join(os.tmpdir(), 'ad-shared-'));
+
+    const refused = await runCli(['snapshot', 'push', shared, '--root', source]);
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr.join(' ')).toContain('SNAPSHOT_NOT_REDACTED');
+
+    const redacted = await runCli(['snapshot', '--redact', '--root', source, '--json']);
+    const id = lastJson(redacted).data.id;
+
+    const pushed = await runCli(['snapshot', 'push', shared, '--root', source, '--json']);
+    expect(pushed.exitCode).toBe(0);
+    expect(lastJson(pushed).data.redacted).toBe(true);
+    expect(await pathExists(path.join(shared, '.agentdock-snapshots', id, 'snapshot.json'))).toBe(true);
+
+    const target = await makeHome('ad-push-dst-');
+    const pulled = await runCli(['snapshot', 'pull', shared, '--root', target, '--json']);
+    expect(pulled.exitCode).toBe(0);
+    expect(lastJson(pulled).data.imported).toEqual([id]);
+
+    const list = await runCli(['snapshot', 'list', '--root', target, '--json']);
+    expect(lastJson(list).data.snapshots.map((item: { id: string }) => item.id)).toContain(id);
+  });
+});
+
 describe('cli history', () => {
   it('按时间线输出每次快照相对上一份的变更摘要', async () => {
     const root = await makeHome('ad-history-');
