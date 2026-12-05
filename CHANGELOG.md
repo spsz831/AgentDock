@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- CI `path-probe` 增加 OpenCode：三平台隔离 HOME / XDG 目录中验证配置目录解析，并执行项目级 `opencode mcp add` 断言 `opencode.json`。
+- CI `path-probe` 增加 OpenCode：三平台隔离 HOME / XDG 目录中执行 `opencode mcp add`，断言写入 `~/.config/opencode/opencode.jsonc`。
 - OpenCode V2 语义：支持 `mcp.servers` 嵌套结构，旧的扁平 `mcp` 仍兼容。
 
 ### Changed
