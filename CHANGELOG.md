@@ -24,6 +24,8 @@ All notable changes to this project will be documented in this file.
 - 新增注册表「路径唯一归属」测试：共用 `~/.gemini` 的 Gemini CLI 与 Antigravity 各自只认领自己的文件，避免重复采集。
 - DeepSeek Harness 的 `profiles/**` 补丁文件现在也会提取 `mcp:` 定义，`list` / `report` 的 MCP 清单不再漏掉 profile 级 server；文件本身仍以整文件合并迁移。
 - Pi 路径按官方文档修正为 `~/.pi/agent`：`settings.json` / `mcp.json` / `models.json`，MCP 键为 `mcpServers`；新增 user-level 指令、`prompts/` 规则目录与 `skills/` 技能目录采集。
+- 新增路径可信度分级：`agentdock agents` 为每个工具标注 `confirmed` / `documented` / `experimental`，并展示官方文档链接；本机实测的 9 款标为 `confirmed`，其余按文档或推断如实标注。
+- CI `path-probe` 从 Pi 扩展到 Gemini CLI 与 Codex：三平台隔离 HOME 中执行 `mcp add` 并断言落盘路径。
 
 
 
@@ -31,7 +33,7 @@ All notable changes to this project will be documented in this file.
 
 
 ### Tests
-- 全套 29 个文件 / 193 项测试通过。
+- 全套 29 个文件 / 194 项测试通过。
 
 ## [1.4.1] - 2026-12-05
 

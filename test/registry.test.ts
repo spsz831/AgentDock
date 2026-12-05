@@ -6,6 +6,7 @@ import { runCli } from '../src/cli';
 import {
   AGENT_ADAPTERS,
   agentConfigFiles,
+  agentVerification,
   detectInstalledAgents,
   isAgentInstalled,
   normalizeAgentId,
@@ -86,6 +87,25 @@ describe('agent registry', () => {
     const codebuddy = lastJson(res).data.agents.find((agent: any) => agent.id === 'codebuddy');
     expect(codebuddy.installed).toBe(true);
     expect(codebuddy.configFiles).toContain('.codebuddy/skills');
+  });
+
+  it('路径可信度分级：已实测 / 文档确认 / 实验性', async () => {
+    const confirmed = ['claude', 'codex', 'gemini', 'grok-build', 'trae', 'copilot', 'continue', 'codebuddy', 'pi'];
+    for (const id of confirmed) {
+      const adapter = resolveAgentAdapter(id);
+      expect(adapter, id).toBeTruthy();
+      expect(agentVerification(adapter!), id).toBe('confirmed');
+    }
+    expect(resolveAgentAdapter('pi')?.docs).toContain('docs.pi.dev');
+    expect(agentVerification(resolveAgentAdapter('void')!)).toBe('experimental');
+    expect(agentVerification(resolveAgentAdapter('aider')!)).toBe('documented');
+
+    const root = await makeRoot('ad-agents-verification-');
+    const res = await runCli(['agents', '--root', root, '--json']);
+    const pi = lastJson(res).data.agents.find((agent: any) => agent.id === 'pi');
+    expect(pi.verification).toBe('confirmed');
+    expect(pi.docs).toContain('docs.pi.dev');
+    await fs.rm(root, { recursive: true, force: true });
   });
 
   it('共用 ~/.gemini 的工具按文件归属，不重复声明', () => {

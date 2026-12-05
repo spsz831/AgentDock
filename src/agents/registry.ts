@@ -17,6 +17,14 @@ import { agentSemanticProfile, semanticPaths } from './semantic';
 
 export type AgentConfigKind = 'json' | 'jsonc' | 'yaml' | 'toml' | 'text';
 
+/**
+ * 路径可信度：
+ * - confirmed：官方文档 + 本机/CI 真实安装验证过；
+ * - documented：按官方文档实现，尚未在真实安装上复验；
+ * - experimental：路径为推断，需实测确认。
+ */
+export type AgentVerification = 'confirmed' | 'documented' | 'experimental';
+
 export interface AgentConfigFile {
   /** 相对用户主目录的路径，统一 `/` 分隔。 */
   relPath: string;
@@ -29,6 +37,10 @@ export interface AgentAdapter {
   /** 兼容旧名称 / 常见写法（如 cursor → grok-build）。 */
   aliases: string[];
   displayName: string;
+  /** 路径可信度；未声明时按 experimental 标记推导。 */
+  verification?: AgentVerification;
+  /** 官方文档 / 来源链接。 */
+  docs?: string;
   /** 顶层配置项：相对快照消失时判为「关键配置被改写」。 */
   criticalKeys: string[];
   /** 可能承载 MCP 定义的顶层键（用于重复定义与供应链检查）。 */
@@ -66,6 +78,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'claude',
     aliases: ['claude-code', 'anthropic'],
     displayName: 'Claude Code',
+    verification: 'confirmed',
     criticalKeys: ['model', 'modelPicker', 'mcpServers', 'env'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [
@@ -78,6 +91,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'codex',
     aliases: ['openai-codex', 'codex-cli'],
     displayName: 'OpenAI Codex',
+    verification: 'confirmed',
     criticalKeys: ['model', 'model_providers', 'mcp_servers'],
     mcpKeys: ['mcp_servers'],
     configFiles: () => [toml('.codex/config.toml')],
@@ -86,6 +100,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'gemini',
     aliases: ['gemini-cli', 'google-gemini'],
     displayName: 'Gemini CLI',
+    verification: 'confirmed',
+    docs: 'https://geminicli.com/docs/get-started/configuration/',
     criticalKeys: ['model', 'mcpServers', 'selectedAuthType'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [json('.gemini/settings.json'), text('.gemini/GEMINI.md')],
@@ -116,6 +132,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'grok-build',
     aliases: ['cursor', 'grok', 'cursor-ide'],
     displayName: 'Grok Build（原 Cursor）',
+    verification: 'confirmed',
     criticalKeys: ['mcpServers', 'model'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [
@@ -128,6 +145,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'trae',
     aliases: ['trae-cn', 'trae-ide'],
     displayName: 'TRAE',
+    verification: 'confirmed',
     criticalKeys: ['model', 'mcp', 'mcpServers'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -177,6 +195,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'copilot',
     aliases: ['github-copilot', 'copilot-vscode'],
     displayName: 'GitHub Copilot',
+    verification: 'confirmed',
     criticalKeys: ['mcp', 'mcpServers', 'github.copilot'],
     mcpKeys: ['mcp', 'mcpServers'],
     configFiles: () => [
@@ -219,6 +238,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'continue',
     aliases: ['continue-dev'],
     displayName: 'Continue',
+    verification: 'confirmed',
     criticalKeys: ['models', 'model', 'mcpServers', 'context'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -317,6 +337,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'codebuddy',
     aliases: ['codebuddy-code', 'tencent-codebuddy'],
     displayName: 'CodeBuddy（腾讯）',
+    verification: 'confirmed',
     criticalKeys: ['model', 'mcpServers', 'permissions'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
@@ -461,6 +482,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'pi',
     aliases: ['pi-agent', 'pi-coding-agent'],
     displayName: 'Pi',
+    verification: 'confirmed',
+    docs: 'https://docs.pi.dev/latest/configuration',
     criticalKeys: ['model', 'mcpServers'],
     mcpKeys: ['mcpServers'],
     configFiles: () => [
@@ -474,6 +497,11 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
 
 export function listAgentAdapters(): AgentAdapter[] {
   return AGENT_ADAPTERS;
+}
+
+/** 路径可信度：显式声明优先，否则按 experimental 标记推导。 */
+export function agentVerification(adapter: AgentAdapter): AgentVerification {
+  return adapter.verification ?? (adapter.experimental === true ? 'experimental' : 'documented');
 }
 
 /** 按 id 或别名查找适配器（大小写不敏感）。 */

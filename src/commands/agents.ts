@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { defaultScanRoot } from '../core/scan';
-import { listAgentAdapters } from '../agents/registry';
+import { agentVerification, listAgentAdapters, type AgentVerification } from '../agents/registry';
 import { agentSemanticProfile, semanticPaths } from '../agents/semantic';
 import { pathExists } from '../utils/fs';
 import type { CommandResult, ParsedCliOptions } from '../manifest/types';
@@ -14,6 +14,10 @@ export interface AgentCatalogEntry {
   aliases: string[];
   installed: boolean;
   experimental: boolean;
+  /** 路径可信度：confirmed / documented / experimental。 */
+  verification: AgentVerification;
+  /** 官方文档 / 来源链接。 */
+  docs?: string;
   /** 已存在的配置文件 / 语义目录（相对主目录）。 */
   configFiles: string[];
   /** 声明支持但当前不存在的配置文件 / 语义目录。 */
@@ -58,6 +62,8 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
         aliases: adapter.aliases,
         installed: existing.length > 0,
         experimental: adapter.experimental === true,
+        verification: agentVerification(adapter),
+        ...(adapter.docs ? { docs: adapter.docs } : {}),
         configFiles: existing,
         missingFiles: missing,
         ...(adapter.note ? { note: adapter.note } : {}),
@@ -81,6 +87,7 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
         id: agent.id,
         name: agent.displayName,
         status: agent.installed ? t('agents.installed') : t('agents.notInstalled'),
+        level: t(`agents.verification.${agent.verification}`),
         files: agent.configFiles.length,
       }));
       if (agent.experimental) {

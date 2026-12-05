@@ -215,6 +215,14 @@ restore/
 
 `agentdock agents` 可查看本机实际检测到的工具与配置文件。
 
+**路径验证状态**：`agentdock agents` 为每款工具标注可信度：
+
+- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前为本机实测的 9 款：Claude Code、Codex、Gemini CLI、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi。
+- `documented`：按官方文档实现，尚未在真实安装上复验。
+- `experimental`：路径仍为推断，需要实测确认。
+
+CI 的 `path-probe` 会在 Ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi、Gemini CLI、Codex，执行各自的 `mcp add` 并断言落盘路径；其余工具不会为了“覆盖率”假装已验证。
+
 **语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 37 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
 
 - **MCP**：按工具声明的配置文件与容器键提取（`mcpServers` / `mcp` / `context_servers` / `extensions` / `amp.mcpServers`），支持 JSON、JSONC、YAML、TOML。

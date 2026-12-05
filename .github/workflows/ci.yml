@@ -47,10 +47,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Pi CLI
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+      - name: Install CLI probes
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0
 
-      - name: Probe user-level MCP path
+      - name: Probe Pi user-level MCP path
         shell: bash
         run: |
           set -euo pipefail
@@ -61,6 +61,29 @@ jobs:
           pi mcp add probe -- echo hi
           test -f "$probe_home/.pi/agent/mcp.json"
           grep -q '"probe"' "$probe_home/.pi/agent/mcp.json"
+
+      - name: Probe Gemini user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/gemini-home"
+          mkdir -p "$probe_home"
+          export HOME="$probe_home"
+          export USERPROFILE="$probe_home"
+          gemini mcp add -s user probe echo hi
+          test -f "$probe_home/.gemini/settings.json"
+          grep -q '"probe"' "$probe_home/.gemini/settings.json"
+
+      - name: Probe Codex user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/codex-home"
+          mkdir -p "$probe_home"
+          export CODEX_HOME="$probe_home"
+          codex mcp add probe -- echo hi
+          test -f "$probe_home/config.toml"
+          grep -q 'probe' "$probe_home/config.toml"
 
   real-machine-e2e:
     # 三平台真机闭环：scan → pack → verify → install（隔离临时 HOME，不碰真实配置）
