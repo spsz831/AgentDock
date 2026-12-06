@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-06
 
 ### Added
 - 新增 `GUI path probe` 工作流：在 macOS runner 安装 VS Code 并断言用户目录，同时用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。

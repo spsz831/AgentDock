@@ -50,7 +50,7 @@
 - ✅ 1.1.0：双机 sync 真机 e2e、golden 样本扩充、`doctor` / `report` 供应链风险检查、报告「下一步」引导。
 - ✅ 1.2.0：`snapshot` / `history` / `diff --since-last` / `restore --undo` + `doctor` 配置基线与 MCP 重复定义检查——针对「配置被大面积改写」提供留基线、看差异、可回滚的闭环。
 
-## 1.3 / 1.4 / 1.5 / 1.6 / 1.7 — 全工具自动覆盖（1.3–1.7 ✅ 已完成）
+## 1.3 / 1.4 / 1.5 / 1.6 / 1.7 / 1.8 — 全工具自动覆盖（1.3–1.8 ✅ 已完成）
 
 - ✅ 1.3.0：适配器注册表；`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents`；JSONC / YAML 解析。
 - ✅ 1.3.1：第一档扩展至 25 款——Roo Code、Kilo Code、Continue、Goose、Qwen Code、Kiro、Aider、Zed、Crush、Claude Desktop、LM Studio，并让 Copilot 覆盖 CLI。
@@ -59,6 +59,7 @@
 - ✅ 1.5.0：omp / DeepSeek Harness 的 YAML / profile 语义、Gemini CLI 与 Antigravity 共用目录的精确归属、Pi 路径实测确认；语义 golden 样本（Gemini / Continue / Amp / Kimi / CodeBuddy）与卸载回滚验证；新增路径可信度分级与 `docs/verification.md`。
 - ✅ 1.6.0（2026-12-06）：Factory Droid 用户级 MCP 探针与 `confirmed`、OpenCode V2 `mcp.servers` 嵌套语义、Pi `SYSTEM.md` / `APPEND_SYSTEM.md` 迁移、全量官方来源审计收口。
 - ✅ 1.7.0（2026-12-06）：omp 通过 RPC `/mcp add` 实测升级 `confirmed`；Factory Droid 探针限定 ubuntu，Windows path-probe 从约 20 分钟降到 4.3 分钟。
+- ✅ 1.8.0（2026-12-06）：新增 macOS `GUI path probe`（VS Code 用户目录 + Copilot CLI `mcp add`）、droid npm 缓存、3 分钟快速上手演示 GIF。
 
 ## 1.0 后（候选方向，未排期）
 
