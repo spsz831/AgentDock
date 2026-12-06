@@ -48,7 +48,7 @@ jobs:
           node-version: 22
 
       - name: Install CLI probes
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4 droid@1.26.0
 
       # OpenCode 依赖 postinstall 下载对应平台二进制，不能加 --ignore-scripts。
       - name: Install OpenCode probe CLI
@@ -89,6 +89,18 @@ jobs:
           qwen mcp add --scope user probe echo hi
           test -f "$probe_home/.qwen/settings.json"
           grep -q '"probe"' "$probe_home/.qwen/settings.json"
+
+      - name: Probe Factory Droid user-level MCP path
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_home="$RUNNER_TEMP/factory-home"
+          mkdir -p "$probe_home"
+          export HOME="$probe_home"
+          export USERPROFILE="$probe_home"
+          droid mcp add probe "echo hi"
+          test -f "$probe_home/.factory/mcp.json"
+          grep -q '"probe"' "$probe_home/.factory/mcp.json"
 
       - name: Probe OpenCode user-level MCP path
         shell: bash

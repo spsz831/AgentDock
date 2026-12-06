@@ -47,6 +47,7 @@
   - `@openai/codex@0.174.0`
   - `@qwen-code/qwen-code@0.29.4`
   - `opencode-ai@1.19.6`
+  - `droid@1.26.0`
 - 每个探针使用 `$RUNNER_TEMP` 下的独立目录，runner 结束后销毁。
 
 | 工具 | 隔离变量 | 探针命令 | 断言 |
@@ -56,6 +57,7 @@
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
 | Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
 | OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.jsonc` 存在且包含 `probe` |
+| Factory Droid | `HOME`、`USERPROFILE` | `droid mcp add probe "echo hi"` | `~/.factory/mcp.json` 存在且包含 `probe` |
 
 > OpenCode 1.19.6 实测：`mcp add` 默认写入全局配置目录（`~/.config/opencode/opencode.jsonc`），与官方文档描述的“项目级默认”不一致；以实测为准。
 
@@ -121,6 +123,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Pi | confirmed | https://docs.pi.dev/latest/configuration |
 | Qwen Code | confirmed | https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ |
 | OpenCode | confirmed | https://opencode.ai/docs/mcp-servers/ |
+| Factory Droid | confirmed | https://docs.factory.com/harness/mcp |
 | omp（oh-my-pi） | documented | https://github.com/can1357/oh-my-pi |
 
 其余 `documented` 工具的官方来源：
@@ -145,7 +148,6 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Junie | https://www.jetbrains.com/help/junie/ |
 | Amazon Q | https://docs.aws.amazon.com/amazonq/ |
 | Amp | https://ampcode.com/manual |
-| Factory Droid | https://docs.factory.ai/ |
 | Warp | https://docs.warp.dev/ |
 | Comate | https://comate.baidu.com/ |
 | gptme | https://gptme.org/docs/ |
