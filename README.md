@@ -223,7 +223,7 @@ restore/
 - `documented`：按官方文档实现，尚未在真实安装上复验。
 - `experimental`：路径仍为推断，需要实测确认。
 
-CI 的 `path-probe` 会在 Ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi、Gemini CLI、Codex、Qwen Code、OpenCode，执行各自的 `mcp add` 并断言落盘路径；Factory Droid 的平台二进制约 368 MB，只在 ubuntu 跑一次探针（Windows 已本机实测，macOS 与 Linux 同为 POSIX 主目录）。独立工作流 `GUI path probe` 在 macOS runner 上安装 VS Code、首次启动后断言 `~/Library/Application Support/Code/User`，并用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。其余工具不会为了“覆盖率”假装已验证。探针的隔离方式、新增步骤与静态审计流程见 [docs/verification.md](docs/verification.md)。
+CI 的 `path-probe` 会在 Ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi、Gemini CLI、Codex、Qwen Code、OpenCode，执行各自的 `mcp add` 并断言落盘路径；Factory Droid 的平台二进制约 368 MB，只在 ubuntu 跑一次探针（Windows 已本机实测，macOS 与 Linux 同为 POSIX 主目录）。独立工作流 `GUI path probe` 在 macOS runner 上安装 VS Code，用 `code --list-extensions` 初始化并断言 `~/Library/Application Support/Code/User`，并用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。其余工具不会为了“覆盖率”假装已验证。探针的隔离方式、新增步骤与静态审计流程见 [docs/verification.md](docs/verification.md)。
 
 **语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 37 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
 
