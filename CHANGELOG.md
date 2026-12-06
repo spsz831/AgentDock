@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-06
 
 ### Added
 - omp（oh-my-pi）升级为 `confirmed`：通过 RPC 模式发送 `/mcp add probe --scope user -- echo hi`，在 Windows 临时 HOME 实测写入 `~/.omp/agent/mcp.json`；官方来源补充到 `docs/mcp-config.md`。
