@@ -69,10 +69,10 @@
 
 | 工具 | 步骤 | 断言 |
 |---|---|---|
-| VS Code | `brew install --cask visual-studio-code`，`open -a "Visual Studio Code"` 首次启动 | `~/Library/Application Support/Code/User` 存在 |
+| VS Code | `brew install --cask visual-studio-code`，`code --list-extensions` 初始化默认用户目录 | `~/Library/Application Support/Code/User` 存在 |
 | GitHub Copilot CLI | `npm install -g @github/copilot@1.0.121`，隔离 `HOME` 后执行 `copilot mcp add probe -- echo hi` | `~/.copilot/mcp-config.json` 存在且包含 `probe` |
 
-VS Code 只有首次启动才会创建 `User` 目录，因此探针会启动应用、等待目录出现后退出；Cursor / TRAE 等纯 GUI 工具仍没有稳定的无人值守方式，保持文档级验证。
+VS Code 的 CLI 会初始化默认 user-data 目录，不需要启动 GUI；Cursor / TRAE 等纯 GUI 工具仍没有稳定的无人值守方式，保持文档级验证。
 
 ### 为什么 Continue 没有探针
 

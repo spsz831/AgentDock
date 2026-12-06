@@ -16,8 +16,9 @@ on:
 jobs:
   macos-vscode-copilot:
     # macOS GUI 工具没有本机可复验环境：在真实 macOS runner 上安装 VS Code，
-    # 首次启动后断言用户目录；Copilot CLI 则直接用 mcp add 断言配置文件路径。
+    # 用 CLI 初始化默认用户目录；Copilot CLI 则直接用 mcp add 断言配置文件路径。
     runs-on: macos-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -30,17 +31,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          code_app="/Applications/Visual Studio Code.app"
-          code_bin="$code_app/Contents/Resources/app/bin/code"
+          code_bin="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
           "$code_bin" --version
+          # CLI 初始化默认 user-data 目录；不需要启动 GUI。
+          "$code_bin" --list-extensions >/dev/null
           user_dir="$HOME/Library/Application Support/Code/User"
-          open -a "Visual Studio Code" --args --disable-gpu
-          for _ in $(seq 1 45); do
-            [ -d "$user_dir" ] && break
-            sleep 1
-          done
-          osascript -e 'tell application "Visual Studio Code" to quit' || true
-          pkill -f "Visual Studio Code" || true
           echo "--- Code app support ---"
           ls -la "$HOME/Library/Application Support/Code" || true
           test -d "$user_dir"
