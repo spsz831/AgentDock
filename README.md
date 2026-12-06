@@ -198,12 +198,12 @@ restore/
 | `claude-desktop` | Claude Desktop | `claude_desktop_config.json`（MCP 宿主） |
 | `lm-studio` | LM Studio | `.lmstudio/mcp.json`（MCP 宿主） |
 | `codebuddy` | CodeBuddy（腾讯） | `.codebuddy/settings.json`、`settings.local.json`、`mcp.json`、`CODEBUDDY.md` |
-| `kimi` | Kimi Code CLI | `.kimi/config.toml`、`.kimi-code/mcp.json` |
-| `iflow` | iFlow CLI（心流） | `.iflow/settings.json` |
+| `kimi` | Kimi Code CLI | `.kimi-code/config.toml`、`.kimi-code/mcp.json`（兼容 `.kimi/`） |
+| `iflow` | iFlow CLI（心流） | `.iflow/mcp/config.json`、`.iflow/settings.json`、`IFLOW.md` |
 | `junie` | JetBrains Junie | `.junie/mcp/mcp.json`、`.junie/config.json` |
 | `amazon-q` | Amazon Q Developer | `.aws/amazonq/agents/default.json` |
 | `amp` | Amp（Sourcegraph） | `.config/amp/settings.json(c)`、Windows `%APPDATA%/amp/` |
-| `factory-droid` | Factory Droid | `.factory/mcp.json` |
+| `factory-droid` | Factory Droid | `.factory/mcp.json`、`.factory/skills/` |
 | `warp` | Warp | `.warp/mcp.json` |
 | `comate` | 百度 Comate | `.comate/mcp.json`（用户级路径待实测） |
 | `gptme` | gptme | `.config/gptme/config.toml` |

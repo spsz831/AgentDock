@@ -1,14 +1,16 @@
 # Release Guide
 
-This project currently follows a simple semver process:
+This project follows a simple semver process:
 
-- `0.1.x` for backward-compatible fixes and non-breaking improvements.
-- `0.2.0` when introducing additive behavior that may require consumer adaptation.
-- `1.0.0` once JSON protocol and manifest behavior are declared fully stable.
+- `1.x.y` PATCH: backward-compatible bug fixes only.
+- `1.x.0` MINOR: a completed feature batch (new adapters, semantic capabilities, probes).
+- `2.0.0` once a breaking change to the CLI surface or package format is unavoidable.
+
+Feature work accumulates under `CHANGELOG.md` → `[Unreleased]` and ships as one MINOR release; do not cut `1.x.y` PATCH releases just for documentation or verification updates.
 
 ## Pre-release Checklist
 
-1. Ensure working tree is clean.
+1. Ensure the working tree is clean and CI is green on `master`.
 2. Run:
    - `npm run build`
    - `npm test`
@@ -16,17 +18,19 @@ This project currently follows a simple semver process:
    - `npm run cli -- validate --help`
    - `npm run cli -- scan --agent claude --root ~ --out ./scan-out`
    - `npm run cli -- doctor --from-scan ./scan-out/agentdock.scan.yml`
-4. Update `CHANGELOG.md` for the target version.
-5. Regenerate grouped commit section for the draft notes:
-   - `npm run release:commits -- --from <from-ref> --to <to-ref> --file docs/releases/<version>-draft.md`
+4. Update `CHANGELOG.md`: move `[Unreleased]` entries under the target version with the release date.
+5. Confirm the three version sources agree: git tag `vX.Y.Z`、`package.json`、`CHANGELOG.md`.
 
-## Cut a Patch Release (example: 0.1.1)
+## Cut a Minor Release (example: 1.6.0)
 
-1. Bump version:
-   - `npm version patch`
+1. Bump version and create the tag:
+   - `npm version minor -m "chore(release): v%s"`
 2. Push commits and tag:
    - `git push`
    - `git push --tags`
+3. The `Publish` workflow verifies tag ↔ `package.json`, runs tests, and publishes with provenance.
+4. Create the GitHub Release manually for the tag and mark it Latest; keep release notes aligned with the CHANGELOG section.
+5. Verify npm: `npm view agentdock-cli version`.
 
 ## Release Notes Template
 
