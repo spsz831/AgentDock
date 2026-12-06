@@ -161,6 +161,21 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 2. 如路径有变化，同步 `configFiles()` 与 `src/agents/semantic.ts`；
 3. 跑 `npx vitest run test/registry.test.ts test/semantic-migration.test.ts test/paths.test.ts`。
 
+## Pi 迁移边界
+
+纳入迁移：
+
+- `~/.pi/agent/mcp.json`、`settings.json`、`models.json`
+- `AGENTS.md`、`CLAUDE.md`、`SYSTEM.md`、`APPEND_SYSTEM.md`
+- `skills/`、`prompts/`
+
+明确不迁移：
+
+- `auth.json`：凭据，绝不进入包。
+- `sessions/`、日志、缓存：运行态数据。
+- `keybindings.json`：本机 UI 偏好，跨机迁移价值低且可能冲突。
+- `themes/`、`extensions/`：UI 资源与可执行扩展，按“代码/插件”另行管理，不走配置迁移。
+
 ## 当前覆盖
 
 - `confirmed`：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi

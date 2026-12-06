@@ -247,6 +247,8 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
     instructions: [
       file('.pi/agent/AGENTS.md', 'text'),
       file('.pi/agent/CLAUDE.md', 'text'),
+      file('.pi/agent/SYSTEM.md', 'text'),
+      file('.pi/agent/APPEND_SYSTEM.md', 'text'),
     ],
     ruleDirs: ['.pi/agent/prompts'],
     skillDirs: ['.pi/agent/skills'],

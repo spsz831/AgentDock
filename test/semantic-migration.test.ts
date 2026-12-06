@@ -139,6 +139,8 @@ async function makeSemanticHome(): Promise<string> {
     mcpServers: { docs: { command: 'npx' } },
   }, null, 2));
   await writeRel(root, '.pi/agent/AGENTS.md', '# Pi 全局指令\n');
+  await writeRel(root, '.pi/agent/SYSTEM.md', '# Pi 系统提示\n');
+  await writeRel(root, '.pi/agent/APPEND_SYSTEM.md', '# Pi 追加提示\n');
   await writeRel(root, '.pi/agent/skills/lint/SKILL.md', '# lint skill\n');
 
   return root;
@@ -172,6 +174,8 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.agents.omp?.settings).toHaveLength(3);
     expect(manifest.agents.pi?.mcp[0]?.ref).toBe('.pi/agent/mcp.json#mcpServers.docs');
     expect(manifest.agents.pi?.memory.map((entry) => entry.ref)).toContain('.pi/agent/AGENTS.md');
+    expect(manifest.agents.pi?.memory.map((entry) => entry.ref)).toContain('.pi/agent/SYSTEM.md');
+    expect(manifest.agents.pi?.memory.map((entry) => entry.ref)).toContain('.pi/agent/APPEND_SYSTEM.md');
     expect(manifest.agents.pi?.skills).toHaveLength(1);
 
     // 机密只保留打码样例，不落真实值
@@ -234,6 +238,8 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(await readRel(target, '.codebuddy/agents/planner.md')).toContain('planner');
     expect(await readRel(target, '.aws/amazonq/cli-agents/reviewer.json')).toContain('reviewer');
     expect(await readRel(target, '.pi/agent/AGENTS.md')).toContain('Pi 全局指令');
+    expect(await readRel(target, '.pi/agent/SYSTEM.md')).toContain('Pi 系统提示');
+    expect(await readRel(target, '.pi/agent/APPEND_SYSTEM.md')).toContain('Pi 追加提示');
     expect(await readRel(target, '.pi/agent/skills/lint/SKILL.md')).toContain('lint skill');
 
     // 幂等重装
