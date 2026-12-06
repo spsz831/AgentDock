@@ -479,7 +479,8 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     id: 'omp',
     aliases: ['oh-my-pi', 'omp-agent'],
     displayName: 'omp（oh-my-pi）',
-    docs: 'https://github.com/can1357/oh-my-pi',
+    verification: 'confirmed',
+    docs: 'https://github.com/can1357/oh-my-pi/blob/main/docs/mcp-config.md',
     criticalKeys: ['model', 'providers', 'mcpServers'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [

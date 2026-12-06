@@ -47,7 +47,7 @@
   - `@openai/codex@0.174.0`
   - `@qwen-code/qwen-code@0.29.4`
   - `opencode-ai@1.19.6`
-  - `droid@1.26.0`
+  - `droid@1.26.0`（仅 `ubuntu`，见下方说明）
 - 每个探针使用 `$RUNNER_TEMP` 下的独立目录，runner 结束后销毁。
 
 | 工具 | 隔离变量 | 探针命令 | 断言 |
@@ -57,13 +57,25 @@
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
 | Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
 | OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.jsonc` 存在且包含 `probe` |
-| Factory Droid | `HOME`、`USERPROFILE` | `droid mcp add probe "echo hi"` | `~/.factory/mcp.json` 存在且包含 `probe` |
+| Factory Droid（仅 ubuntu） | `HOME`、`USERPROFILE` | `droid mcp add probe "echo hi"` | `~/.factory/mcp.json` 存在且包含 `probe` |
+
+> droid 的平台二进制约 368 MB。用户级路径在三个平台一致，探针只在 ubuntu 跑一次；Windows 已用临时 HOME 本机实测，macOS 与 Linux 同为 POSIX 主目录。
 
 > OpenCode 1.19.6 实测：`mcp add` 默认写入全局配置目录（`~/.config/opencode/opencode.jsonc`），与官方文档描述的“项目级默认”不一致；以实测为准。
 
 ### 为什么 Continue 没有探针
 
 Continue CLI（`cn`）只提供 `chat` / `checks` / `ls` / `review` / `serve`，没有 `mcp add` 或写配置的命令；它只读取 `~/.continue/config.yaml`。没有可断言的“写入路径”行为，强行加探针只会制造虚假覆盖，因此 Continue 保持 `documented`。
+
+### omp 的探针方式
+
+omp 没有 `omp mcp add` 子命令，用户级 MCP 只能通过 TUI 的 `/mcp add` 写入；但 RPC 模式会执行同一个 builtin handler，因此可以非交互验证：
+
+1. 用预编译二进制启动 `omp --mode rpc --model openai/gpt-5.1`（占位 `OPENAI_API_KEY` 即可，本地 slash 命令不会发模型请求）；
+2. 向 stdin 写入 `{"id":"probe-1","type":"prompt","message":"/mcp add probe --scope user -- echo hi"}`；
+3. 收到 `Added MCP server "probe" (user).` 后断言 `~/.omp/agent/mcp.json` 包含 `probe`。
+
+该探针已在 Windows 临时 HOME 实测通过；omp 的平台二进制约 321 MB（且 Windows 上会向真实 `%USERPROFILE%\.omp\natives` 解压原生模块），因此不加入 CI，避免每个平台重复下载与污染。Linux/macOS 如需复验，在隔离 `HOME` 下执行同一 RPC 流程即可。
 
 ### 为什么 Codex 用 `CODEX_HOME`
 
@@ -124,7 +136,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Qwen Code | confirmed | https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ |
 | OpenCode | confirmed | https://opencode.ai/docs/mcp-servers/ |
 | Factory Droid | confirmed | https://docs.factory.com/harness/mcp |
-| omp（oh-my-pi） | documented | https://github.com/can1357/oh-my-pi |
+| omp（oh-my-pi） | confirmed | https://github.com/can1357/oh-my-pi/blob/main/docs/mcp-config.md |
 
 其余 `documented` 工具的官方来源：
 

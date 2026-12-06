@@ -48,7 +48,13 @@ jobs:
           node-version: 22
 
       - name: Install CLI probes
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4 droid@1.26.0
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 @google/gemini-cli@0.72.0 @openai/codex@0.174.0 @qwen-code/qwen-code@0.29.4
+
+      # droid 的平台二进制约 368 MB。用户级路径在各平台一致，只在 ubuntu 跑一次；
+      # Windows 已由本机临时 HOME 实测，macOS 与 Linux 同为 POSIX 主目录。
+      - name: Install Factory Droid probe CLI
+        if: runner.os == 'Linux'
+        run: npm install -g --ignore-scripts droid@1.26.0
 
       # OpenCode 依赖 postinstall 下载对应平台二进制，不能加 --ignore-scripts。
       - name: Install OpenCode probe CLI
@@ -91,6 +97,7 @@ jobs:
           grep -q '"probe"' "$probe_home/.qwen/settings.json"
 
       - name: Probe Factory Droid user-level MCP path
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- omp（oh-my-pi）升级为 `confirmed`：通过 RPC 模式发送 `/mcp add probe --scope user -- echo hi`，在 Windows 临时 HOME 实测写入 `~/.omp/agent/mcp.json`；官方来源补充到 `docs/mcp-config.md`。
+
+### Changed
+- CI `path-probe` 的 Factory Droid 安装与探针限定到 ubuntu，避免 macOS / Windows 重复下载约 368 MB 的平台二进制。
+
 ## [1.6.0] - 2026-12-06
 
 ### Added
