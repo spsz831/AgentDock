@@ -50,14 +50,14 @@
 - ✅ 1.1.0：双机 sync 真机 e2e、golden 样本扩充、`doctor` / `report` 供应链风险检查、报告「下一步」引导。
 - ✅ 1.2.0：`snapshot` / `history` / `diff --since-last` / `restore --undo` + `doctor` 配置基线与 MCP 重复定义检查——针对「配置被大面积改写」提供留基线、看差异、可回滚的闭环。
 
-## 1.3 / 1.4 / 1.5 / 1.6 — 全工具自动覆盖（1.3–1.5 ✅ 已完成）
+## 1.3 / 1.4 / 1.5 / 1.6 — 全工具自动覆盖（1.3–1.6 ✅ 已完成）
 
 - ✅ 1.3.0：适配器注册表；`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线自动覆盖 14 款工具；新增 `agentdock agents`；JSONC / YAML 解析。
 - ✅ 1.3.1：第一档扩展至 25 款——Roo Code、Kilo Code、Continue、Goose、Qwen Code、Kiro、Aider、Zed、Crush、Claude Desktop、LM Studio，并让 Copilot 覆盖 CLI。
 - ✅ 1.3.2：第二档路径实测后扩展至 37 款——CodeBuddy、Kimi、iFlow、Junie、Amazon Q、Amp、Droid、Warp、Comate、gptme、Void、PearAI；Qoder 覆盖 Qoder CN / 通义灵码。
 - ✅ 1.4.0：语义化 `scan` / `export` / `install` 扩展到全部 37 款工具——MCP、rules / instructions、skills / agents 的识别与迁移；新增 JSONC / YAML / TOML 统一读写、整文件深合并与 `scanRoot` 记录；`DeepSeek Harness` 的 `profiles/**`、Amazon Q `cli-agents/`、CodeBuddy `rules/` / `skills/` 目录通配。
 - ✅ 1.5.0：omp / DeepSeek Harness 的 YAML / profile 语义、Gemini CLI 与 Antigravity 共用目录的精确归属、Pi 路径实测确认；语义 golden 样本（Gemini / Continue / Amp / Kimi / CodeBuddy）与卸载回滚验证；新增路径可信度分级与 `docs/verification.md`。
-- 1.6.0（进行中）：Factory Droid 用户级 MCP 探针与 `confirmed`、OpenCode V2 `mcp.servers` 嵌套语义、Pi `SYSTEM.md` / `APPEND_SYSTEM.md` 迁移、全量官方来源审计收口。
+- ✅ 1.6.0（2026-12-06）：Factory Droid 用户级 MCP 探针与 `confirmed`、OpenCode V2 `mcp.servers` 嵌套语义、Pi `SYSTEM.md` / `APPEND_SYSTEM.md` 迁移、全量官方来源审计收口。
 
 ## 1.0 后（候选方向，未排期）
 
