@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- 新增 `GUI path probe` 工作流：在 macOS runner 安装 VS Code 并断言用户目录，同时用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。
+- 新增 3 分钟快速上手演示 GIF（`docs/assets/demo.gif`），展示体检、扫描、打包、校验与 dry-run 安装。
+
+### Changed
+- ubuntu 的 Factory Droid 安装增加 `actions/cache` npm 缓存，固定版本后续运行不再重复下载。
+
 ## [1.7.0] - 2026-12-06
 
 ### Added

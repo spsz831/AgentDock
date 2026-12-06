@@ -52,6 +52,13 @@ jobs:
 
       # droid 的平台二进制约 368 MB。用户级路径在各平台一致，只在 ubuntu 跑一次；
       # Windows 已由本机临时 HOME 实测，macOS 与 Linux 同为 POSIX 主目录。
+      - name: Cache droid npm package
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-droid-1.26.0-${{ runner.os }}
+
       - name: Install Factory Droid probe CLI
         if: runner.os == 'Linux'
         run: npm install -g --ignore-scripts droid@1.26.0

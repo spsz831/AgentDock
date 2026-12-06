@@ -26,7 +26,7 @@
 
 ## 为什么不逐款本地安装
 
-- GUI / IDE 工具没有稳定的无人值守写配置方式，安装后仍需登录、点界面，无法自动断言路径。
+- 多数 GUI / IDE 工具没有稳定的无人值守写配置方式；VS Code 可通过首次启动创建用户目录，GitHub Copilot CLI 则提供 `mcp add`。
 - 在本机安装会污染真实 `~/.xxx`，与 AgentDock “不写真实用户配置”的约束冲突。
 - 37 款 × 3 平台的安装、登录、清理成本远高于收益。
 
@@ -59,9 +59,20 @@
 | OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.jsonc` 存在且包含 `probe` |
 | Factory Droid（仅 ubuntu） | `HOME`、`USERPROFILE` | `droid mcp add probe "echo hi"` | `~/.factory/mcp.json` 存在且包含 `probe` |
 
-> droid 的平台二进制约 368 MB。用户级路径在三个平台一致，探针只在 ubuntu 跑一次；Windows 已用临时 HOME 本机实测，macOS 与 Linux 同为 POSIX 主目录。
+> droid 的平台二进制约 368 MB。用户级路径在三个平台一致，探针只在 ubuntu 跑一次；Windows 已用临时 HOME 本机实测，macOS 与 Linux 同为 POSIX 主目录。ubuntu 的 npm 缓存使用 `actions/cache` 按固定版本缓存，后续运行不再重复下载。
 
 > OpenCode 1.19.6 实测：`mcp add` 默认写入全局配置目录（`~/.config/opencode/opencode.jsonc`），与官方文档描述的“项目级默认”不一致；以实测为准。
+
+### GUI path probe（macOS）
+
+独立工作流：`.github/workflows/gui-path-probe.yml`，只在 `workflow_dispatch`、每周定时或注册表 / 路径代码变更时运行，避免每次 push 都安装 GUI 应用。
+
+| 工具 | 步骤 | 断言 |
+|---|---|---|
+| VS Code | `brew install --cask visual-studio-code`，`open -a "Visual Studio Code"` 首次启动 | `~/Library/Application Support/Code/User` 存在 |
+| GitHub Copilot CLI | `npm install -g @github/copilot@1.0.121`，隔离 `HOME` 后执行 `copilot mcp add probe -- echo hi` | `~/.copilot/mcp-config.json` 存在且包含 `probe` |
+
+VS Code 只有首次启动才会创建 `User` 目录，因此探针会启动应用、等待目录出现后退出；Cursor / TRAE 等纯 GUI 工具仍没有稳定的无人值守方式，保持文档级验证。
 
 ### 为什么 Continue 没有探针
 
