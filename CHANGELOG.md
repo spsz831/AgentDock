@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Continue CLI 没有非交互的 MCP 写入命令，不纳入 CI 探针，保持 `documented`；原因记录在 `docs/verification.md`。
+- 静态审计复查发现 Continue 的 MCP 文档旧链接 404，改为 `https://docs.continue.dev/customize/deep-dives/mcp`。
 
 ## [1.5.0] - 2026-12-05
 

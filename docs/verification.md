@@ -116,7 +116,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Grok Build（Cursor） | confirmed | https://cursor.com/docs/context/mcp |
 | TRAE | confirmed | https://docs.trae.ai/ide/add-mcp-servers |
 | GitHub Copilot | confirmed | https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp |
-| Continue | confirmed | https://docs.continue.dev/customize/model-providers/more/mcp |
+| Continue | confirmed | https://docs.continue.dev/customize/deep-dives/mcp |
 | CodeBuddy | confirmed | https://www.codebuddy.ai/docs/zh/ide/User-guide/MCP |
 | Pi | confirmed | https://docs.pi.dev/latest/configuration |
 | Qwen Code | confirmed | https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ |

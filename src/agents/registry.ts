@@ -246,7 +246,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     aliases: ['continue-dev'],
     displayName: 'Continue',
     verification: 'confirmed',
-    docs: 'https://docs.continue.dev/customize/model-providers/more/mcp',
+    docs: 'https://docs.continue.dev/customize/deep-dives/mcp',
     criticalKeys: ['models', 'model', 'mcpServers', 'context'],
     mcpKeys: ['mcpServers', 'mcp'],
     configFiles: () => [
