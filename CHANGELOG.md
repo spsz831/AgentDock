@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.8.1] - 2026-12-07
 
 ### Fixed
 - 收紧自由文本令牌识别：`sk-stack` 这类短代码标识符不再被误判，`Bearer AGNES_API_KEY` / `YOUR_TOKEN_HERE` 等环境变量占位符不再报泄露。
