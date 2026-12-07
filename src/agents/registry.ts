@@ -360,6 +360,20 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
     note: '官方文档确认 ~/.codebuddy 全局目录；agents/、rules/、skills/ 为目录，v1.4 做语义化采集。',
   },
   {
+    id: 'workbuddy',
+    aliases: ['work-buddy', 'tencent-workbuddy'],
+    displayName: 'WorkBuddy（腾讯）',
+    verification: 'confirmed',
+    docs: 'https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide',
+    criticalKeys: ['mcpServers', 'sandbox', 'enabledPlugins', 'pluginConfigs'],
+    mcpKeys: ['mcpServers'],
+    configFiles: () => [
+      json('.workbuddy/mcp.json'),
+      json('.workbuddy/settings.json'),
+    ],
+    note: '官方文档确认用户级 ~/.workbuddy/mcp.json（mcpServers）；skills/ 与 USER.md、MEMORY.md 由语义层采集，运行态 sessions/、cache/、logs/ 不迁移。',
+  },
+  {
     id: 'kimi',
     aliases: ['kimi-code', 'kimi-cli', 'moonshot-kimi'],
     displayName: 'Kimi Code CLI',

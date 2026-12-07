@@ -173,6 +173,15 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
     skillDirs: ['.codebuddy/skills'],
     agentDirs: ['.codebuddy/agents'],
   },
+  workbuddy: {
+    mcp: [mcp('.workbuddy/mcp.json', 'json', 'mcpServers')],
+    configs: [file('.workbuddy/settings.json', 'json')],
+    instructions: [
+      file('.workbuddy/USER.md', 'text'),
+      file('.workbuddy/MEMORY.md', 'text'),
+    ],
+    skillDirs: ['.workbuddy/skills'],
+  },
   kimi: {
     mcp: [
       mcp('.kimi-code/mcp.json', 'json', 'mcpServers'),

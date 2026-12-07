@@ -1,6 +1,6 @@
 # AgentDock
 
-> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Roo Code、Continue、Goose、Windsurf、GitHub Copilot、OpenCode 等 37 款工具）的**诊断 · 迁移 · 交付**工具。
+> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Roo Code、Continue、Goose、Windsurf、GitHub Copilot、OpenCode 等 38 款工具）的**诊断 · 迁移 · 交付**工具。
 > 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
@@ -173,7 +173,7 @@ restore/
 
 ## 支持的 AI 编程工具
 
-文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 37 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`、`roo` → `roo-code`），`--agent all` 自动采集全部已安装工具：
+文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 38 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`、`roo` → `roo-code`），`--agent all` 自动采集全部已安装工具：
 
 | 工具 id | 显示名 | 关键配置 |
 |---|---|---|
@@ -219,13 +219,13 @@ restore/
 
 **路径验证状态**：`agentdock agents` 为每款工具标注可信度：
 
-- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前 13 款：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Factory Droid、omp、Grok Build、TRAE、Copilot、Continue、CodeBuddy、Pi。
+- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前 14 款：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Factory Droid、omp、Grok Build、TRAE、Copilot、Continue、CodeBuddy、WorkBuddy、Pi。
 - `documented`：按官方文档实现，尚未在真实安装上复验。
 - `experimental`：路径仍为推断，需要实测确认。
 
 CI 的 `path-probe` 会在 Ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi、Gemini CLI、Codex、Qwen Code、OpenCode，执行各自的 `mcp add` 并断言落盘路径；Factory Droid 的平台二进制约 368 MB，只在 ubuntu 跑一次探针（Windows 已本机实测，macOS 与 Linux 同为 POSIX 主目录）。独立工作流 `GUI path probe` 在 macOS runner 上安装 VS Code，用 `code --list-extensions` 初始化并断言 `~/Library/Application Support/Code/User`，并用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。其余工具不会为了“覆盖率”假装已验证。探针的隔离方式、新增步骤与静态审计流程见 [docs/verification.md](docs/verification.md)。
 
-**语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 37 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
+**语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 38 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
 
 - **MCP**：按工具声明的配置文件与容器键提取（`mcpServers` / `mcp` / `context_servers` / `extensions` / `amp.mcpServers`），支持 JSON、JSONC、YAML、TOML。
 - **指令 / 规则**：`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`CODEBUDDY.md`、`QWEN.md`、Windsurf `global_rules.md`，以及 `.cursor/rules`、`.continue/rules`、`.codebuddy/rules` 等规则目录。
@@ -329,7 +329,7 @@ agentdock recover --undo --apply                # 撤销
 - 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
 - `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
 - `recover` 的完整度评分：文件齐全度 0–60、顶层键 0–20、env 0–10、MCP 0–10；脱敏快照无法还原真实密钥，扣 20 分。恢复前同样自动生成写前快照。
-- 快照与基线已支持全部 37 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent roo-code`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
+- 快照与基线已支持全部 38 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent roo-code`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
 
 ## 离线交付（pack / verify / attest）
 

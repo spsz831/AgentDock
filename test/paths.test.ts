@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentConfigFiles } from '../src/agents/registry';
+import { agentConfigFiles, resolveAgentAdapter } from '../src/agents/registry';
 
 const isWin = process.platform === 'win32';
 const isMac = process.platform === 'darwin';
@@ -46,6 +46,12 @@ describe('跨平台安装路径（Windows / macOS / Linux）', () => {
 
   it('Copilot 自动生成的 config.json 允许注释（JSONC）', () => {
     expect(agentConfigFiles('copilot')).toContainEqual({ relPath: '.copilot/config.json', kind: 'jsonc' });
+  });
+
+  it('WorkBuddy 使用官方用户级 ~/.workbuddy 目录', () => {
+    expect(agentConfigFiles('workbuddy')).toContainEqual({ relPath: '.workbuddy/mcp.json', kind: 'json' });
+    expect(agentConfigFiles('workbuddy')).toContainEqual({ relPath: '.workbuddy/settings.json', kind: 'json' });
+    expect(resolveAgentAdapter('workbuddy')?.aliases).toContain('work-buddy');
   });
 
   it('omp 使用官方用户级目录 ~/.omp/agent', () => {

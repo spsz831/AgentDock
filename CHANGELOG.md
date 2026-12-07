@@ -2,7 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.8.2] - 2026-12-07
+
+### Added
+- 新增 WorkBuddy（腾讯）适配器：用户级 `~/.workbuddy/mcp.json`（`mcpServers`）与 `settings.json`，语义层采集 `skills/`、`USER.md`、`MEMORY.md`；来源为 workbuddy.cn 官方 MCP 指南，并经本机真实安装验证，标记 `confirmed`。
 
 ### Fixed
 - 报告“环境清单”按注册表显示各工具真实名称，不再把所有非 Claude 行都显示成 Codex；并注明该表只列出含可迁移定义的工具。
