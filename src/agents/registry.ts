@@ -209,7 +209,7 @@ export const AGENT_ADAPTERS: AgentAdapter[] = [
       json(joinRel(vsCodeUser('Code'), 'settings.json')),
       json(joinRel(vsCodeUser('Code'), 'mcp.json')),
       json(joinRel(vsCodeUser('Code - Insiders'), 'settings.json')),
-      json('.copilot/config.json'),
+      jsonc('.copilot/config.json'),
       json('.copilot/settings.json'),
       json('.copilot/mcp-config.json'),
     ],

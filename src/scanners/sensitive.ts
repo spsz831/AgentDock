@@ -11,16 +11,19 @@
 const SECRET_KEY_PATTERN = /(token|api[_-]?key|secret|password|passwd|auth|private[_-]?key|credential|access[_-]?key)/i;
 
 const SECRET_VALUE_PATTERNS: RegExp[] = [
-  /^sk-[a-zA-Z0-9]/, // OpenAI
-  /^sk-ant-[a-zA-Z0-9]/, // Anthropic
+  /^sk-[a-zA-Z0-9_-]{16,}$/, // OpenAI / Anthropic（短标识符如 sk-stack 不算）
   /^gh[pousr]_[a-zA-Z0-9]/, // GitHub
   /^xox[baprs]-[a-zA-Z0-9]/, // Slack
   /^eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\./, // JWT
   /^AKIA[0-9A-Z]{16}/, // AWS
   /^glpat-[a-zA-Z0-9]/, // GitLab
-  /^Bearer\s+/i,
   /^AIza[0-9A-Za-z_-]{35}/, // Google
 ];
+
+/** `Bearer AGNES_API_KEY` 这类环境变量占位符不是真实令牌。 */
+function isPlaceholderToken(value: string): boolean {
+  return /^[A-Z][A-Z0-9_]*$/.test(value);
+}
 
 export function isSecretKey(name: string): boolean {
   return SECRET_KEY_PATTERN.test(name);
@@ -29,6 +32,11 @@ export function isSecretKey(name: string): boolean {
 export function looksLikeSecret(value: unknown): boolean {
   if (typeof value !== 'string' || value.length < 8) {
     return false;
+  }
+  const bearer = /^Bearer\s+(.+)$/i.exec(value);
+  if (bearer) {
+    const token = bearer[1].trim();
+    return token.length >= 8 && !isPlaceholderToken(token);
   }
   return SECRET_VALUE_PATTERNS.some((pattern) => pattern.test(value));
 }
@@ -104,7 +112,8 @@ export function findSecretLeaks(text: string): string[] {
     const bearer = /Bearer\s+([A-Za-z0-9._-]+)/i.exec(line);
     // 阈值过滤 `bearer token(s)` 这类文档短语；返回原文匹配（保留大小写），
     // 否则 maskSecretsInText 用构造出的 `Bearer xxx` 去替换小写原文会替换失败。
-    if (bearer && bearer[1].length >= 8) {
+    // `Bearer AGNES_API_KEY` 这类全大写环境变量名是占位符，不是真实令牌。
+    if (bearer && bearer[1].length >= 8 && !isPlaceholderToken(bearer[1])) {
       found.add(bearer[0]);
     }
   }

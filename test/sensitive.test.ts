@@ -21,6 +21,17 @@ describe('sensitive free-text detection', () => {
     expect(out).not.toContain('abcdefgh12345');
     expect(findSecretLeaks(out)).toEqual([]);
   });
+
+  it('ignores short sk- code identifiers and env-var placeholders', () => {
+    expect(findSecretLeaks('sk-stack sk-usage sk-label sk-value sk-chart')).toEqual([]);
+    expect(findSecretLeaks('Authorization: Bearer AGNES_API_KEY')).toEqual([]);
+    expect(findSecretLeaks('Authorization: Bearer YOUR_TOKEN_HERE')).toEqual([]);
+  });
+
+  it('still flags long sk- tokens and real bearer values', () => {
+    expect(findSecretLeaks('sk-ABCDEFGHIJKLMNOPQrstuvwxyz')).toHaveLength(1);
+    expect(findSecretLeaks('Authorization: Bearer fixbearertoken000099')).toHaveLength(1);
+  });
 });
 
 describe('numeric / boolean config values are not secrets', () => {

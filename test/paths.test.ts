@@ -44,6 +44,10 @@ describe('跨平台安装路径（Windows / macOS / Linux）', () => {
     expect(agentConfigFiles('iflow')).toContainEqual({ relPath: '.iflow/mcp/config.json', kind: 'json' });
   });
 
+  it('Copilot 自动生成的 config.json 允许注释（JSONC）', () => {
+    expect(agentConfigFiles('copilot')).toContainEqual({ relPath: '.copilot/config.json', kind: 'jsonc' });
+  });
+
   it('omp 使用官方用户级目录 ~/.omp/agent', () => {
     const paths = agentConfigFiles('omp').map((file) => file.relPath);
     expect(paths).toContain('.omp/agent/config.yml');

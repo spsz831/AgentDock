@@ -1,4 +1,5 @@
 import type { SnapshotDiffData, SnapshotDiffEntry } from '../manifest/types';
+import type { ConfigKind } from '../utils/config-format';
 import { parseConfigObjectSafe } from '../utils/config-format';
 
 /**
@@ -11,8 +12,8 @@ const SENSITIVE_PATH = /(token|secret|passw|api[_-]?key|auth|credential|cookie)/
 const MAX_VALUE_LENGTH = 120;
 
 /** 解析配置文件为对象；解析失败或非结构化格式返回 null。 */
-export function parseConfigObject(relPath: string, text: string): unknown | null {
-  return parseConfigObjectSafe(relPath, text);
+export function parseConfigObject(relPath: string, text: string, kind?: ConfigKind): unknown | null {
+  return parseConfigObjectSafe(relPath, text, kind);
 }
 
 function flatten(value: unknown, prefix: string, out: Map<string, unknown>): void {

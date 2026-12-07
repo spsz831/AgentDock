@@ -148,8 +148,12 @@ export function stringifyStructured(kind: ConfigKind, data: unknown): string {
 }
 
 /** 解析失败返回 null（供快照 / 差异这类“尽力而为”场景使用）。 */
-export function parseConfigObjectSafe(relPath: string, text: string): unknown | null {
-  const kind = kindFromPath(relPath);
+export function parseConfigObjectSafe(
+  relPath: string,
+  text: string,
+  kindOverride?: ConfigKind,
+): unknown | null {
+  const kind = kindOverride ?? kindFromPath(relPath);
   if (kind === 'text') {
     return null;
   }

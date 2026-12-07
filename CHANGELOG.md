@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- 收紧自由文本令牌识别：`sk-stack` 这类短代码标识符不再被误判，`Bearer AGNES_API_KEY` / `YOUR_TOKEN_HERE` 等环境变量占位符不再报泄露。
+- Copilot 自动生成的 `~/.copilot/config.json` 按 JSONC 解析；`doctor` 使用注册表声明的格式，不再因 `//` 注释误报“配置文件非法”。
+
 ## [1.8.0] - 2026-12-06
 
 ### Added

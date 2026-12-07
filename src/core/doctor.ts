@@ -140,7 +140,7 @@ async function collectMcpSources(root: string, agentId: string): Promise<McpSour
     } catch {
       continue;
     }
-    const parsed = parseConfigObject(file.relPath, text);
+    const parsed = parseConfigObject(file.relPath, text, file.kind);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       continue;
     }
@@ -836,7 +836,7 @@ async function doctorLiveAdapter(adapter: AgentAdapter, root: string): Promise<D
     if (text.trim().length === 0) {
       continue;
     }
-    const parsed = parseConfigObject(relPath, text);
+    const parsed = parseConfigObject(relPath, text, file.kind);
     if (parsed === null) {
       parseFindings.push({ severity: 'error', message: `${file.kind.toUpperCase()} 解析失败`, path: abs });
       continue;
