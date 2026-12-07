@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- 报告“环境清单”按注册表显示各工具真实名称，不再把所有非 Claude 行都显示成 Codex；并注明该表只列出含可迁移定义的工具。
+
 ## [1.8.1] - 2026-12-07
 
 ### Fixed

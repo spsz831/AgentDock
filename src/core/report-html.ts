@@ -1,4 +1,5 @@
 import type { CheckStatus, DoctorCheck, ReportData } from '../manifest/types';
+import { resolveAgentAdapter } from '../agents/registry';
 
 function escapeHtml(value: string): string {
   return value
@@ -44,9 +45,11 @@ function renderInventory(report: ReportData): string {
     return '<p class="muted">未捕获到可迁移定义。</p>';
   }
   const rows = report.inventory.agents
-    .map((item) => `
+    .map((item) => {
+      const label = resolveAgentAdapter(item.agent)?.displayName ?? item.agent;
+      return `
       <tr>
-        <td><strong>${item.agent === 'claude' ? 'Claude Code' : 'Codex'}</strong></td>
+        <td><strong>${escapeHtml(label)}</strong></td>
         <td>${item.mcp}</td>
         <td>${item.skills}</td>
         <td>${item.agents}</td>
@@ -55,9 +58,11 @@ function renderInventory(report: ReportData): string {
         <td>${item.memory}</td>
         <td>${item.settings}</td>
         <td><strong>${item.total}</strong></td>
-      </tr>`)
+      </tr>`;
+    })
     .join('');
   return `
+    <p class="muted">仅列出捕获到可迁移定义的工具；未列出的工具不代表未被检测。</p>
     <table class="inventory">
       <thead>
         <tr>

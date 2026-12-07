@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { computeReportScore, gradeForScore, runReport } from '../src/core/report';
+import { renderReportHtml } from '../src/core/report-html';
 import { runReportCommand } from '../src/commands/report';
-import type { DoctorCheck } from '../src/manifest/types';
+import type { DoctorCheck, ReportData } from '../src/manifest/types';
 
 const tmpRoots: string[] = [];
 
@@ -218,5 +219,29 @@ describe('report', () => {
     expect(gradeForScore(74)).toBe('C');
     expect(gradeForScore(60)).toBe('C');
     expect(gradeForScore(59)).toBe('D');
+  });
+
+  it('inventory rows use each adapter display name', () => {
+    const report = {
+      mode: 'live',
+      target: '',
+      healthy: true,
+      checks: [],
+      summary: '',
+      profile: 'default',
+      score: 100,
+      grade: 'A',
+      inventory: {
+        agents: [
+          { agent: 'pi', mcp: 1, skills: 0, agents: 0, plugins: 0, hooks: 0, memory: 0, settings: 0, total: 1 },
+        ],
+        totalEntries: 1,
+        secretsCount: 0,
+      },
+    } as unknown as ReportData;
+
+    const html = renderReportHtml(report);
+    expect(html).toContain('<strong>Pi</strong>');
+    expect(html).not.toContain('<strong>Codex</strong>');
   });
 });
