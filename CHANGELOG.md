@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.3] - 2026-12-08
+
+### Added
+- 新增 `agentdock repair` 统一诊断修复入口：汇总本机诊断并预览可安全处理的 MCP 版本固定项；交互终端询问确认，写入前创建快照，完成后复查。未覆盖的问题明确列为需处理或可忽略。
+- 新增 `agentdock fix` 命令：查询 npm / PyPI 最新版本并固定未指定版本的 `npx -y` / `uvx` 配置。默认只预览，`--apply` 才写入；精确替换并保留 JSONC 注释和原文件格式，不安全或离线项目跳过。
+- 增加 Windows 本地启动器 `agentdock.cmd` 和 `npm run agentdock`，无需全局安装即可从源码运行 CLI。
+- `doctor` / `report` 的供应链修复建议指向统一的 `repair` 命令。
+
+## [Unreleased]
+
 ## [1.8.2] - 2026-12-07
 
 ### Added

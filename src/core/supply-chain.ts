@@ -103,6 +103,10 @@ export function inspectMcpDef(
   const command = typeof def.command === 'string' ? def.command : '';
   const args = Array.isArray(def.args) ? def.args.filter((arg): arg is string => typeof arg === 'string') : [];
   const tokens = `${command} ${args.join(' ')}`.trim().split(/\s+/).filter(Boolean);
+  const cmdIndex = tokens.findIndex((token) => /^(cmd|cmd\.exe)$/i.test(token));
+  if (cmdIndex >= 0 && tokens[cmdIndex + 1]?.toLowerCase() === '/c') {
+    tokens.splice(cmdIndex, 2);
+  }
   inspectCommandTokens(tokens, file, add);
 }
 

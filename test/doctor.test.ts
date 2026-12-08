@@ -219,7 +219,7 @@ describe('doctor', () => {
     );
 
     const report = await runDoctor({ agent: 'codex', root: home });
-    const check = report.checks.find((c) => c.id === 'supply-chain');
+    const check = report.checks.find((c) => c.id === 'supply-chain:codex');
     expect(check?.status).toBe('warn');
     expect(check?.findings.some((f) => f.message.includes('ops-mcp'))).toBe(true);
     expect(report.healthy).toBe(true);

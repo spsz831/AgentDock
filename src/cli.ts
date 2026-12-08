@@ -15,6 +15,8 @@ import { runRestoreCommand } from './commands/restore';
 import { runHistoryCommand } from './commands/history';
 import { runRecoverCommand } from './commands/recover';
 import { runAgentsCommand } from './commands/agents';
+import { runFixCommand } from './commands/fix';
+import { runRepairCommand } from './commands/repair';
 import { runPackCommand } from './commands/pack';
 import { runVerifyCommand } from './commands/verify';
 import { runAttestCommand } from './commands/attest';
@@ -182,7 +184,7 @@ export async function runCli(args: string[]): Promise<CommandResult> {
   if (command === '--help' || command === '-h' || command === 'help') {
     return {
       exitCode: 0,
-      stdout: [t('cli.usage'), t('cli.help.commands'), t('cli.help.docs')],
+      stdout: [t('cli.usage'), t('cli.help.commands'), t('fix.help'), t('repair.help'), t('cli.help.docs')],
       stderr: [],
     };
   }
@@ -240,6 +242,10 @@ export async function runCli(args: string[]): Promise<CommandResult> {
       return runRecoverCommand(options);
     case 'agents':
       return runAgentsCommand(options);
+    case 'fix':
+      return runFixCommand(options);
+    case 'repair':
+      return runRepairCommand(options);
     default:
       return {
         exitCode: 1,

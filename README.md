@@ -30,7 +30,7 @@ npm install -g agentdock-cli
 npx agentdock-cli --help
 ```
 
-要求 Node.js >= 18。安装后所有命令以 `agentdock` 调用，例如 `agentdock scan --agent claude`。
+要求 Node.js >= 18。如果你是在本地项目仓库里试用，先运行 `npm install`，然后在 PowerShell 中执行 `.\\agentdock.cmd repair`；此入口使用当前工作区代码，无需全局安装。全局安装后可直接运行 `agentdock`，例如 `agentdock scan --agent claude`。本地工作区尚未发布的功能不会自动出现在 npm 全局版本中。
 
 ## Quickstart：3 分钟跑通
 
@@ -163,6 +163,7 @@ restore/
 | `diff` | 对比「包内容」与「目标机现状」（不落盘）；`--since-last` / `--snapshot <id>` 改为比对配置快照与当前配置 | `agentdock diff ./pkg ~` · `agentdock diff --since-last` |
 | `snapshot` | 采集关键配置文件为本地快照；`list` 查看历史，`--redact` 打码，`--if-changed` 无变化跳过；`push` / `pull` 经共享目录（如内网 Git）分发快照 | `agentdock snapshot --redact` · `agentdock snapshot push ./git-repo` |
 | `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
+| `repair` | 汇总本机诊断与可安全自动修复项；默认预览，`--apply` 写入并复诊断 | `agentdock repair --apply` |
 | `recover` | 按完整度评分列出快照候选并恢复最完整的一份；默认 dry-run，`--apply` 写入，支持 `--undo` | `agentdock recover --apply` |
 | `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |
@@ -170,6 +171,8 @@ restore/
 | `sync` | 多机可控同步：`pull` / `push` / `status`，目标为目录或 zip（内网 Git clone 后按目录处理）；默认 dry-run，冲突显式列出，`sync --undo` 回滚 | `agentdock sync push /mnt/share/ai-env --apply` |
 
 `doctor` 退出码已量化，便于 CI / 自动化区分严重度：**0** = 全通过、**1** = 仅有警告（可迁移但有隐患）、**2** = 存在失败（需处理）。加 `--json` 可机读，remediation 字段随报告一同返回。
+
+统一检查和修复可运行 `agentdock repair`：默认汇总本机诊断结果，预览可安全自动处理的 MCP `npx -y` / `uvx` 版本固定项，不会修改文件；确认后运行 `agentdock repair --apply`，工具先创建配置快照，再写入并复跑诊断。输出会列出快照 ID 和回滚命令。其他诊断问题、hook 脚本文本中的命令、离线或无法安全精确匹配的项目会明确列为需人工处理。也可单独使用 `agentdock fix` 只处理供应链版本固定。
 
 ## 支持的 AI 编程工具
 

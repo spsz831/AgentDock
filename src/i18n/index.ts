@@ -7,10 +7,15 @@ const FALLBACK: Lang = 'en';
 /** User-facing strings. Machines read `--json` output, which is never localized. */
 const DICTIONARIES: Record<Lang, Record<string, string>> = {
   en: {
-    'cli.usage': 'Usage: agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents> [path]',
-    'cli.help.commands': 'Commands: scan, export, pack, install, verify, attest, keygen, sign, validate, doctor, report, list, diff, config, uninstall, sync, snapshot, history, recover, restore, agents',
+    'cli.usage': 'Usage: agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents|fix|repair> [path]',
+    'cli.help.commands': 'Commands: scan, export, pack, install, verify, attest, keygen, sign, validate, doctor, report, list, diff, config, uninstall, sync, snapshot, history, recover, restore, agents, fix, repair',
     'cli.help.docs': 'Docs: https://github.com/spsz831/AgentDock#readme',
     'cli.version': 'agentdock {version}',
+    'fix.help': 'fix: preview or pin unversioned npx / uvx packages; use --apply to write and create a snapshot',
+    'repair.usage': 'Usage: agentdock repair [--agent <id|all>] [--root <dir>] [--apply] [--json]',
+    'repair.help': 'repair: check common problems and preview safe fixes; interactive terminals ask before changing files, non-interactive runs preview only; --apply executes directly and --json prints machine-readable output',
+    'repair.prompt': 'Apply the listed safe fixes now? Type y to continue, or press Enter to cancel [y/N] ',
+    'repair.previewOnly': 'No files were changed. Use --apply to execute in non-interactive mode.',
     'pack.usage': 'Usage: agentdock pack --from-scan <scan.yml> --out <dir> [--zip] [--env <file>] [--overwrite]',
     'pack.complete': 'Pack completed: {path}',
     'pack.lock': 'lock: {path} ({count} files)',
@@ -128,10 +133,15 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'config.unsetValue': '(unset)',
   },
   'zh-CN': {
-    'cli.usage': '用法：agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents> [path]',
-    'cli.help.commands': '命令：scan、export、pack、install、verify、attest、keygen、sign、validate、doctor、report、list、diff、config、uninstall、sync、snapshot、history、recover、restore、agents',
+    'cli.usage': '用法：agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents|fix|repair> [path]',
+    'cli.help.commands': '命令：scan、export、pack、install、verify、attest、keygen、sign、validate、doctor、report、list、diff、config、uninstall、sync、snapshot、history、recover、restore、agents、fix、repair',
     'cli.help.docs': '文档：https://github.com/spsz831/AgentDock#readme',
     'cli.version': 'agentdock {version}',
+    'fix.help': 'fix：预览并固定 npx / uvx 包版本；使用 --apply 写入，写入前自动创建快照',
+    'repair.usage': '用法：agentdock repair [--agent <工具id|all>] [--root <目录>] [--apply] [--json]',
+    'repair.help': 'repair：用中文检查常见问题并预览可自动处理项；交互终端会先询问，非交互环境只预览；--apply 直接执行，--json 输出机器可读结果',
+    'repair.prompt': '要现在自动处理上面列出的项目吗？输入 y 继续，直接回车取消 [y/N] ',
+    'repair.previewOnly': '目前没有修改任何文件。确认预览内容后，可使用 --apply 执行修改。',
     'pack.usage': '用法：agentdock pack --from-scan <scan.yml> --out <目录> [--zip] [--env <文件>] [--overwrite]',
     'pack.complete': '打包完成：{path}',
     'pack.lock': 'lock：{path}（{count} 个文件）',
@@ -269,10 +279,7 @@ export function getLang(): Lang {
   return currentLang;
 }
 
-/**
- * Resolve the active language. Precedence: `AGENTDOCK_LANG` env > `lang` in
- * AgentDock config > English fallback. Call once at CLI startup.
- */
+/** Resolve the active language. Environment overrides config; English is the fallback. */
 export async function initI18n(): Promise<void> {
   const envLang = langFromEnv();
   if (envLang) {
@@ -282,15 +289,13 @@ export async function initI18n(): Promise<void> {
   try {
     const cfg = await loadConfig();
     const cfgLang = normalizeLang(cfg.lang);
-    if (cfgLang) {
-      currentLang = cfgLang;
-    }
+    if (cfgLang) currentLang = cfgLang;
   } catch {
     // keep env/default
   }
 }
 
-/** Translate a key with optional `{var}` interpolation. Falls back to English, then the key itself. */
+/** Translate a key with optional `{var}` interpolation. */
 export function t(key: string, vars?: Record<string, string | number>): string {
   const dict = DICTIONARIES[currentLang] ?? DICTIONARIES[FALLBACK];
   let str = dict[key] ?? DICTIONARIES[FALLBACK][key] ?? key;
@@ -302,7 +307,7 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return str;
 }
 
-/** Test-only: force a language. Pass `undefined` to reset to env/default. */
+/** Test-only: force a language. */
 export function setLangForTest(lang?: Lang): void {
   currentLang = lang ?? langFromEnv() ?? FALLBACK;
 }

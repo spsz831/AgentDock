@@ -8,8 +8,9 @@ describe('cli basics', () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toHaveLength(0);
-    expect(result.stdout).toHaveLength(3);
     expect(result.stdout.join('\n')).toContain('agentdock');
+    expect(result.stdout.join('\n')).toContain('fix');
+    expect(result.stdout.join('\n')).toContain('repair');
   });
 
   it('prints the package version for --version', async () => {

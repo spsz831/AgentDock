@@ -40,7 +40,7 @@ export interface DoctorOptions {
 // ===== helpers =====
 
 const SUPPLY_CHAIN_REMEDIATION =
-  '为 npx / uvx 指定固定版本（如 `npx -y <包名>@1.2.3`、`uvx <包名>==1.2.3`），避免远端代码在每次安装时任意变化；内网/离线环境可改为本地可执行文件或私有镜像。';
+  '为 npx / uvx 指定固定版本（如 `npx -y <包名>@1.2.3`、`uvx <包名>==1.2.3`），避免远端代码在每次安装时任意变化；内网/离线环境可改为本地可执行文件或私有镜像。也可运行 `agentdock repair` 预览自动修复项，再用 `agentdock repair --apply` 写入（写入前自动创建快照）。';
 
 /** 把供应链风险映射为 doctor 警告级 finding（体检只提醒，不判失败）。 */
 function supplyRiskFinding(risk: AttestRisk): DoctorFinding {
@@ -778,7 +778,7 @@ async function doctorLiveCodex(root: string): Promise<DoctorCheck[]> {
       // 解析失败已在 config-valid 检查中报告
     }
   }
-  checks.push(supplyChainCheck(supplyFindings));
+  checks.push(supplyChainCheck(supplyFindings, 'supply-chain:codex', 'OpenAI Codex 供应链风险'));
 
   // 6. 配置基线：与最近快照比对，识别大面积改写
   checks.push(await configBaselineCheck(
