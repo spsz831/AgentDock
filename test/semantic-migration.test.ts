@@ -8,10 +8,8 @@ import { runScan } from '../src/core/scan';
 import { exportFromScan } from '../src/core/scan-export';
 import { installPackage } from '../src/core/installer';
 import type { AgentDockManifestV3 } from '../src/manifest/types';
-import { agentConfigFiles } from '../src/agents/registry';
 
 const REAL_TOKEN = 'ghp_SEMANTIC1234567890ABCDEF';
-const AMP_TOKEN = 'sk-ampSECRET000000000000';
 
 async function makeRoot(): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), 'ad-semantic-'));
@@ -60,53 +58,11 @@ async function makeSemanticHome(): Promise<string> {
   }, null, 2));
   await writeRel(root, '.gemini/GEMINI.md', '# Gemini 全局指令\n');
 
-  // Continue：YAML MCP + 规则目录
-  await writeRel(root, '.continue/config.yaml', [
-    'name: demo',
-    'version: 0.1.0',
-    'models:',
-    '  - provider: openai',
-    'mcpServers:',
-    '  context7:',
-    '    command: npx',
-    '    args: ["-y", "@upstash/context7-mcp"]',
-    '',
-  ].join('\n'));
-  await writeRel(root, '.continue/rules/style.md', '# 规则：中文注释\n');
-
   // Kimi：TOML 设置 + 独立 MCP 文件
   await writeRel(root, '.kimi/config.toml', 'model = "kimi-k2"\n');
   await writeRel(root, '.kimi-code/mcp.json', JSON.stringify({
     mcpServers: { filesystem: { command: 'npx' } },
   }));
-
-  // Amp：JSONC + 带点的字面量键
-  await writeRel(root, '.config/amp/settings.jsonc', [
-    '{',
-    '  // Amp 使用带点的顶层键',
-    '  "amp.mcpServers": {',
-    '    "web": { "command": "npx", "env": { "API_KEY": "' + AMP_TOKEN + '" } }',
-    '  },',
-    '}',
-    '',
-  ].join('\n'));
-
-  // CodeBuddy：指令 + 规则 + 技能 + 子代理
-  await writeRel(root, '.codebuddy/mcp.json', JSON.stringify({
-    mcpServers: { memory: { command: 'npx' } },
-  }));
-  await writeRel(root, '.codebuddy/CODEBUDDY.md', '# CodeBuddy 指令\n');
-  await writeRel(root, '.codebuddy/rules/style.md', '# 规则\n');
-  await writeRel(root, '.codebuddy/skills/review/SKILL.md', '# review skill\n');
-  await writeRel(root, '.codebuddy/agents/planner.md', '# planner\n');
-
-  // Goose：YAML extensions 即 MCP（路径按平台注册表）
-  await writeRel(root, agentConfigFiles('goose')[0].relPath, [
-    'extensions:',
-    '  developer:',
-    '    type: builtin',
-    '',
-  ].join('\n'));
 
   // DeepSeek Harness：profiles 目录下的补丁配置
   await writeRel(root, '.dsh/settings.yaml', 'model: dsh\n');
@@ -116,10 +72,6 @@ async function makeSemanticHome(): Promise<string> {
     '    command: npx',
     '',
   ].join('\n'));
-
-  // Amazon Q：CLI agents 目录
-  await writeRel(root, '.aws/amazonq/agents/default.json', JSON.stringify({ mcpServers: {} }));
-  await writeRel(root, '.aws/amazonq/cli-agents/reviewer.json', JSON.stringify({ name: 'reviewer' }));
 
   // OpenCode V2：MCP 位于 mcp.servers
   await writeRel(root, '.config/opencode/opencode.json', JSON.stringify({
@@ -147,7 +99,7 @@ async function makeSemanticHome(): Promise<string> {
 }
 
 describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => {
-  it('scan --agent all 覆盖 JSON / YAML / TOML / JSONC 工具并隔离机密', async () => {
+  it('scan --agent all 覆盖保留工具并隔离机密', async () => {
     const root = await makeSemanticHome();
     const scanDir = await makeRoot();
 
@@ -156,17 +108,10 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.scanRoot).toBe(root);
     expect(manifest.agents.gemini?.mcp.map((entry) => entry.ref)).toContain('.gemini/settings.json#mcpServers.github');
     expect(manifest.agents.gemini?.memory.map((entry) => entry.ref)).toContain('.gemini/GEMINI.md');
-    expect(manifest.agents.continue?.mcp).toHaveLength(1);
-    expect(manifest.agents.continue?.memory.map((entry) => entry.ref)).toContain('.continue/rules/style.md');
     expect(manifest.agents.kimi?.mcp).toHaveLength(1);
-    expect(manifest.agents.amp?.mcp[0]?.ref).toBe('.config/amp/settings.jsonc#amp.mcpServers.web');
-    expect(manifest.agents.codebuddy?.skills).toHaveLength(1);
-    expect(manifest.agents.codebuddy?.agents).toHaveLength(1);
-    expect(manifest.agents.goose?.mcp[0]?.ref).toContain('#extensions.developer');
     expect(manifest.agents['deepseek-harness']?.settings.some((entry) => entry.ref === '.dsh/profiles/dev/cordis.patch.yml')).toBe(true);
     expect(manifest.agents['deepseek-harness']?.mcp.map((entry) => entry.ref))
       .toContain('.dsh/profiles/dev/cordis.patch.yml#mcp.profile-memory');
-    expect(manifest.agents['amazon-q']?.agents).toHaveLength(1);
     expect(manifest.agents.opencode?.mcp[0]?.ref)
       .toBe('.config/opencode/opencode.json#mcp.servers.v2-memory');
     expect(manifest.agents.omp?.mcp.map((entry) => entry.ref))
@@ -182,7 +127,6 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect(manifest.secrets.some((secret) => secret.key === 'AGENTDOCK_GEMINI_GITHUB_TOKEN')).toBe(true);
     const dump = await dumpFiles(scanDir);
     expect(dump).not.toContain(REAL_TOKEN);
-    expect(dump).not.toContain(AMP_TOKEN);
 
     await cleanup([root, scanDir]);
   });
@@ -197,7 +141,6 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
 
     const pkgDump = await dumpFiles(pkgDir);
     expect(pkgDump).not.toContain(REAL_TOKEN);
-    expect(pkgDump).not.toContain(AMP_TOKEN);
     expect(pkgDump).toContain('{{AGENTDOCK_GEMINI_GITHUB_TOKEN}}');
 
     // 目标机已有 Gemini 配置：合并应保留 theme / 已有 server，并加入包里的 server
@@ -219,24 +162,12 @@ describe('v1.4 语义化迁移（MCP / instructions / rules / skills）', () => 
     expect((gemini.mcpServers.github as { env: Record<string, string> }).env.GITHUB_TOKEN)
       .toBe('{{AGENTDOCK_GEMINI_GITHUB_TOKEN}}');
 
-    // YAML / TOML / JSONC 目标文件都以正确格式落地
-    const continueConfig = YAML.parse(await readRel(target, '.continue/config.yaml')) as {
-      mcpServers: Record<string, unknown>;
-    };
-    expect(continueConfig.mcpServers.context7).toBeTruthy();
+    // TOML 目标文件以正确格式落地
     expect(await readRel(target, '.kimi/config.toml')).toContain('kimi-k2');
     expect(JSON.parse(await readRel(target, '.kimi-code/mcp.json')).mcpServers.filesystem).toBeTruthy();
-    const amp = JSON.parse(await readRel(target, '.config/amp/settings.jsonc')) as {
-      'amp.mcpServers': Record<string, { env: Record<string, string> }>;
-    };
-    expect(amp['amp.mcpServers'].web.env.API_KEY).toBe('{{AGENTDOCK_AMP_API_KEY}}');
 
     // 指令 / 规则 / 技能 / 子代理
     expect(await readRel(target, '.gemini/GEMINI.md')).toContain('Gemini 全局指令');
-    expect(await readRel(target, '.continue/rules/style.md')).toContain('规则');
-    expect(await readRel(target, '.codebuddy/skills/review/SKILL.md')).toContain('review skill');
-    expect(await readRel(target, '.codebuddy/agents/planner.md')).toContain('planner');
-    expect(await readRel(target, '.aws/amazonq/cli-agents/reviewer.json')).toContain('reviewer');
     expect(await readRel(target, '.pi/agent/AGENTS.md')).toContain('Pi 全局指令');
     expect(await readRel(target, '.pi/agent/SYSTEM.md')).toContain('Pi 系统提示');
     expect(await readRel(target, '.pi/agent/APPEND_SYSTEM.md')).toContain('Pi 追加提示');

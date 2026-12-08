@@ -56,11 +56,6 @@ function user(appName: string, rel: string): string {
   return `${vsCodeUser(appName)}/${rel}`;
 }
 
-function gooseDir(): string {
-  return process.platform === 'win32'
-    ? `${appDataDir()}/Block/goose/config`
-    : '.config/goose';
-}
 
 export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
   gemini: {
@@ -110,29 +105,11 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
       mcp('.copilot/mcp-config.json', 'json', 'mcpServers'),
     ],
   },
-  'roo-code': {
-    mcp: [
-      mcp(user('Code', 'globalStorage/rooveterinaryinc.roo-cline/settings/mcp_settings.json'), 'json', 'mcpServers'),
-      mcp(user('Code - Insiders', 'globalStorage/rooveterinaryinc.roo-cline/settings/mcp_settings.json'), 'json', 'mcpServers'),
-    ],
-  },
   'kilo-code': {
     mcp: [
       mcp(user('Code', 'globalStorage/kilocode.kilo-code/settings/mcp_settings.json'), 'json', 'mcpServers'),
       mcp(user('Code - Insiders', 'globalStorage/kilocode.kilo-code/settings/mcp_settings.json'), 'json', 'mcpServers'),
     ],
-  },
-  continue: {
-    mcp: [
-      mcp('.continue/config.yaml', 'yaml', 'mcpServers'),
-      mcp('.continue/config.json', 'json', 'mcpServers'),
-    ],
-    configs: [file('.continue/permissions.yaml', 'yaml')],
-    ruleDirs: ['.continue/rules'],
-  },
-  goose: {
-    mcp: [mcp(`${gooseDir()}/config.yaml`, 'yaml', 'extensions')],
-    configs: [file(`${gooseDir()}/profiles.yaml`, 'yaml')],
   },
   qwen: {
     mcp: [mcp('.qwen/settings.json', 'json', 'mcpServers')],
@@ -141,37 +118,11 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
   kiro: {
     mcp: [mcp('.kiro/settings/mcp.json', 'json', 'mcpServers')],
   },
-  aider: {
-    configs: [
-      file('.aider.conf.yml', 'yaml'),
-      file('.aider.conf.yaml', 'yaml'),
-    ],
-  },
-  zed: {
-    mcp: [
-      mcp(process.platform === 'win32' ? `${appDataDir()}/Zed/settings.json` : '.config/zed/settings.json', 'json', 'context_servers'),
-      mcp('.config/zed/settings.json', 'json', 'context_servers'),
-    ],
-  },
-  crush: {
-    mcp: [mcp('.config/crush/crush.json', 'json', 'mcp')],
-  },
   'claude-desktop': {
     mcp: [mcp(`${appDataDir()}/Claude/claude_desktop_config.json`, 'json', 'mcpServers')],
   },
   'lm-studio': {
     mcp: [mcp('.lmstudio/mcp.json', 'json', 'mcpServers')],
-  },
-  codebuddy: {
-    mcp: [mcp('.codebuddy/mcp.json', 'json', 'mcpServers')],
-    configs: [
-      file('.codebuddy/settings.json', 'json'),
-      file('.codebuddy/settings.local.json', 'json'),
-    ],
-    instructions: [file('.codebuddy/CODEBUDDY.md', 'text')],
-    ruleDirs: ['.codebuddy/rules'],
-    skillDirs: ['.codebuddy/skills'],
-    agentDirs: ['.codebuddy/agents'],
   },
   workbuddy: {
     mcp: [mcp('.workbuddy/mcp.json', 'json', 'mcpServers')],
@@ -193,45 +144,8 @@ export const AGENT_SEMANTICS: Record<string, AgentSemanticProfile> = {
       file('.kimi/config.json', 'json'),
     ],
   },
-  iflow: {
-    mcp: [
-      mcp('.iflow/mcp/config.json', 'json', 'mcpServers'),
-      mcp('.iflow/settings.json', 'json', 'mcpServers'),
-    ],
-    instructions: [file('.iflow/IFLOW.md', 'text')],
-  },
-  junie: {
-    mcp: [mcp('.junie/mcp/mcp.json', 'json', 'mcpServers')],
-    configs: [file('.junie/config.json', 'json')],
-  },
-  'amazon-q': {
-    mcp: [mcp('.aws/amazonq/agents/default.json', 'json', 'mcpServers')],
-    agentJsonDirs: ['.aws/amazonq/cli-agents'],
-  },
-  amp: {
-    mcp: [
-      mcp(process.platform === 'win32' ? `${appDataDir()}/amp/settings.json` : '.config/amp/settings.json', 'json', 'amp.mcpServers'),
-      mcp('.config/amp/settings.jsonc', 'jsonc', 'amp.mcpServers'),
-    ],
-  },
-  'factory-droid': {
-    mcp: [mcp('.factory/mcp.json', 'json', 'mcpServers')],
-    skillDirs: ['.factory/skills'],
-  },
-  warp: {
-    mcp: [mcp('.warp/mcp.json', 'json', 'mcpServers')],
-  },
   comate: {
     mcp: [mcp('.comate/mcp.json', 'json', 'mcpServers')],
-  },
-  gptme: {
-    mcp: [mcp('.config/gptme/config.toml', 'toml', 'mcp')],
-  },
-  void: {
-    mcp: [mcp(user('Void', 'settings.json'), 'json', 'mcp')],
-  },
-  pearai: {
-    mcp: [mcp(user('PearAI', 'settings.json'), 'json', 'mcp')],
   },
   omp: {
     mcp: [

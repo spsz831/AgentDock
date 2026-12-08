@@ -4,7 +4,7 @@
 
 ## 目标
 
-注册表（`src/agents/registry.ts`）和语义层（`src/agents/semantic.ts`）声明了 37 款工具的路径。路径错了，`snapshot` / `scan` / `install` 都会静默失效。验证的目标是：
+注册表（`src/agents/registry.ts`）和语义层（`src/agents/semantic.ts`）声明了 22 款工具的路径。路径错了，`snapshot` / `scan` / `install` 都会静默失效。验证的目标是：
 
 1. 不把推测路径当成“已验证支持”；
 2. 不在开发者的真实主目录里安装、写入或留下测试数据；
@@ -28,7 +28,7 @@
 
 - 多数 GUI / IDE 工具没有稳定的无人值守写配置方式；VS Code 可通过首次启动创建用户目录，GitHub Copilot CLI 则提供 `mcp add`。
 - 在本机安装会污染真实 `~/.xxx`，与 AgentDock “不写真实用户配置”的约束冲突。
-- 37 款 × 3 平台的安装、登录、清理成本远高于收益。
+- 23 款 × 3 平台的安装、登录、清理成本远高于收益。
 
 因此采用两层策略：
 
@@ -57,7 +57,6 @@
 | Codex | `CODEX_HOME` | `codex mcp add probe -- echo hi` | `$CODEX_HOME/config.toml` 存在且包含 `probe` |
 | Qwen Code | `HOME`、`USERPROFILE` | `qwen mcp add --scope user probe echo hi` | `~/.qwen/settings.json` 存在且包含 `probe` |
 | OpenCode | `HOME`、`USERPROFILE`、`XDG_CONFIG_HOME` | `opencode mcp add probe -- echo hi` | `$XDG_CONFIG_HOME/opencode/opencode.jsonc` 存在且包含 `probe` |
-| Factory Droid（仅 ubuntu） | `HOME`、`USERPROFILE` | `droid mcp add probe "echo hi"` | `~/.factory/mcp.json` 存在且包含 `probe` |
 
 > droid 的平台二进制约 368 MB。用户级路径在三个平台一致，探针只在 ubuntu 跑一次；Windows 已用临时 HOME 本机实测，macOS 与 Linux 同为 POSIX 主目录。ubuntu 的 npm 缓存使用 `actions/cache` 按固定版本缓存，后续运行不再重复下载。
 
@@ -73,10 +72,6 @@
 | GitHub Copilot CLI | `npm install -g @github/copilot@1.0.121`，隔离 `HOME` 后执行 `copilot mcp add probe -- echo hi` | `~/.copilot/mcp-config.json` 存在且包含 `probe` |
 
 VS Code 的 CLI 会初始化默认 user-data 目录，不需要启动 GUI；Cursor / TRAE 等纯 GUI 工具仍没有稳定的无人值守方式，保持文档级验证。
-
-### 为什么 Continue 没有探针
-
-Continue CLI（`cn`）只提供 `chat` / `checks` / `ls` / `review` / `serve`，没有 `mcp add` 或写配置的命令；它只读取 `~/.continue/config.yaml`。没有可断言的“写入路径”行为，强行加探针只会制造虚假覆盖，因此 Continue 保持 `documented`。
 
 ### omp 的探针方式
 
@@ -141,13 +136,10 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Grok Build（Cursor） | confirmed | https://cursor.com/docs/context/mcp |
 | TRAE | confirmed | https://docs.trae.ai/ide/add-mcp-servers |
 | GitHub Copilot | confirmed | https://docs.github.com/en/copilot/customizing-copilot/extending-copilot-chat-with-mcp |
-| Continue | confirmed | https://docs.continue.dev/customize/deep-dives/mcp |
-| CodeBuddy | confirmed | https://www.codebuddy.ai/docs/zh/ide/User-guide/MCP |
 | WorkBuddy | confirmed | https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide |
 | Pi | confirmed | https://docs.pi.dev/latest/configuration |
 | Qwen Code | confirmed | https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ |
 | OpenCode | confirmed | https://opencode.ai/docs/mcp-servers/ |
-| Factory Droid | confirmed | https://docs.factory.com/harness/mcp |
 | omp（oh-my-pi） | confirmed | https://github.com/can1357/oh-my-pi/blob/main/docs/mcp-config.md |
 
 其余 `documented` 工具的官方来源：
@@ -158,25 +150,12 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 | Qoder | https://docs.qoder.com/ |
 | Cline | https://docs.cline.bot/ |
 | Windsurf | https://docs.windsurf.com/ |
-| Roo Code | https://docs.roocode.com/ |
 | Kilo Code | https://kilocode.ai/docs |
-| Goose | https://block.github.io/goose/ |
 | Kiro | https://kiro.dev/docs/ |
-| Aider | https://aider.chat/docs/ |
-| Zed | https://zed.dev/docs |
-| Crush | https://github.com/charmbracelet/crush |
 | Claude Desktop | https://modelcontextprotocol.io/docs/develop/connect-local-servers |
 | LM Studio | https://lmstudio.ai/docs/ |
 | Kimi Code CLI | https://www.kimi.com/code/docs/ |
-| iFlow CLI | https://platform.iflow.cn/cli/configuration/settings |
-| Junie | https://www.jetbrains.com/help/junie/ |
-| Amazon Q | https://docs.aws.amazon.com/amazonq/ |
-| Amp | https://ampcode.com/manual |
-| Warp | https://docs.warp.dev/ |
 | Comate | https://comate.baidu.com/ |
-| gptme | https://gptme.org/docs/ |
-| Void | https://github.com/voideditor/void |
-| PearAI | https://github.com/trypear/pearai-app |
 | DeepSeek Harness | https://www.npmjs.com/package/@ai-thinker/deepseek-harness-cli |
 
 `documented` 只代表“有官方来源”，不代表真实安装已验证；升级为 `confirmed` 仍需本机扫描或 CI 探针。
@@ -204,7 +183,7 @@ Codex 在 Windows 上不读取 `HOME` / `USERPROFILE` 环境变量，而是通�
 
 ## 当前覆盖
 
-- `confirmed`：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Grok Build、TRAE、Copilot、Continue、CodeBuddy、WorkBuddy、Pi
+- `confirmed`：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Grok Build、TRAE、Copilot、WorkBuddy、Pi
 - CI 真实安装探针：Pi、Gemini CLI、Codex、Qwen Code（三平台）
 - 其余工具：`documented` 或 `experimental`
 

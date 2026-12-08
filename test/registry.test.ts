@@ -41,16 +41,22 @@ function declaredPaths(agentId: string): string[] {
 
 describe('agent registry', () => {
   it('覆盖全部内置工具，支持别名与未知工具报错', () => {
-    expect(AGENT_ADAPTERS.length).toBeGreaterThanOrEqual(37);
+    expect(AGENT_ADAPTERS).toHaveLength(22);
     expect(normalizeAgentId('cursor')).toBe('grok-build');
     expect(normalizeAgentId('oh-my-pi')).toBe('omp');
-    expect(normalizeAgentId('roo')).toBe('roo-code');
-    expect(normalizeAgentId('qwen-code')).toBe('qwen');
-    expect(normalizeAgentId('continue-dev')).toBe('continue');
-    expect(normalizeAgentId('codebuddy')).toBe('codebuddy');
+    expect(() => normalizeAgentId('codebuddy')).toThrow(/UNKNOWN_AGENT/);
+    expect(() => normalizeAgentId('tencent-codebuddy')).toThrow(/UNKNOWN_AGENT/);
+    expect(() => normalizeAgentId('iflow')).toThrow(/UNKNOWN_AGENT/);
+    expect(() => normalizeAgentId('iflow-cli')).toThrow(/UNKNOWN_AGENT/);
+    expect(normalizeAgentId('work-buddy')).toBe('workbuddy');
+    expect(normalizeAgentId('qoder-cn')).toBe('qoder');
     expect(normalizeAgentId('kimi-code')).toBe('kimi');
-    expect(normalizeAgentId('junie-cli')).toBe('junie');
     expect(normalizeAgentId('tongyi-lingma')).toBe('qoder');
+    expect(normalizeAgentId('qwen-code')).toBe('qwen');
+    for (const removed of ['roo-code', 'roo', 'continue', 'continue-dev', 'goose', 'block-goose', 'aider', 'aider-chat', 'zed', 'zed-editor', 'crush', 'charm-crush', 'junie', 'junie-cli', 'amazon-q', 'q-developer', 'amp', 'amp-cli', 'factory-droid', 'droid', 'warp', 'warp-terminal', 'gptme', 'gptme-cli', 'void', 'void-editor', 'pearai', 'pear-ai']) {
+      expect(resolveAgentAdapter(removed), removed).toBeUndefined();
+      expect(() => normalizeAgentId(removed), removed).toThrow(/UNKNOWN_AGENT/);
+    }
     expect(normalizeAgentId('ALL')).toBe('all');
     expect(resolveAgentAdapter('github-copilot')?.id).toBe('copilot');
     expect(() => normalizeAgentId('not-a-tool')).toThrow(/UNKNOWN_AGENT/);
@@ -75,22 +81,9 @@ describe('agent registry', () => {
     expect(gemini.configFiles).toContain(geminiPath);
   });
 
-  it('只有语义目录（如 CodeBuddy skills/）时也视为已安装', async () => {
-    const root = await makeRoot('ad-agents-semantic-');
-    await writeRel(root, '.codebuddy/skills/review/SKILL.md', '# review\n');
-
-    expect(await isAgentInstalled(root, 'codebuddy')).toBe(true);
-    expect(await detectInstalledAgents(root)).toContain('codebuddy');
-
-    const res = await runCli(['agents', '--root', root, '--json']);
-    expect(res.exitCode).toBe(0);
-    const codebuddy = lastJson(res).data.agents.find((agent: any) => agent.id === 'codebuddy');
-    expect(codebuddy.installed).toBe(true);
-    expect(codebuddy.configFiles).toContain('.codebuddy/skills');
-  });
 
   it('路径可信度分级：已实测 / 文档确认 / 实验性', async () => {
-    const confirmed = ['claude', 'codex', 'gemini', 'grok-build', 'trae', 'copilot', 'continue', 'codebuddy', 'pi'];
+    const confirmed = ['claude', 'codex', 'gemini', 'grok-build', 'trae', 'copilot', 'workbuddy', 'pi'];
     for (const id of confirmed) {
       const adapter = resolveAgentAdapter(id);
       expect(adapter, id).toBeTruthy();
@@ -102,8 +95,6 @@ describe('agent registry', () => {
     for (const adapter of AGENT_ADAPTERS) {
       expect(adapter.docs, `${adapter.id} 缺少官方文档来源`).toBeTruthy();
     }
-    expect(agentVerification(resolveAgentAdapter('void')!)).toBe('experimental');
-    expect(agentVerification(resolveAgentAdapter('aider')!)).toBe('documented');
 
     const root = await makeRoot('ad-agents-verification-');
     const res = await runCli(['agents', '--root', root, '--json']);
@@ -114,8 +105,6 @@ describe('agent registry', () => {
     const agents = lastJson(res).data.agents;
     expect(agents.find((agent: any) => agent.id === 'claude').capabilities)
       .toMatchObject({ mcp: true, instructions: true, skills: true, agents: true });
-    expect(agents.find((agent: any) => agent.id === 'codebuddy').capabilities)
-      .toMatchObject({ rules: true, skills: true, agents: true });
     expect(agents.find((agent: any) => agent.id === 'gemini').capabilities)
       .toMatchObject({ mcp: true, instructions: true, configs: true });
     await fs.rm(root, { recursive: true, force: true });
@@ -194,47 +183,31 @@ describe('snapshot 支持任意工具', () => {
     expect(meta.files.map((file: any) => file.relPath)).toContain(cursorMcp);
   });
 
-  it('第一档工具（Roo Code / Qwen / Continue / Claude Desktop）可采集并比对', async () => {
+  it('保留的工具（Qwen / Claude Desktop）可采集并比对', async () => {
     const root = await makeRoot('ad-snap-tier1-');
-    const rooMcp = declaredPaths('roo-code')[0];
     const qwenSettings = declaredPaths('qwen')[0];
-    const continueConfig = declaredPaths('continue')[0];
     const desktopConfig = declaredPaths('claude-desktop')[0];
 
-    await writeRel(root, rooMcp, JSON.stringify({ mcpServers: { demo: { command: 'node' } } }));
     await writeRel(root, qwenSettings, JSON.stringify({ model: 'qwen3', mcpServers: {} }));
-    await writeRel(root, continueConfig, 'model: continue-a\nmcpServers: {}\n');
     await writeRel(root, desktopConfig, JSON.stringify({ mcpServers: { local: { command: 'node' } } }));
 
     const created = await runCli(['snapshot', '--agent', 'all', '--root', root, '--json']);
     expect(created.exitCode).toBe(0);
     const files = lastJson(created).data.files.map((file: any) => file.relPath);
-    expect(files).toEqual(expect.arrayContaining([rooMcp, qwenSettings, continueConfig, desktopConfig]));
-
-    await writeRel(root, continueConfig, 'model: continue-b\nmcpServers: {}\n');
-    const diff = await runCli(['diff', '--since-last', '--agent', 'all', '--root', root, '--json']);
-    expect(diff.exitCode).toBe(0);
-    expect(lastJson(diff).data.changes.some((change: any) => (
-      change.path === `${continueConfig}#model` && change.change === 'modified'
-    ))).toBe(true);
+    expect(files).toEqual(expect.arrayContaining([qwenSettings, desktopConfig]));
+    expect(files.some((file: string) => file.includes('.continue/'))).toBe(false);
   });
 
-  it('第二档工具（CodeBuddy / Kimi / Amp / Warp）可采集并比对 TOML 与 JSONC', async () => {
-    const root = await makeRoot('ad-snap-tier2-');
-    const codebuddySettings = '.codebuddy/settings.json';
+  it('Kimi 可采集并比对', async () => {
+    const root = await makeRoot('ad-snap-kimi-');
     const kimiConfig = '.kimi/config.toml';
-    const ampSettings = '.config/amp/settings.jsonc';
-    const warpMcp = '.warp/mcp.json';
 
-    await writeRel(root, codebuddySettings, JSON.stringify({ mcpServers: { demo: { command: 'node' } } }));
     await writeRel(root, kimiConfig, 'model = "kimi-a"\n[mcp]\n');
-    await writeRel(root, ampSettings, '{\n  // Amp 使用带点的顶层键\n  "amp.mcpServers": {},\n}\n');
-    await writeRel(root, warpMcp, JSON.stringify({ mcpServers: {} }));
 
     const created = await runCli(['snapshot', '--agent', 'all', '--root', root, '--json']);
     expect(created.exitCode).toBe(0);
     const files = lastJson(created).data.files.map((file: any) => file.relPath);
-    expect(files).toEqual(expect.arrayContaining([codebuddySettings, kimiConfig, ampSettings, warpMcp]));
+    expect(files).toContain(kimiConfig);
 
     await writeRel(root, kimiConfig, 'model = "kimi-b"\n[mcp]\n');
     const diff = await runCli(['diff', '--since-last', '--agent', 'all', '--root', root, '--json']);

@@ -11,7 +11,6 @@ import {
   type AllocatedSecretKey,
   type FreeTextSecret,
 } from '../scanners/sensitive';
-import type { Dirent } from 'node:fs';
 import {
   acquireLock,
   copyDirectorySafe,
@@ -23,6 +22,7 @@ import {
   writeTextFile,
 } from '../utils/fs';
 import type { AgentDockManifestV3, AgentDomain, DomainEntry } from '../manifest/types';
+import type { Dirent } from 'node:fs';
 import { PACKAGE_FORMAT_VERSION } from '../constants/format-versions';
 import { kindFromPath, parseStructured, stringifyStructured } from '../utils/config-format';
 import type { InstallPlan, InstallPlanEntry } from './exporter';

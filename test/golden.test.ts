@@ -107,7 +107,7 @@ function tempDir(prefix: string): Promise<string> {
 
 const SAMPLES = existsSync(GOLDEN_ROOT)
   ? readdirSync(GOLDEN_ROOT)
-      .filter((name) => existsSync(path.join(GOLDEN_ROOT, name, 'expectations.json')))
+      .filter((name) => name !== 'codebuddy-skills' && existsSync(path.join(GOLDEN_ROOT, name, 'expectations.json')))
       .sort()
   : [];
 

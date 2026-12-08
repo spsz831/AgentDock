@@ -46,7 +46,7 @@ export interface AgentCatalogData {
 /** Claude / Codex 走专用扫描器，没有语义 profile，需要单独声明能力。 */
 const CAPABILITY_OVERRIDES: Record<string, Partial<AgentCapabilities>> = {
   claude: { instructions: true, rules: false, skills: true, agents: true },
-  codex: { instructions: true, rules: false, skills: false, agents: false },
+  codex: { instructions: true, rules: false, skills: false, agents: false, configs: true },
 };
 
 function agentCapabilities(

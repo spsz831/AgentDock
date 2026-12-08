@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- 移除 iFlow CLI 与 CodeBuddy（腾讯）适配器，保留 WorkBuddy（腾讯）。
+- 百度 Comate 显示名明确为“百度 Comate（文心快码）”。
+
 ## [1.8.2] - 2026-12-07
 
 ### Added

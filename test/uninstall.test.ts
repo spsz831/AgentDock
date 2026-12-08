@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import YAML from 'yaml';
 import { runCli } from '../src/cli';
 
 async function createUninstallFixture() {
@@ -62,29 +61,12 @@ describe('cli uninstall — 语义化整文件合并', () => {
       model: 'gemini-2.5',
       mcpServers: { github: { command: 'npx' } },
     }, null, 2));
-    await writeRel(home, '.continue/config.yaml', [
-      'name: demo',
-      'version: 0.1.0',
-      'models:',
-      '  - provider: openai',
-      'mcpServers:',
-      '  context7:',
-      '    command: npx',
-      '',
-    ].join('\n'));
 
     // 目标机已有的用户配置：必须保留
     await writeRel(target, '.gemini/settings.json', JSON.stringify({
       theme: 'dark',
       mcpServers: { local: { command: 'node' } },
     }, null, 2));
-    await writeRel(target, '.continue/config.yaml', [
-      'userKey: keep-me',
-      'mcpServers:',
-      '  mine:',
-      '    command: node',
-      '',
-    ].join('\n'));
 
     await runCli(['scan', '--agent', 'all', '--root', home, '--out', path.join(root, 'scan'), '--json']);
     const exported = await runCli(['export', '--from-scan', path.join(root, 'scan', 'agentdock.scan.yml'), '--out', pkg, '--json']);
@@ -92,7 +74,7 @@ describe('cli uninstall — 语义化整文件合并', () => {
     return { root, home, pkg, target };
   }
 
-  it('YAML / JSON 整文件合并卸载后保留用户键，只移除包内容', async () => {
+  it('JSON 整文件合并卸载后保留用户键，只移除包内容', async () => {
     const { root, pkg, target } = await setup();
     try {
       expect((await runCli(['install', pkg, target, '--json'])).exitCode).toBe(0);
@@ -108,17 +90,6 @@ describe('cli uninstall — 语义化整文件合并', () => {
       expect(gemini.model).toBeUndefined();
       expect(gemini.mcpServers.github).toBeUndefined();
 
-      const cont = YAML.parse(await fs.readFile(path.join(target, '.continue/config.yaml'), 'utf8')) as {
-        userKey?: string;
-        name?: string;
-        models?: unknown;
-        mcpServers: Record<string, unknown>;
-      };
-      expect(cont.userKey).toBe('keep-me');
-      expect(cont.mcpServers.mine).toBeTruthy();
-      expect(cont.name).toBeUndefined();
-      expect(cont.models).toBeUndefined();
-      expect(cont.mcpServers.context7).toBeUndefined();
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }
@@ -137,8 +108,6 @@ describe('cli uninstall — 语义化整文件合并', () => {
       // 文件路径保留，但包写入的模型 / MCP 全部移除。
       const gemini = JSON.parse(await fs.readFile(path.join(freshTarget, '.gemini/settings.json'), 'utf8')) as Record<string, unknown>;
       expect(gemini).toEqual({});
-      const cont = YAML.parse(await fs.readFile(path.join(freshTarget, '.continue/config.yaml'), 'utf8'));
-      expect(cont ?? {}).toEqual({});
       // 语义扫描会把 .gemini/GEMINI.md 作为 memory 迁移；本例 home 没有该文件，确认未凭空创建。
       await expect(fs.access(path.join(home, '.gemini/GEMINI.md'))).rejects.toBeTruthy();
     } finally {

@@ -235,7 +235,6 @@ export async function planInstall(
   const installPlan = await readJsonFile<InstallPlan>(installPlanPath);
   const effectiveOverwrite = overwrite || installPlan.overwrite === true;
   const targetRoot = path.resolve(explicitTargetPath ?? installPlan.targetPath ?? './installed');
-
   const rawEntries: ResolvedEntry[] = [
     ...installPlan.sources.map((source) => ({
       from: safeResolveWithin(packageRoot, source.from, 'source.from'),

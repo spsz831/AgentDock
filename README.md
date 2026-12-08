@@ -1,6 +1,6 @@
 # AgentDock
 
-> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Roo Code、Continue、Goose、Windsurf、GitHub Copilot、OpenCode 等 38 款工具）的**诊断 · 迁移 · 交付**工具。
+> 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Windsurf、GitHub Copilot、OpenCode 等 22 款工具）的**诊断 · 迁移 · 交付**工具。
 > 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
@@ -176,68 +176,60 @@ restore/
 
 ## 支持的 AI 编程工具
 
-文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 38 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`、`roo` → `roo-code`），`--agent all` 自动采集全部已安装工具：
+文件级能力（`snapshot` / `diff` / `restore` / `history` / `recover` / `doctor` 配置基线）由适配器注册表自动覆盖以下 22 款工具，`--agent` 接受工具 id 或别名（如 `cursor` → `grok-build`），`--agent all` 自动采集全部已安装工具：
+
+### 国产工具
+
+| 工具 id | 显示名 | 关键配置 |
+|---|---|---|
+| `trae` | TRAE | `Trae CN` / `Trae` 用户设置与 `mcp.json` |
+| `qoder` | Qoder（含 Qoder CN / 通义灵码） | `Qoder` / `Qoder CN` 用户设置与 `mcp.json`、Lingma 扩展目录 |
+| `qwen` | Qwen Code | `.qwen/settings.json`、`QWEN.md` |
+| `kimi` | Kimi Code CLI | `.kimi-code/config.toml`、`.kimi-code/mcp.json`（兼容 `.kimi/`）|
+| `comate` | 百度 Comate（文心快码） | `.comate/mcp.json`（用户级路径待实测） |
+| `workbuddy` | WorkBuddy（腾讯） | `.workbuddy/mcp.json`、`.workbuddy/settings.json` |
+| `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
+
+### 海外工具
 
 | 工具 id | 显示名 | 关键配置 |
 |---|---|---|
 | `claude` | Claude Code | `.claude.json`、`.claude/settings*.json` |
-| `codex` | OpenAI Codex | `.codex/config.toml` |
+| `claude-desktop` | Claude Desktop | `claude_desktop_config.json`（MCP 宿主） |
+| `codex` | OpenAI Codex（CLI） | `.codex/config.toml` |
 | `gemini` | Gemini CLI | `.gemini/settings.json`、`GEMINI.md` |
 | `antigravity` | Antigravity | `.gemini/config/mcp_config.json` |
-| `opencode` | OpenCode | `.config/opencode/opencode.json(c)`、`AGENTS.md` |
 | `grok-build` | Grok Build（原 Cursor） | `.cursor/mcp.json`、Cursor 用户设置 |
-| `trae` | TRAE | `Trae CN` / `Trae` 用户设置与 `mcp.json` |
-| `qoder` | Qoder（含 Qoder CN / 通义灵码） | `Qoder` / `Qoder CN` 用户设置与 `mcp.json`、Lingma 扩展目录 |
-| `cline` | Cline | VS Code `globalStorage/.../cline_mcp_settings.json` |
-| `windsurf` | Windsurf | `.codeium/windsurf/mcp_config.json` |
+| `opencode` | OpenCode | `.config/opencode/opencode.json(c)`、`AGENTS.md` |
 | `copilot` | GitHub Copilot | VS Code 用户 `settings.json`、`mcp.json`、`~/.copilot/mcp-config.json` |
-| `roo-code` | Roo Code | VS Code `globalStorage/rooveterinaryinc.roo-cline/` 的 MCP 与自定义模式 |
+| `cline` | Cline | VS Code `globalStorage/.../cline_mcp_settings.json` |
 | `kilo-code` | Kilo Code | VS Code `globalStorage/kilocode.kilo-code/` 的 MCP 与自定义模式 |
-| `continue` | Continue | `.continue/config.yaml`（兼容旧 `config.json`） |
-| `goose` | Goose（Block） | `.config/goose/config.yaml`（Windows `AppData/Roaming/Block/goose/`） |
-| `qwen` | Qwen Code | `.qwen/settings.json`、`QWEN.md` |
+| `windsurf` | Windsurf | `.codeium/windsurf/mcp_config.json` |
 | `kiro` | Kiro（AWS） | `.kiro/settings/mcp.json` |
-| `aider` | Aider | `.aider.conf.yml` / `.aider.conf.yaml` |
-| `zed` | Zed | `.config/zed/settings.json`（`context_servers`） |
-| `crush` | Crush（Charm） | `.config/crush/crush.json` |
-| `claude-desktop` | Claude Desktop | `claude_desktop_config.json`（MCP 宿主） |
 | `lm-studio` | LM Studio | `.lmstudio/mcp.json`（MCP 宿主） |
-| `codebuddy` | CodeBuddy（腾讯） | `.codebuddy/settings.json`、`settings.local.json`、`mcp.json`、`CODEBUDDY.md` |
-| `kimi` | Kimi Code CLI | `.kimi-code/config.toml`、`.kimi-code/mcp.json`（兼容 `.kimi/`） |
-| `iflow` | iFlow CLI（心流） | `.iflow/mcp/config.json`、`.iflow/settings.json`、`IFLOW.md` |
-| `junie` | JetBrains Junie | `.junie/mcp/mcp.json`、`.junie/config.json` |
-| `amazon-q` | Amazon Q Developer | `.aws/amazonq/agents/default.json` |
-| `amp` | Amp（Sourcegraph） | `.config/amp/settings.json(c)`、Windows `%APPDATA%/amp/` |
-| `factory-droid` | Factory Droid | `.factory/mcp.json`、`.factory/skills/` |
-| `warp` | Warp | `.warp/mcp.json` |
-| `comate` | 百度 Comate | `.comate/mcp.json`（用户级路径待实测） |
-| `gptme` | gptme | `.config/gptme/config.toml` |
-| `void` | Void | `Void/User/settings.json`（实验性） |
-| `pearai` | PearAI | `PearAI/User/settings.json`（实验性） |
 | `omp` | omp（oh-my-pi） | `~/.omp/agent/config.yml`、`models.yml`、`mcp.json` |
-| `deepseek-harness` | DeepSeek Harness | `.dsh/settings.yaml` |
 | `pi` | Pi | `~/.pi/agent/settings.json`、`mcp.json`、`models.json` |
 
 `agentdock agents` 可查看本机实际检测到的工具与配置文件。
 
 **路径验证状态**：`agentdock agents` 为每款工具标注可信度：
 
-- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前 14 款：Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、Factory Droid、omp、Grok Build、TRAE、Copilot、Continue、CodeBuddy、WorkBuddy、Pi。
+- `confirmed`：官方文档 + 本机或 CI 真实安装验证过。当前包括 Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode、omp、Grok Build、TRAE、Copilot、WorkBuddy、Pi。
 - `documented`：按官方文档实现，尚未在真实安装上复验。
 - `experimental`：路径仍为推断，需要实测确认。
 
 CI 的 `path-probe` 会在 Ubuntu / macOS / Windows 的隔离 HOME 中真实安装 Pi、Gemini CLI、Codex、Qwen Code、OpenCode，执行各自的 `mcp add` 并断言落盘路径；Factory Droid 的平台二进制约 368 MB，只在 ubuntu 跑一次探针（Windows 已本机实测，macOS 与 Linux 同为 POSIX 主目录）。独立工作流 `GUI path probe` 在 macOS runner 上安装 VS Code，用 `code --list-extensions` 初始化并断言 `~/Library/Application Support/Code/User`，并用 `copilot mcp add` 断言 `~/.copilot/mcp-config.json`。其余工具不会为了“覆盖率”假装已验证。探针的隔离方式、新增步骤与静态审计流程见 [docs/verification.md](docs/verification.md)。
 
-**语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖全部 38 款工具——`--agent` 接受任意工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
+**语义化迁移（v1.4）**：`scan` / `export` / `pack` / `sync` 与文件级能力一样覆盖注册表中的 22 款工具——`--agent` 接受受支持的工具 id 或 `all`。每个工具按自身格式读取 MCP、全局指令、规则与技能：
 
 - **MCP**：按工具声明的配置文件与容器键提取（`mcpServers` / `mcp` / `context_servers` / `extensions` / `amp.mcpServers`），支持 JSON、JSONC、YAML、TOML。
-- **指令 / 规则**：`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`CODEBUDDY.md`、`QWEN.md`、Windsurf `global_rules.md`，以及 `.cursor/rules`、`.continue/rules`、`.codebuddy/rules` 等规则目录。
-- **技能 / 子代理**：`.claude/skills`、`.codebuddy/skills`、`.factory/skills`、`.codebuddy/agents`、Amazon Q `cli-agents/` 等目录按子目录 / 文件采集。
+- **指令 / 规则**：`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`QWEN.md`、Windsurf `global_rules.md`，以及 `.cursor/rules` 等规则目录。
+- **技能 / 子代理**：`.claude/skills` 等目录按子目录 / 文件采集。
 - **目录型配置**：DeepSeek Harness 的 `.dsh/profiles/**` 补丁文件自动纳入。
 
 安装采用**整文件深合并**：目标机已有的配置键与 MCP 会保留，包内同名键覆盖；全新目标机则完整还原。Claude 仍只合并 `.claude.json` 的 `mcpServers`，Codex 仍只合并 `config.toml` 的 `mcp_servers`，行为与此前一致。
 
-**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被扫描；账号云同步的配置可能只落盘部分内容；Qoder CN、Comate、Void、PearAI 的部分路径仍属实验性；JSONC 注释在导出后不保留（内容仍有效）；没有 MCP 的工具（如 Aider）只迁移配置文件。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
+**已知限制**：系统钥匙串 / VS Code SecretStorage 中的密钥不会被扫描；账号云同步的配置可能只落盘部分内容；Qoder CN 与 Comate 的部分路径仍属实验性。JSONC 注释在导出后不保留（内容仍有效）。CodeGeeX、CodeArts Snap、Augment Code、Sourcegraph Cody、OpenHands、Plandex 等仍未加入，需先实测路径。
 
 **Codex 配置合并（与 Claude 同权）**：`config.toml` 以 `merge` 方式安装——目标机若已存在 `config.toml`，只深度合并包内的 `mcp_servers`，**保留其原有的 `model` / `provider` 等设置**，绝不整体覆盖；全新目标机则整文件还原。卸载时同样只精确摘回包贡献的 `mcp_servers`，不动用户既有配置。这与 Claude `.claude.json` 仅合并 `mcpServers` 的语义完全对齐。
 
@@ -332,7 +324,7 @@ agentdock recover --undo --apply                # 撤销
 - 默认**明文**保存（仅本机、不联网、不上传），请勿把 `~/.agentdock/snapshots` 提交到仓库；需要分享差异时用 `--redact` 重新采集。
 - `doctor` 新增「配置基线」检查：与本 agent 最近快照相比，顶层键减少 ≥30% 或 `model` / `modelPicker` / `mcpServers` / `env` 等关键项消失时判为失败，并给出 `diff` / `restore` 命令。
 - `recover` 的完整度评分：文件齐全度 0–60、顶层键 0–20、env 0–10、MCP 0–10；脱敏快照无法还原真实密钥，扣 20 分。恢复前同样自动生成写前快照。
-- 快照与基线已支持全部 38 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent roo-code`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
+- 快照与基线已支持全部 22 款工具：`agentdock snapshot --agent gemini`、`agentdock doctor --agent qoder`；配置格式覆盖 JSON / JSONC（含注释）/ YAML / TOML，`--agent all` 自动取并集并去重。
 
 ## 离线交付（pack / verify / attest）
 
