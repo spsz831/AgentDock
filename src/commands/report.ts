@@ -3,6 +3,7 @@ import { doctorExitCode } from '../core/doctor';
 import { runReport } from '../core/report';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions, ReportData } from '../manifest/types';
+import { t } from '../i18n';
 import { toJsonError, toJsonLine } from '../utils/command-json';
 
 export async function runReportCommand(options: ParsedCliOptions = {}): Promise<CommandResult> {
@@ -28,18 +29,22 @@ export async function runReportCommand(options: ParsedCliOptions = {}): Promise<
       };
     }
 
+    const warnCount = report.checks.filter((check) => check.status === 'warn').length;
+    const failCount = report.checks.filter((check) => check.status === 'fail').length;
+    const passCount = report.checks.filter((check) => check.status === 'pass').length;
+    const mode = t(`report.mode.${report.mode}`);
     const lines = [
-      `Report (${report.mode})${report.agent ? ` agent=${report.agent}` : ''} — ${report.score}/100 (${report.grade})`,
-      report.summary,
-      `可迁移定义: ${report.inventory.totalEntries} 项 · 隔离机密: ${report.inventory.secretsCount} 个`,
-      ...report.checks.flatMap((check) => {
-        const checkLines: string[] = [`  [${check.status.toUpperCase()}] ${check.label} — ${check.detail}`];
-        if (check.remediation && check.status !== 'pass') {
-          checkLines.push(`    → 建议: ${check.remediation}`);
+      t('report.header', { mode, score: report.score, grade: report.grade }),
+      t('report.summary', { passed: passCount, warns: warnCount, fails: failCount }),
+      t('report.inventory', { entries: report.inventory.totalEntries, secrets: report.inventory.secretsCount }),
+      ...report.checks.filter((check) => check.status !== 'pass').flatMap((check) => {
+        const checkLines: string[] = [`  [${t(`report.status.${check.status}`)}] ${check.label}：${check.detail}`];
+        if (check.remediation) {
+          checkLines.push(t('report.remediation', { text: check.remediation }));
         }
         return checkLines;
       }),
-      ...(report.htmlPath ? [`html: ${report.htmlPath}`, `json: ${report.jsonPath}`] : []),
+      ...(report.htmlPath ? [t('report.html', { path: report.htmlPath }), t('report.json', { path: report.jsonPath! })] : []),
     ];
 
     return { exitCode: doctorExitCode(report), stdout: lines, stderr: [] };

@@ -6,6 +6,7 @@ import { computeReportScore, gradeForScore, runReport } from '../src/core/report
 import { renderReportHtml } from '../src/core/report-html';
 import { runReportCommand } from '../src/commands/report';
 import type { DoctorCheck, ReportData } from '../src/manifest/types';
+import { setLangForTest } from '../src/i18n';
 
 const tmpRoots: string[] = [];
 
@@ -46,6 +47,8 @@ async function makeClaudeHome(): Promise<string> {
 }
 
 afterEach(async () => {
+  delete process.env.AGENTDOCK_LANG;
+  setLangForTest();
   while (tmpRoots.length) {
     const dir = tmpRoots.pop()!;
     await fs.rm(dir, { recursive: true, force: true });
@@ -179,6 +182,22 @@ describe('report', () => {
     expect(report.healthy).toBe(true);
     expect(report.score).toBe(100);
     expect(report.checks.find((check) => check.id === 'ref-integrity')?.status).toBe('pass');
+  });
+
+  it('command: Chinese output summarizes passing checks and keeps actionable warnings', async () => {
+    const home = await makeTmp();
+    await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({}));
+    await writeFile(path.join(home, '.claude.json'), JSON.stringify({
+      mcpServers: { github: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } },
+    }));
+    setLangForTest('zh-CN');
+    const result = await runReportCommand({ agent: 'claude', root: home });
+    const output = result.stdout.join('\n');
+    expect(output).toContain('AgentDock 体检（本机）');
+    expect(output).toContain('检查通过');
+    expect(output).toContain('[提醒]');
+    expect(output).toContain('处理建议：');
+    expect(output).not.toContain('[通过]');
   });
 
   it('command: --json wraps the report in the standard JSON envelope', async () => {

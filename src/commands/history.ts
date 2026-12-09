@@ -38,6 +38,10 @@ function matchesAgent(entryAgent: SnapshotAgent, agent?: SnapshotAgent): boolean
   return entryAgent === agent || entryAgent === 'all';
 }
 
+function comparableSnapshot(entryAgent: SnapshotAgent, olderAgent: SnapshotAgent): boolean {
+  return entryAgent === olderAgent;
+}
+
 export async function runHistoryCommand(options: ParsedCliOptions = {}): Promise<CommandResult> {
   const root = options.root ?? defaultScanRoot();
 
@@ -69,6 +73,9 @@ export async function runHistoryCommand(options: ParsedCliOptions = {}): Promise
         files: entry.files,
         summary,
       }));
+      if (entry.baseline) {
+        lines.push(t('history.baselineHint'));
+      }
       for (const highlight of entry.highlights) {
         lines.push(t('history.highlight', { path: highlight }));
       }
@@ -94,7 +101,7 @@ async function buildEntries(
   const entries: SnapshotHistoryEntry[] = [];
   for (let index = 0; index < filtered.length; index += 1) {
     const item = filtered[index];
-    const older = filtered[index + 1];
+    const older = filtered.slice(index + 1).find((candidate) => comparableSnapshot(item.agent, candidate.agent));
     if (!older) {
       entries.push({
         id: item.id,

@@ -12,11 +12,11 @@ import type { CommandResult, ParsedCliOptions, RestorePlanEntry, RestoreResultDa
 import { toJsonError, toJsonLine } from '../utils/command-json';
 import { t } from '../i18n';
 
-const ACTION_LABELS: Record<RestorePlanEntry['action'], string> = {
-  create: 'CREATE   ',
-  overwrite: 'OVERWRITE',
-  skip: 'SKIP     ',
-};
+function actionLabel(action: RestorePlanEntry['action']): string {
+  if (action === 'create') return t('restore.actionCreate');
+  if (action === 'overwrite') return t('restore.actionOverwrite');
+  return t('restore.actionSkip');
+}
 
 function renderPlan(snapshot: LoadedSnapshot, entries: RestorePlanEntry[], applied: boolean, undo: boolean): string[] {
   const mode = applied ? t('restore.modeApply') : t('restore.modeDryRun');
@@ -24,9 +24,13 @@ function renderPlan(snapshot: LoadedSnapshot, entries: RestorePlanEntry[], appli
     undo
       ? t('restore.undoPlanHeader', { id: snapshot.meta.id, mode })
       : t('restore.planHeader', { id: snapshot.meta.id, mode }),
+    ...(!applied ? [t('restore.planHint')] : []),
   ];
   for (const entry of entries) {
-    lines.push(`  ${ACTION_LABELS[entry.action]} ${entry.relPath}`);
+    lines.push(`  ${actionLabel(entry.action)} ${entry.relPath}`);
+  }
+  if (entries.some((entry) => entry.action === 'skip')) {
+    lines.push(t('restore.skipHint'));
   }
   return lines;
 }

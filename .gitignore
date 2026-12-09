@@ -4,3 +4,7 @@ coverage/
 .tmp/
 *.log
 workspace/
+agentdock-package/
+agentdock-package.zip
+agentdock-scan/
+agentdock-report/

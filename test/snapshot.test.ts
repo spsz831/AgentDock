@@ -46,8 +46,12 @@ describe('cli snapshot', () => {
   it('默认明文采集关键配置文件并写入索引', async () => {
     const root = await makeHome('ad-snap-');
 
+    process.env.AGENTDOCK_LANG = 'zh-CN';
     const res = await runCli(['snapshot', '--root', root]);
+    delete process.env.AGENTDOCK_LANG;
     expect(res.exitCode).toBe(0);
+    expect(res.stdout.join('\n')).toContain('快照包含可直接读取的真实密钥');
+    expect(res.stdout.join('\n')).toContain('--redact');
 
     const id = await snapshotId(root);
     const metaPath = path.join(root, '.agentdock', 'snapshots', id, 'snapshot.json');
@@ -130,6 +134,12 @@ describe('cli restore', () => {
 
     const settingsPath = path.join(root, '.claude', 'settings.json');
     const originalSettings = await fs.readFile(settingsPath, 'utf8');
+    process.env.AGENTDOCK_LANG = 'zh-CN';
+    const unchangedPreview = await runCli(['restore', '--snapshot', id, '--root', root]);
+    delete process.env.AGENTDOCK_LANG;
+    expect(unchangedPreview.stdout.join('\n')).toContain('这只是预览，没有修改文件');
+    expect(unchangedPreview.stdout.join('\n')).toContain('无需恢复');
+
     await write(root, path.join('.claude', 'settings.json'), JSON.stringify({ broken: true }));
     await fs.rm(path.join(root, '.claude.json'));
 
@@ -213,6 +223,26 @@ describe('cli snapshot push/pull', () => {
 });
 
 describe('cli history', () => {
+  it('只与相同工具范围的上一份快照比较，避免 all 与单工具快照产生虚假大差异', async () => {
+    const root = await makeHome('ad-history-scope-');
+    await write(root, '.codex/config.toml', 'model = "gpt-test"\n');
+    await runCli(['snapshot', '--agent', 'all', '--root', root]);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await runCli(['snapshot', '--agent', 'codex', '--root', root]);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await write(root, '.claude.json', JSON.stringify({ ...JSON.parse(await fs.readFile(path.join(root, '.claude.json'), 'utf8')), theme: 'light' }));
+    await runCli(['snapshot', '--agent', 'all', '--root', root]);
+
+    const res = await runCli(['history', '--root', root, '--json']);
+    const entries = lastJson(res).data.entries;
+    expect(entries).toHaveLength(3);
+    expect(entries[0].agent).toBe('all');
+    expect(entries[0].changes).toEqual({ added: 1, removed: 0, modified: 0 });
+    expect(entries[1].agent).toBe('codex');
+    expect(entries[1].baseline).toBe(true);
+    expect(entries[2].baseline).toBe(true);
+  });
+
   it('按时间线输出每次快照相对上一份的变更摘要', async () => {
     const root = await makeHome('ad-history-');
     await runCli(['snapshot', '--root', root]);
@@ -240,12 +270,16 @@ describe('cli history', () => {
 
   it('无快照时输出空时间线', async () => {
     const root = await makeHome('ad-history-none-');
+    process.env.AGENTDOCK_LANG = 'en';
+    try {
+      const json = await runCli(['history', '--root', root, '--json']);
+      expect(lastJson(json).data.entries).toEqual([]);
 
-    const json = await runCli(['history', '--root', root, '--json']);
-    expect(lastJson(json).data.entries).toEqual([]);
-
-    const human = await runCli(['history', '--root', root]);
-    expect(human.stdout.join('\n')).toContain('No snapshots yet');
+      const human = await runCli(['history', '--root', root]);
+      expect(human.stdout.join('\n')).toContain('No snapshots yet');
+    } finally {
+      delete process.env.AGENTDOCK_LANG;
+    }
   });
 });
 
