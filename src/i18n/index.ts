@@ -2,7 +2,10 @@ import { loadConfig } from '../core/config';
 
 export type Lang = 'en' | 'zh-CN';
 
-const FALLBACK: Lang = 'en';
+/** 默认语言：未通过环境变量或配置指定时使用简体中文。 */
+const DEFAULT_LANG: Lang = 'zh-CN';
+/** 缺键兜底字典固定为英文（英文是完整来源），避免回退到非预期语言。 */
+const FALLBACK_DICT: Lang = 'en';
 
 /** User-facing strings. Machines read `--json` output, which is never localized. */
 const DICTIONARIES: Record<Lang, Record<string, string>> = {
@@ -296,13 +299,13 @@ function langFromEnv(): Lang | null {
   return normalizeLang(typeof process !== 'undefined' ? process.env.AGENTDOCK_LANG : undefined);
 }
 
-let currentLang: Lang = langFromEnv() ?? FALLBACK;
+let currentLang: Lang = langFromEnv() ?? DEFAULT_LANG;
 
 export function getLang(): Lang {
   return currentLang;
 }
 
-/** Resolve the active language. Environment overrides config; English is the fallback. */
+/** Resolve the active language. Environment overrides config; defaults to DEFAULT_LANG (zh-CN). */
 export async function initI18n(): Promise<void> {
   const envLang = langFromEnv();
   if (envLang) {
@@ -320,8 +323,8 @@ export async function initI18n(): Promise<void> {
 
 /** Translate a key with optional `{var}` interpolation. */
 export function t(key: string, vars?: Record<string, string | number>): string {
-  const dict = DICTIONARIES[currentLang] ?? DICTIONARIES[FALLBACK];
-  let str = dict[key] ?? DICTIONARIES[FALLBACK][key] ?? key;
+  const dict = DICTIONARIES[currentLang] ?? DICTIONARIES[FALLBACK_DICT];
+  let str = dict[key] ?? DICTIONARIES[FALLBACK_DICT][key] ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       str = str.replace(new RegExp(`\\{${name}\\}`, 'g'), String(value));
@@ -332,5 +335,5 @@ export function t(key: string, vars?: Record<string, string | number>): string {
 
 /** Test-only: force a language. */
 export function setLangForTest(lang?: Lang): void {
-  currentLang = lang ?? langFromEnv() ?? FALLBACK;
+  currentLang = lang ?? langFromEnv() ?? DEFAULT_LANG;
 }

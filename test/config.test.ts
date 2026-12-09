@@ -20,7 +20,7 @@ describe('cli config command', () => {
   it('lists unset defaults when no config file exists', async () => {
     const result = await runCli(['config', 'list']);
     expect(result.exitCode).toBe(0);
-    expect(result.stdout.some((l) => l.includes('agent = (unset)'))).toBe(true);
+    expect(result.stdout.some((l) => l.includes('agent = （未设置）'))).toBe(true);
   });
 
   it('sets and gets a value, persisting to disk', async () => {

@@ -17,10 +17,10 @@ afterEach(() => {
 });
 
 describe('i18n core', () => {
-  it('defaults to English when nothing is configured', () => {
+  it('defaults to zh-CN when nothing is configured', () => {
     setLangForTest();
-    expect(getLang()).toBe('en');
-    expect(t('install.complete', { path: '/x' })).toBe('Install completed: /x');
+    expect(getLang()).toBe('zh-CN');
+    expect(t('install.complete', { path: '/x' })).toBe('安装完成：/x');
   });
 
   it('switches to zh-CN via setLangForTest', () => {
@@ -30,7 +30,7 @@ describe('i18n core', () => {
   });
 
   it('interpolates variables and falls back for unknown keys', () => {
-    setLangForTest();
+    setLangForTest('en');
     expect(t('plan.summaryDryRun', { total: 3, conflicts: 1, hint: ' — use --overwrite to force' }))
       .toBe('3 entries, 1 conflict(s) — use --overwrite to force');
     expect(t('this.key.does.not.exist')).toBe('this.key.does.not.exist');
@@ -74,7 +74,7 @@ describe('i18n resolution precedence', () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
-  it('invalid config lang is ignored (falls back to en)', async () => {
+  it('invalid config lang is ignored (falls back to zh-CN)', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'agentdock-i18n3-'));
     const cfgPath = path.join(dir, 'config.json');
     process.env.AGENTDOCK_CONFIG = cfgPath;
@@ -82,7 +82,7 @@ describe('i18n resolution precedence', () => {
     // Write a raw config with an unsupported lang (setConfig would reject it, so write directly).
     await fs.writeFile(cfgPath, JSON.stringify({ lang: 'fr' }), 'utf8');
     await initI18n();
-    expect(getLang()).toBe('en');
+    expect(getLang()).toBe('zh-CN');
     delete process.env.AGENTDOCK_CONFIG;
     await fs.rm(dir, { recursive: true, force: true });
   });
