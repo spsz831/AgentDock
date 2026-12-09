@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.0] - 2026-12-09
+
+### Changed
+- `agentdock agents` 默认只显示本机找到配置的工具，输出更简洁，并提供检查与备份指引；使用 `--all` 可查看完整支持清单。
+
 ## [1.8.3] - 2026-12-08
 
 ### Added
