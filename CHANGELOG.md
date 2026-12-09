@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.2] - 2026-12-09
+
+### Changed
+- 默认输出语言改为简体中文：未设置 `AGENTDOCK_LANG` 或 `config lang` 时，人类可读输出使用中文。需要英文时运行 `agentdock config set lang en` 或设置 `AGENTDOCK_LANG=en`；`--json` 机器输出不受影响。
+
 ## [1.9.1] - 2026-12-09
 
 ### Changed
