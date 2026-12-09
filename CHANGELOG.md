@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.4] - 2026-12-09
+
+### Changed
+- `install --dry-run`、`diff`、`list --package`、`uninstall` 默认只输出结论摘要（新建/合并/冲突数量、各工具的条目计数），不再逐条刷屏；加 `--verbose` 才展开逐项明细。冲突项与被跳过的项仍默认显示，避免漏掉需要处理的内容。
+- `scan` 的人类可读输出改为中文，并调整为先给结论（已隔离密钥数）再给文件路径。
+- README 演示动图下补充说明：动图为流程示意，实际数量与文件名以本机为准，逐项明细用 `--verbose`。
+
 ## [1.9.3] - 2026-12-09
 
 ### Added
