@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.1] - 2026-12-09
+
+### Changed
+- `agentdock report` 默认输出改为中文体检摘要，只展开提醒项与需处理项；完整的逐项检查仍写入 HTML / JSON 报告。
+- `agentdock snapshot` 明确提示：默认快照可能包含可直接读取的真实密钥，请勿分享或提交，需要脱敏时使用 `--redact`。
+- `agentdock restore` 的恢复预览改用中文动作标签，并说明“无需恢复”表示目标文件与快照一致；dry-run 不会修改任何文件。
+
+### Fixed
+- `agentdock history` 只与相同工具范围的上一份快照比较，修复 `--agent all` 与单工具快照混排时误报数千条变更；起始快照标注为基线，避免误读。
+
 ## [1.9.0] - 2026-12-09
 
 ### Changed
