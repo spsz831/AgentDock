@@ -26,6 +26,33 @@ import { initI18n, t } from './i18n';
 import type { CommandResult, ParsedCliOptions } from './manifest/types';
 import pkg from '../package.json';
 
+/** 每个命令对应的用法说明 key，用于 `agentdock <命令> --help` 与 `agentdock help <命令>`。 */
+const COMMAND_USAGE: Record<string, string> = {
+  scan: 'scan.usage',
+  export: 'export.usage',
+  pack: 'pack.usage',
+  install: 'install.usage',
+  verify: 'verify.usage',
+  attest: 'attest.usage',
+  keygen: 'keygen.usage',
+  sign: 'sign.usage',
+  validate: 'validate.usage',
+  doctor: 'doctor.usage',
+  report: 'report.usage',
+  list: 'list.usage',
+  diff: 'diff.usage',
+  config: 'config.usage',
+  uninstall: 'uninstall.usage',
+  sync: 'sync.usage',
+  snapshot: 'snapshot.usage',
+  history: 'history.usage',
+  recover: 'recover.usage',
+  restore: 'restore.usage',
+  agents: 'agents.usage',
+  fix: 'fix.usage',
+  repair: 'repair.usage',
+};
+
 function parseCliOptions(args: string[]): { positionals: string[]; options: ParsedCliOptions } {
   const positionals: string[] = [];
   const options: ParsedCliOptions = {};
@@ -186,11 +213,22 @@ export async function runCli(args: string[]): Promise<CommandResult> {
   const [command, ...rest] = args;
 
   if (command === '--help' || command === '-h' || command === 'help') {
+    const targetUsage = rest[0] ? COMMAND_USAGE[rest[0]] : undefined;
+    if (targetUsage) {
+      return { exitCode: 0, stdout: [t(targetUsage), t('cli.help.agent')], stderr: [] };
+    }
     return {
       exitCode: 0,
-      stdout: [t('cli.usage'), t('cli.help.commands'), t('fix.help'), t('repair.help'), t('cli.help.docs')],
+      stdout: [t('cli.usage'), t('cli.help.commands'), t('cli.help.agent'), t('fix.help'), t('repair.help'), t('cli.help.docs')],
       stderr: [],
     };
+  }
+
+  if (command && (rest.includes('--help') || rest.includes('-h'))) {
+    const usageKey = COMMAND_USAGE[command];
+    if (usageKey) {
+      return { exitCode: 0, stdout: [t(usageKey), t('cli.help.agent')], stderr: [] };
+    }
   }
 
   if (command === '--version' || command === '-v' || command === 'version') {

@@ -27,4 +27,20 @@ describe('cli basics', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr.length).toBeGreaterThan(0);
   });
+
+  it('shows per-command usage for `<command> --help` instead of executing it', async () => {
+    const result = await runCli(['agents', '--help']);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.join('\n')).toContain('agentdock agents');
+    // 用法行 + 提示行，说明命令没有被执行。
+    expect(result.stdout.length).toBeLessThanOrEqual(2);
+  });
+
+  it('supports `help <command>`', async () => {
+    const result = await runCli(['help', 'doctor']);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.join('\n')).toContain('agentdock doctor');
+  });
 });

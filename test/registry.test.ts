@@ -77,6 +77,9 @@ describe('agent registry', () => {
     expect(output).toContain('omp');
     expect(output).not.toContain('Claude Code');
     expect(output).toContain('agentdock doctor --agent');
+    // 每行都带工具 id，便于直接用于 --agent。
+    expect(output).toMatch(/[（(]gemini[）)]/);
+    expect(output).toMatch(/[（(]omp[）)]/);
 
     const all = await runCli(['agents', '--root', root, '--all']);
     expect(all.exitCode).toBe(0);
