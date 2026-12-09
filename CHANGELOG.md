@@ -10,11 +10,14 @@ All notable changes to this project will be documented in this file.
 - 增加 Windows 本地启动器 `agentdock.cmd` 和 `npm run agentdock`，无需全局安装即可从源码运行 CLI。
 - `doctor` / `report` 的供应链修复建议指向统一的 `repair` 命令。
 
-## [Unreleased]
+## [1.8.4] - 2026-12-09
 
 ### Changed
 - 移除 iFlow CLI 与 CodeBuddy（腾讯）适配器，保留 WorkBuddy（腾讯）。
 - 百度 Comate 显示名明确为“百度 Comate（文心快码）”。
+- README 工具清单按国产与海外分组，并将同一厂商的工具放在一起。
+
+## [Unreleased]
 
 ## [1.8.2] - 2026-12-07
 
