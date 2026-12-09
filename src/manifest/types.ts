@@ -114,6 +114,8 @@ export interface ParsedCliOptions {
   overwrite?: boolean;
   dryRun?: boolean;
   json?: boolean;
+  /** `agents`: show tools without detected local configuration. */
+  all?: boolean;
   verbose?: boolean;
   writePath?: string;
   backup?: boolean;

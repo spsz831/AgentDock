@@ -62,19 +62,32 @@ describe('agent registry', () => {
     expect(() => normalizeAgentId('not-a-tool')).toThrow(/UNKNOWN_AGENT/);
   });
 
-  it('agentdock agents 列出全部工具并检测本机配置', async () => {
+  it('agentdock agents 默认只显示本机发现项，--all 显示完整目录', async () => {
     const root = await makeRoot('ad-agents-');
     const geminiPath = declaredPaths('gemini')[0];
     const ompPath = declaredPaths('omp')[0];
     await writeRel(root, geminiPath, JSON.stringify({ mcpServers: { demo: { command: 'npx' } } }));
     await writeRel(root, ompPath, 'model: omp-model\n');
 
-    const res = await runCli(['agents', '--root', root, '--json']);
+    const res = await runCli(['agents', '--root', root]);
     expect(res.exitCode).toBe(0);
-    const data = lastJson(res).data;
+    const output = res.stdout.join('\n');
+    expect(output).toMatch(/((本机|这台电脑上)找到|Found) 2/);
+    expect(output).toContain('Gemini CLI');
+    expect(output).toContain('omp');
+    expect(output).not.toContain('Claude Code');
+    expect(output).toContain('agentdock doctor --agent');
+
+    const all = await runCli(['agents', '--root', root, '--all']);
+    expect(all.exitCode).toBe(0);
+    expect(all.stdout.join('\n')).toContain('Claude Code');
+
+    const json = await runCli(['agents', '--root', root, '--json']);
+    expect(json.exitCode).toBe(0);
+    const data = lastJson(json).data;
     expect(data.supported).toBe(AGENT_ADAPTERS.length);
     expect(data.installed).toBe(2);
-
+    expect(data.agents).toHaveLength(AGENT_ADAPTERS.length);
     const installed = data.agents.filter((agent: any) => agent.installed).map((agent: any) => agent.id);
     expect(installed.sort()).toEqual(['gemini', 'omp']);
     const gemini = data.agents.find((agent: any) => agent.id === 'gemini');

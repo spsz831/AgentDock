@@ -44,6 +44,10 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       options.json = true;
       continue;
     }
+    if (arg === '--all') {
+      options.all = true;
+      continue;
+    }
     if (arg === '--verbose') {
       options.verbose = true;
       continue;

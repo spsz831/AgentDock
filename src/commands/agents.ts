@@ -114,30 +114,26 @@ export async function runAgentsCommand(options: ParsedCliOptions = {}): Promise<
       return { exitCode: 0, stdout: [toJsonLine('agents', true, data, [])], stderr: [] };
     }
 
-    const lines = [t('agents.header', { supported: data.supported, installed: data.installed, root })];
-    for (const agent of agents) {
+    const showAll = options.all === true;
+    const visibleAgents = showAll ? agents : agents.filter((agent) => agent.installed);
+    const lines = [t(showAll ? 'agents.headerAll' : 'agents.header', { supported: data.supported, installed: data.installed })];
+    if (visibleAgents.length === 0) {
+      lines.push(t('agents.noneFound'));
+    }
+    for (const agent of visibleAgents) {
+      const files = agent.configFiles.length;
       lines.push(t('agents.item', {
         id: agent.id,
         name: agent.displayName,
-        status: agent.installed ? t('agents.installed') : t('agents.notInstalled'),
-        level: t(`agents.verification.${agent.verification}`),
-        files: agent.configFiles.length,
+        status: agent.installed
+          ? t('agents.found', { files })
+          : t('agents.notFound'),
       }));
-      const caps = (Object.keys(agent.capabilities) as (keyof AgentCapabilities)[])
-        .filter((key) => agent.capabilities[key])
-        .map((key) => t(`agents.capability.${key}`))
-        .join(', ');
-      if (caps) {
-        lines.push(t('agents.capabilities', { caps }));
-      }
       if (agent.experimental) {
         lines.push(t('agents.note', { note: t('agents.experimental') }));
       }
-      if (agent.note) {
-        lines.push(t('agents.note', { note: agent.note }));
-      }
     }
-    lines.push(t('agents.hint'));
+    lines.push(t(showAll ? 'agents.hintAll' : 'agents.hint'));
     return { exitCode: 0, stdout: lines, stderr: [] };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
