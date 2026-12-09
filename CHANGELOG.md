@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.3] - 2026-12-09
+
+### Added
+- 新增 `agentdock <命令> --help` 与 `agentdock help <命令>`：显示该命令的用法，不再直接执行命令；覆盖全部命令。
+- 全局 `--help` 增加 `--agent` 说明：接受工具 id（如 `claude`、`codex`、`grok-build`）或 `all`。
+
+### Changed
+- `agentdock agents` 在每行显示工具 id（如 `Claude Code（claude）`），与末尾 `--agent <id>` 提示对应；末尾提示改为引用上方括号内的 id。
+
 ## [1.9.2] - 2026-12-09
 
 ### Changed
