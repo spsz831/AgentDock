@@ -13,16 +13,37 @@ const ACTION_LABEL: Record<UninstallAction, string> = {
   'skip-modified': 'SKIP(modified)',
 };
 
-function renderUninstall(targetPath: string, removed: UninstallEntry[], skipped: UninstallEntry[], dryRun: boolean): string[] {
+function renderUninstall(
+  targetPath: string,
+  removed: UninstallEntry[],
+  skipped: UninstallEntry[],
+  dryRun: boolean,
+  verbose = false,
+): string[] {
   const lines: string[] = [
     dryRun ? t('uninstall.dryRunHeader', { path: targetPath }) : t('uninstall.complete', { path: targetPath }),
   ];
-  for (const entry of [...removed, ...skipped]) {
+  // 默认只展开被跳过的项（需要用户注意）；`--verbose` 才逐项列出全部。
+  const visible = verbose ? [...removed, ...skipped] : skipped;
+  for (const entry of visible) {
     const label = ACTION_LABEL[entry.action];
     const note = entry.note ? `  (${entry.note})` : '';
     lines.push(`  ${label} ${entry.to}${note}`);
   }
-  lines.push(`  ${removed.length} removed, ${skipped.length} skipped`);
+  if (!verbose) {
+    const unmergeCount = removed.filter((entry) => entry.action === 'unmerge').length;
+    const removeCount = removed.length - unmergeCount;
+    if (unmergeCount > 0) {
+      lines.push(`  撤销配置合并 ${unmergeCount} 处`);
+    }
+    if (removeCount > 0) {
+      lines.push(`  移除文件/目录 ${removeCount} 个`);
+    }
+  }
+  lines.push(t('uninstall.summary', { removed: removed.length, skipped: skipped.length }));
+  if (!verbose) {
+    lines.push(t('uninstall.verboseHint'));
+  }
   return lines;
 }
 
@@ -80,7 +101,7 @@ export async function runUninstallCommand(
 
     return {
       exitCode: 0,
-      stdout: renderUninstall(result.targetPath, result.removed, result.skipped, result.dryRun),
+      stdout: renderUninstall(result.targetPath, result.removed, result.skipped, result.dryRun, options.verbose === true),
       stderr: [],
     };
   } catch (error) {

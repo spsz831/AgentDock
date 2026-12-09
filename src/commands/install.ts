@@ -54,7 +54,7 @@ export async function runInstallCommand(packagePath?: string, targetPath?: strin
       }
       return {
         exitCode: 0,
-        stdout: renderPlan(plan, 'dry-run'),
+        stdout: renderPlan(plan, 'dry-run', undefined, options.verbose === true),
         stderr: [],
       };
     }

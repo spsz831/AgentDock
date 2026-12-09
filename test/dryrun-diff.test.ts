@@ -47,7 +47,7 @@ describe('cli install --dry-run', () => {
     const { tempRoot, packageRoot } = await createDiffFixture();
     const targetRoot = path.join(tempRoot, 'target');
 
-    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run']);
+    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run', '--verbose']);
 
     expect(result.exitCode).toBe(0);
     // Nothing should be written to the target.
@@ -77,7 +77,7 @@ describe('cli install --dry-run', () => {
     await fs.mkdir(targetRoot, { recursive: true });
     await fs.writeFile(path.join(targetRoot, 'settings.json'), '{"changed":true}', 'utf8');
 
-    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run', '--overwrite']);
+    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run', '--overwrite', '--verbose']);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout.some((l) => l.includes('OVERWRITE') && l.includes('settings.json'))).toBe(true);
@@ -94,7 +94,7 @@ describe('cli install --dry-run', () => {
       'utf8',
     );
 
-    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run']);
+    const result = await runCli(['install', packageRoot, targetRoot, '--dry-run', '--verbose']);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout.some((l) => l.includes('adds mcpServers [github]'))).toBe(true);
@@ -106,7 +106,7 @@ describe('cli diff command', () => {
     const { tempRoot, packageRoot } = await createDiffFixture();
     const targetRoot = path.join(tempRoot, 'diff-target');
 
-    const result = await runCli(['diff', packageRoot, targetRoot]);
+    const result = await runCli(['diff', packageRoot, targetRoot, '--verbose']);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout.some((l) => l.includes('NEW') && l.includes('settings.json'))).toBe(true);

@@ -139,7 +139,7 @@ describe('cli uninstall command', () => {
     const targetRoot = path.join(tempRoot, 'target');
     await runCli(['install', packageRoot, targetRoot]);
 
-    const result = await runCli(['uninstall', packageRoot, targetRoot, '--dry-run']);
+    const result = await runCli(['uninstall', packageRoot, targetRoot, '--dry-run', '--verbose']);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout.some((l) => l.includes('REMOVE') && l.includes('settings.json'))).toBe(true);
@@ -158,7 +158,7 @@ describe('cli uninstall command', () => {
     expect(skip.stdout.some((l) => l.includes('SKIP(modified)') && l.includes('settings.json'))).toBe(true);
     await expect(fs.readFile(path.join(targetRoot, 'settings.json'), 'utf8')).resolves.toContain('changed');
 
-    const force = await runCli(['uninstall', packageRoot, targetRoot, '--force']);
+    const force = await runCli(['uninstall', packageRoot, targetRoot, '--force', '--verbose']);
     expect(force.stdout.some((l) => l.includes('REMOVE') && l.includes('settings.json'))).toBe(true);
     await expect(fs.access(path.join(targetRoot, 'settings.json'))).rejects.toBeTruthy();
   });

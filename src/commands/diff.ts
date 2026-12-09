@@ -133,7 +133,7 @@ export async function runDiffCommand(
 
     return {
       exitCode: 0,
-      stdout: renderPlan(plan, 'diff'),
+      stdout: renderPlan(plan, 'diff', undefined, options.verbose === true),
       stderr: [],
     };
   } catch (error) {

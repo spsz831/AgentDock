@@ -8,6 +8,8 @@
 
 ![AgentDock 3 分钟快速上手](https://raw.githubusercontent.com/spsz831/AgentDock/master/docs/assets/demo.gif)
 
+> 动图为流程示意。实际输出为中文摘要：工具数量、文件名与统计数字以本机为准；需要逐项明细时，在 `install` / `uninstall` / `list` / `diff` 后加 `--verbose`。
+
 ## 为什么需要 AgentDock
 
 你花几周调好的 AI 编码环境，换台机器就归零。现有办法都不靠谱：

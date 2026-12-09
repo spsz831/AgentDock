@@ -5,6 +5,7 @@ import { loadConfig } from '../core/config';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
+import { t } from '../i18n';
 import type { ScanReportData } from '../core/scan';
 
 export async function runScanCommand(options: ParsedCliOptions = {}): Promise<CommandResult> {
@@ -29,11 +30,11 @@ export async function runScanCommand(options: ParsedCliOptions = {}): Promise<Co
     return {
       exitCode: 0,
       stdout: [
-        `Scan complete (agent=${agent})`,
-        `manifest: ${report.manifestPath}`,
-        `env.example: ${report.envExamplePath}`,
-        `report: ${report.reportPath}`,
-        `secrets isolated: ${report.secretsCount}`,
+        t('scan.complete', { agent }),
+        t('scan.secrets', { count: report.secretsCount }),
+        t('scan.manifest', { path: report.manifestPath }),
+        t('scan.env', { path: report.envExamplePath }),
+        t('scan.report', { path: report.reportPath }),
       ],
       stderr: [],
     };

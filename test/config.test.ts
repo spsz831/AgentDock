@@ -60,6 +60,6 @@ describe('cli config command', () => {
     const out = path.join(path.dirname(tempFile), 'scan-out');
     const result = await runCli(['scan', '--root', path.dirname(tempFile), '--out', out]);
     expect(result.exitCode).toBe(0);
-    expect(result.stdout.some((l) => l.includes('agent=codex'))).toBe(true);
+    expect(result.stdout.some((l) => l.includes('codex'))).toBe(true);
   });
 });
