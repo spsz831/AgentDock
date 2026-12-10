@@ -232,3 +232,41 @@ describe('cli export command', () => {
     expect(installPlan.sources.length).toBeGreaterThan(0);
   });
 });
+
+describe('cli export --from-scan（单遍复制 + 可再生产物过滤）', () => {
+  it('跳过 .git / __pycache__ / *.pyc，二进制按字节直拷，文本仍然打码', async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), 'agentdock-export-onepass-'));
+    const skillDir = path.join(home, '.claude', 'skills', 'demo');
+    await fs.mkdir(path.join(skillDir, '.git'), { recursive: true });
+    await fs.mkdir(path.join(skillDir, '__pycache__'), { recursive: true });
+    await fs.mkdir(path.join(home, '.claude'), { recursive: true });
+
+    const rawToken = 'sk-live0123456789abcdefghij';
+    await fs.writeFile(path.join(skillDir, 'SKILL.md'), `# demo\ntoken: ${rawToken}\n`, 'utf8');
+    await fs.writeFile(path.join(skillDir, '.git', 'config'), '[core]\n', 'utf8');
+    await fs.writeFile(path.join(skillDir, '__pycache__', 'cache.pyc'), 'PYC', 'utf8');
+    const binary = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x0d, 0x01, 0x02]);
+    await fs.writeFile(path.join(skillDir, 'logo.png'), binary);
+    await fs.writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ model: 'demo' }), 'utf8');
+    await fs.writeFile(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: {} }), 'utf8');
+
+    const scanDir = path.join(home, 'scan-out');
+    const scan = await runCli(['scan', '--agent', 'claude', '--root', home, '--out', scanDir, '--json']);
+    expect(scan.exitCode).toBe(0);
+
+    const pkgDir = path.join(home, 'pkg-out');
+    const exported = await runCli(['export', '--from-scan', path.join(scanDir, 'agentdock.scan.yml'), '--out', pkgDir, '--json']);
+    expect(exported.exitCode).toBe(0);
+
+    const payloadSkill = path.join(pkgDir, 'payload', 'sources', '.claude', 'skills', 'demo');
+    const skillText = await fs.readFile(path.join(payloadSkill, 'SKILL.md'), 'utf8');
+    expect(skillText).not.toContain(rawToken);
+    expect(skillText).toContain('{{AGENTDOCK_CLAUDE_FREETEXT_');
+
+    await expect(fs.access(path.join(payloadSkill, '.git'))).rejects.toBeTruthy();
+    await expect(fs.access(path.join(payloadSkill, '__pycache__'))).rejects.toBeTruthy();
+
+    const copiedBinary = await fs.readFile(path.join(payloadSkill, 'logo.png'));
+    expect(copiedBinary.equals(binary)).toBe(true);
+  });
+});

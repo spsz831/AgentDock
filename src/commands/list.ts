@@ -4,7 +4,7 @@ import { resolveAgentAdapter } from '../agents/registry';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ListReportData, ParsedCliOptions } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
-import { t } from '../i18n';
+import { t, pick } from '../i18n';
 
 export async function runListCommand(options: ParsedCliOptions = {}): Promise<CommandResult> {
   const out = options.out ? path.resolve(options.out) : undefined;
@@ -26,18 +26,24 @@ export async function runListCommand(options: ParsedCliOptions = {}): Promise<Co
     }
 
     const lines: string[] = [];
-    lines.push(`清单（${report.mode}）：${report.project.name || '未命名'}`);
-    lines.push(report.summary);
+    lines.push(t('list.header', { mode: report.mode, name: report.project.name || pick('未命名', 'Untitled') }));
+    const agentIds = report.agents.map((info) => info.agent).join(' + ') || '—';
+    const totalEntries = report.agents.reduce((sum, info) => sum + info.totals.all, 0);
+    lines.push(
+      report.secretsCount > 0
+        ? t('list.summary', { agents: agentIds, count: totalEntries, secrets: report.secretsCount })
+        : t('list.summaryNoSecrets', { agents: agentIds, count: totalEntries }),
+    );
     for (const info of report.agents) {
       const title = resolveAgentAdapter(info.agent)?.displayName ?? info.agent;
       const parts = [
-        info.totals.mcp ? `MCP ${info.totals.mcp}` : '',
-        info.totals.skills ? `技能 ${info.totals.skills}` : '',
-        info.totals.agents ? `子代理 ${info.totals.agents}` : '',
-        info.totals.plugins ? `插件 ${info.totals.plugins}` : '',
-        info.totals.hooks ? `钩子 ${info.totals.hooks}` : '',
-        info.totals.memory ? `记忆 ${info.totals.memory}` : '',
-        info.totals.settings ? `设置 ${info.totals.settings}` : '',
+        info.totals.mcp ? t('list.part.mcp', { count: info.totals.mcp }) : '',
+        info.totals.skills ? t('list.part.skills', { count: info.totals.skills }) : '',
+        info.totals.agents ? t('list.part.agents', { count: info.totals.agents }) : '',
+        info.totals.plugins ? t('list.part.plugins', { count: info.totals.plugins }) : '',
+        info.totals.hooks ? t('list.part.hooks', { count: info.totals.hooks }) : '',
+        info.totals.memory ? t('list.part.memory', { count: info.totals.memory }) : '',
+        info.totals.settings ? t('list.part.settings', { count: info.totals.settings }) : '',
       ].filter(Boolean).join(' · ');
       lines.push(t('list.agentCounts', { name: title, total: info.totals.all, parts: parts || '—' }));
       if (options.verbose === true) {
@@ -50,12 +56,12 @@ export async function runListCommand(options: ParsedCliOptions = {}): Promise<Co
         lines.push(`    Settings: ${info.totals.settings ? info.settings.join(', ') : '—'}`);
       }
     }
-    lines.push(`  已隔离 ${report.secretsCount} 个机密`);
+    // 机密数量已包含在上方 summary 中，这里不再重复。
     if (report.installPlan && report.installPlan.length > 0) {
-      lines.push(`  安装计划：${report.installPlan.length} 条文件映射`);
+      lines.push(t('list.installPlan', { count: report.installPlan.length }));
     }
     if (report.reportPath) {
-      lines.push(`报告：${report.reportPath}`);
+      lines.push(t('list.reportPath', { path: report.reportPath }));
     }
     if (options.verbose !== true) {
       lines.push(t('list.verboseHint'));

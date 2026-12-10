@@ -2,10 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.9.5] - 2026-12-10
+## [1.9.6] - 2026-12-10
+
+### Added
+- **增量扫描索引**：`scan` / `doctor` / `report` 会把扫描结果按工具缓存到 `<root>/.agentdock/scan-index.json`，配置未变时直接复用，跳过重复读取与解析；指纹只覆盖扫描器实际读取的精确路径（按读取深度取样，不递归 `.claude/projects` 等运行态大目录），配置增删改会正确触发重扫；索引损坏或写入失败静默降级为全量扫描。
+- 新增 `--no-cache`（`scan` / `doctor` / `report`）：绕过索引强制全量扫描。
+- 新增 3 项增量索引回归测试：配置变化后重扫、`--no-cache` 不落盘、索引损坏降级重建。
 
 ### Fixed
-- 测试用例不再在系统 `%TEMP%` 目录留下残留：新增 `test/setup.ts`，为每个测试文件创建独立临时根目录并重定向 `TEMP/TMP/TMPDIR`，用例结束（含失败）时整目录清理；同时先解除测试创建的符号链接 / 目录联接，避免 Windows 下 `ENOTEMPTY` 导致清理中断。
+- `verify` 目录包缺 `agentdock.lock.json` 时先报错再读内容：错误路径从冷缓存下的 42 s 压到 ~80 ms；`readPackageContents` 目录遍历改为 8 路并发，目录包 verify 2.4 s → ~1.1 s。
+- `pack` 包内容只读一次：lock 哈希与 zip 组包共用同一份内存数据，取消“写完包 → 全量读一遍算哈希 → 再全量读一遍打 zip”；51 s → 17 s。
+- `pack --zip` 改用 deflate(8) 压缩（不可压缩文件回退 store，绝不比 store 更大），CRC32 改用原生 `zlib.crc32`：包体积 203 MB → 123 MB，pack 时间 17 s → ~13 s；旧版 store zip 仍可正常校验。
+
+### Changed
+- CLI 命令实现改为按需加载（动态 `import`）：`--version` / `--help` 从 330 ms 压到 65–83 ms，全部命令启动更轻；`--version` / `--help` 测试无回归。
+- `doctor` / `report` / `scan` 共享单一扫描缓存（`src/core/live-scan.ts`）：同一进程内每个工具只扫描一次，消除重复采集。
+- `doctor` 的运行态探测由全树遍历改为有界深度探测（live 模式限 3 层，产物/安装包仍全深度）：`doctor --agent claude` 6.4 s → ~1.0 s。
+- 泄露扫描跳过已知不可压缩/二进制文件，文件与条目双层并发，`findSecretLeaks` 增加文件级 + 行级前缀预筛：doctor 单次文本扫描大幅降低。
+- `export` 改为单遍复制：边读边判断文本/二进制，只打码有泄露文件，跳过 `.git` / `node_modules` / `__pycache__` / `*.pyc` 等可再生产物：79 s → ~6 s。
+- `list` 底部不再重复显示“已隔离 N 个机密”（已包含在顶部汇总中）；标题/汇总/分类标签改为中英文双语；`export` / `validate` 成功行双语；23 个命令均在 `--help` 中给出一行中文说明，不再只有 fix/repair 有说明。
+
+### Performance (real machine, local data)
+| 命令 | 优化前 | 优化后 |
+|---|---|---|
+| `--version` | 329–353 ms | ~70 ms |
+| `scan --agent all` | 381 ms | ~220 ms |
+| `doctor --agent claude` | 6,354 ms | ~1,050 ms |
+| `doctor --agent all` | 6,915–7,297 ms | ~1,020 ms |
+| `report --agent all` | 7,043–7,274 ms | ~1,050 ms |
+| `export`（203 MB） | 79,856 ms | ~5,000 ms |
+| `pack --zip` | 51,681 ms | ~17,000 ms |
+| `verify`（缺 lock） | 2,202 ms / 42 s（冷） | ~80 ms |
+| 包体积（203 MB 源）| 203 MB | 123 MB |
+
+## [1.9.5] - 2026-12-10
 
 ## [1.9.4] - 2026-12-09
 

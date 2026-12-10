@@ -32,7 +32,7 @@ describe('cli validate command', () => {
     const result = await runCli(['validate', manifestPath]);
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout.some((line) => line.includes('Manifest is valid'))).toBe(true);
+    expect(result.stdout.some((line) => line.includes('manifest 合法'))).toBe(true);
   });
 
   it('returns versioned json output for success', async () => {

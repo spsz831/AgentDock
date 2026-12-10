@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import packageJson from '../../package.json';
 import { readZip } from '../utils/zip';
-import { pathExists } from '../utils/fs';
+import { pathExists, mapWithConcurrency } from '../utils/fs';
 import {
   signaturePathFor,
   verifySignature,
@@ -97,6 +97,7 @@ export async function readPackageContents(targetPath: string): Promise<PackageCo
   }
 
   const files = new Map<string, Buffer>();
+  const relativePaths: string[] = [];
   async function walk(rel: string): Promise<void> {
     const dirents = await fs.readdir(path.join(resolved, rel), { withFileTypes: true });
     for (const dirent of dirents) {
@@ -104,11 +105,20 @@ export async function readPackageContents(targetPath: string): Promise<PackageCo
       if (dirent.isDirectory()) {
         await walk(childRel);
       } else if (dirent.isFile() && !isRuntimeLockFile(childRel)) {
-        files.set(childRel, await fs.readFile(path.join(resolved, childRel)));
+        relativePaths.push(childRel);
       }
     }
   }
   await walk('');
+
+  // 有界并发读取：一次几百 MB 的顺序读在 Windows 上会被单文件开销拖慢。
+  const loaded = await mapWithConcurrency(relativePaths, 8, async (rel) => ({
+    rel,
+    data: await fs.readFile(path.join(resolved, rel)),
+  }));
+  for (const { rel, data } of loaded) {
+    files.set(rel, data);
+  }
   return { kind: 'directory', files };
 }
 
@@ -138,12 +148,16 @@ export interface WritePackageLockInput {
 /**
  * 为已生成的安装包写 `agentdock.lock.json`：逐文件 SHA-256 + 聚合哈希。
  * lock 自身不参与哈希；`.agentdock*.lock` 运行时锁文件也不参与。
+ *
+ * `preloaded` 允许调用方（如 `pack`）复用已经读进内存的包内容，
+ * 避免"写完包 → 再全量读一遍 → 再读一遍打 zip"的重复 IO。
  */
 export async function writePackageLock(
   packageDir: string,
   input: WritePackageLockInput,
+  preloaded?: PackageContents,
 ): Promise<{ lock: PackageLock; lockPath: string }> {
-  const contents = await readPackageContents(packageDir);
+  const contents = preloaded ?? await readPackageContents(packageDir);
   const files: PackageLockFileEntry[] = [];
   for (const rel of [...contents.files.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (rel === PACKAGE_LOCK_FILENAME) {
@@ -228,6 +242,12 @@ export async function verifyPackage(
   signaturePath?: string,
 ): Promise<VerifyResult> {
   const resolved = path.resolve(targetPath);
+  // 目录包先确认 lock 存在再读内容：否则"忘记 pack"这种常见错误要先把整个包
+  // （动辄几百 MB、几千个文件）读完才报错。
+  if (!resolved.toLowerCase().endsWith('.zip')
+    && !(await pathExists(path.join(resolved, PACKAGE_LOCK_FILENAME)))) {
+    throw new Error(`VERIFY_LOCK_MISSING: ${resolved} 缺少 ${PACKAGE_LOCK_FILENAME}（请先执行 agentdock pack）`);
+  }
   const contents = await readPackageContents(resolved);
   const lockBuf = contents.files.get(PACKAGE_LOCK_FILENAME);
   if (!lockBuf) {

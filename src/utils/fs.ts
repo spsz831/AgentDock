@@ -199,6 +199,84 @@ export async function writeJsonFile(targetPath: string, data: unknown): Promise<
   await fs.rename(tmpPath, targetPath);
 }
 
+/**
+ * 已知的二进制扩展名：这些文件不做文本扫描（正则不可能命中），导出时按字节直拷。
+ * 只收录"确定不承载可读文本"的格式，避免误判导致漏检或漏迁移。
+ */
+const BINARY_EXTENSIONS = new Set([
+  '.ttf', '.otf', '.woff', '.woff2',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.avif',
+  '.pdf', '.zip', '.gz', '.tgz', '.7z', '.rar', '.tar',
+  '.i8', '.bin', '.dat', '.pack', '.idx',
+  '.exe', '.dll', '.so', '.dylib', '.node', '.wasm', '.class', '.jar',
+  '.mp4', '.mov', '.avi', '.mkv', '.mp3', '.wav', '.flac', '.ogg',
+  '.pyc', '.pyo', '.sqlite', '.sqlite3', '.db',
+]);
+
+/** 按扩展名判断是否为二进制文件。 */
+export function isBinaryPath(targetPath: string): boolean {
+  return BINARY_EXTENSIONS.has(path.extname(targetPath).toLowerCase());
+}
+
+/**
+ * 无扩展名或扩展名未知时的兜底判断：前 4 KB 出现 NUL 字节即视为二进制。
+ * 只读取调用方已拿到的 buffer，不额外产生 IO。
+ */
+export function looksBinary(buffer: Buffer): boolean {
+  const limit = Math.min(buffer.length, 4096);
+  for (let index = 0; index < limit; index += 1) {
+    if (buffer[index] === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 可再生产物：VCS 元数据、依赖目录、解释器/测试缓存。
+ * 它们不影响迁移后的可用性，但会显著放大包体积与每文件开销。
+ */
+const REGENERABLE_DIRS = new Set([
+  '.git', '.hg', '.svn',
+  'node_modules', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache',
+  '.venv', 'venv', '.tox',
+]);
+const REGENERABLE_FILES = new Set(['.DS_Store', 'Thumbs.db']);
+
+/** 目录项是否属于"可再生产物"（导出时跳过）。 */
+export function isRegenerableEntry(name: string, isDirectory: boolean): boolean {
+  if (isDirectory) {
+    return REGENERABLE_DIRS.has(name);
+  }
+  return REGENERABLE_FILES.has(name) || name.endsWith('.pyc') || name.endsWith('.pyo');
+}
+
+/**
+ * 受控并发 map：保持返回顺序不变，同时在飞的任务数不超过 `limit`。
+ * 用于把"逐文件 IO"的串行等待换成有界并发（文件打开数受控）。
+ */
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  if (items.length === 0) {
+    return results;
+  }
+  let cursor = 0;
+  const size = Math.max(1, Math.min(limit, items.length));
+  const workers = Array.from({ length: size }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await fn(items[index], index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 /** 二进制版原子写：tmp + rename。 */
 export async function writeBinaryFile(targetPath: string, data: Buffer, mode?: number): Promise<void> {
   await ensureDirectory(path.dirname(targetPath));

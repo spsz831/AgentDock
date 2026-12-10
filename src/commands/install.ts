@@ -15,7 +15,7 @@ export async function runInstallCommand(packagePath?: string, targetPath?: strin
           'install',
           false,
           { packagePath, targetPath: targetPath ?? null, overwrite: options.overwrite === true },
-          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, 'Usage: agentdock install <packagePath> [targetPath] [--overwrite]')],
+          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, t('install.usage'))],
         )],
         stderr: [],
       };
@@ -24,7 +24,7 @@ export async function runInstallCommand(packagePath?: string, targetPath?: strin
     return {
       exitCode: 1,
       stdout: [],
-      stderr: ['Usage: agentdock install <packagePath> [targetPath] [--overwrite]'],
+      stderr: [t('install.usage')],
     };
   }
 

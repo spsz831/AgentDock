@@ -17,7 +17,7 @@ export async function runScanCommand(options: ParsedCliOptions = {}): Promise<Co
     : (config.out ? path.resolve(config.out) : path.resolve('agentdock-scan'));
 
   try {
-    const { report } = await runScan({ agent, root, out });
+    const { report } = await runScan({ agent, root, out, noCache: options.noCache });
 
     if (options.json === true) {
       return {

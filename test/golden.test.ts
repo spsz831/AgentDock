@@ -198,9 +198,13 @@ describe.each(SAMPLES)('golden sample: %s', (sampleName: string) => {
       expect(install.exitCode).toBe(0, install.stderr.join('\n'));
 
       // 还原后的文件集合与原物一致
+      // `.agentdock/` 是 AgentDock 自身的状态目录（扫描索引 / 快照），
+      // 不属于用户 AI 配置，install 不应还原它，因此对比时忽略。
+      const ignoreOwnState = (rel: string): boolean => !rel.startsWith('.agentdock/');
       const homeFiles = await walkFiles(home);
       const targetFiles = await walkFiles(target);
-      expect([...targetFiles.keys()].sort(), '还原文件集合').toEqual([...homeFiles.keys()].sort());
+      expect([...targetFiles.keys()].filter(ignoreOwnState).sort(), '还原文件集合')
+        .toEqual([...homeFiles.keys()].filter(ignoreOwnState).sort());
 
       // 每个文件语义一致（JSON/TOML parse 后 deep-equal，纯文本逐字节）
       for (const [rel, targetContent] of targetFiles) {

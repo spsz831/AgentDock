@@ -273,3 +273,38 @@ describe('doctor', () => {
     });
   });
 });
+
+describe('doctor run-state 探测', () => {
+  it('live：技能目录里的运行态文件仍能被发现（有界深度，不再全树遍历）', async () => {
+    const home = await makeTempDir('doc-runstate-');
+    await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ theme: 'dark' }));
+    await writeFile(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: {} }));
+    await writeFile(path.join(home, '.claude', 'skills', 'demo', 'SKILL.md'), '# demo\n');
+    // 运行态文件挂在技能目录下（第 3 层：.claude / skills / demo / auth.json）
+    await writeFile(path.join(home, '.claude', 'skills', 'demo', 'auth.json'), '{"token":"x"}');
+
+    const report = await runDoctor({ agent: 'claude', root: home });
+    const check = report.checks.find((c) => c.id === 'run-state');
+    expect(check).toBeTruthy();
+    expect(check?.findings.some((f) => f.path.endsWith('auth.json'))).toBe(true);
+  });
+
+  it('live：深层只读缓存目录不会拖慢扫描（大目录被剪枝）', async () => {
+    const home = await makeTempDir('doc-runstate-fast-');
+    await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ theme: 'dark' }));
+    await writeFile(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: {} }));
+    // 模拟 ~/.claude/plugins 下的海量文件：不应被 node 逐层遍历
+    await Promise.all(
+      Array.from({ length: 60 }, (_, i) =>
+        writeFile(path.join(home, '.claude', 'plugins', 'market', `skill-${i}`, 'SKILL.md'), '# vendored\n'),
+      ),
+    );
+
+    const started = Date.now();
+    const report = await runDoctor({ agent: 'claude', root: home });
+    const elapsed = Date.now() - started;
+    expect(report.healthy).toBe(true);
+    // 有界探测：超过 3 层的内容不再下钻，几百个文件也应是毫秒级
+    expect(elapsed).toBeLessThan(3000);
+  });
+});

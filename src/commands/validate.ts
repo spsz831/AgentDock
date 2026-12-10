@@ -3,6 +3,7 @@ import type { ParsedCliOptions } from '../manifest/types';
 import { validateManifest } from '../manifest/validate';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import { toJsonError, toJsonLine } from '../utils/command-json';
+import { t } from '../i18n';
 
 export interface CommandResult {
   exitCode: number;
@@ -53,7 +54,7 @@ export async function runValidateCommand(manifestPath?: string, options: ParsedC
 
     return {
       exitCode: 0,
-      stdout: [`Manifest is valid: ${loaded.path}`],
+      stdout: [t('validate.valid', { path: loaded.path })],
       stderr: [],
     };
   } catch (error) {

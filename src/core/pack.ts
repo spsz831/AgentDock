@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { exportFromScan } from './scan-export';
-import { readPackageContents, sha256Buffer, writePackageLock } from './package-lock';
+import { PACKAGE_LOCK_FILENAME, readPackageContents, sha256Buffer, writePackageLock } from './package-lock';
 import { createZip } from '../utils/zip';
 import { writeBinaryFile } from '../utils/fs';
 
@@ -39,19 +39,25 @@ export async function packFromScan(options: PackOptions): Promise<PackResult> {
     overwrite: options.overwrite,
   });
 
+  // 包内容只读一次：lock 与 zip 共用同一份内存数据，
+  // 避免"写完包 → 全量读一遍算哈希 → 再全量读一遍打 zip"。
+  const contents = await readPackageContents(exported.outputPath);
+
   const { lock, lockPath } = await writePackageLock(exported.outputPath, {
     manifestPath,
     manifestSha256,
-  });
+  }, contents);
 
   let zipPath: string | undefined;
   let zipEntryCount: number | undefined;
   if (options.zip) {
     const trimmed = exported.outputPath.replace(/[\\/]+$/, '');
     zipPath = `${trimmed}.zip`;
-    const contents = await readPackageContents(trimmed);
-    await writeBinaryFile(zipPath, createZip(contents.files));
-    zipEntryCount = contents.files.size;
+    // lock 是最后写出的：从磁盘读回（体积小），确保 zip 里就是刚生成的那一份。
+    const zipFiles = new Map(contents.files);
+    zipFiles.set(PACKAGE_LOCK_FILENAME, await fs.readFile(lockPath));
+    await writeBinaryFile(zipPath, createZip(zipFiles));
+    zipEntryCount = zipFiles.size;
   }
 
   return {

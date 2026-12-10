@@ -13,9 +13,12 @@ import {
 } from '../scanners/sensitive';
 import {
   acquireLock,
-  copyDirectorySafe,
   copyFileSafe,
   ensureDirectory,
+  isBinaryPath,
+  isRegenerableEntry,
+  looksBinary,
+  mapWithConcurrency,
   pathExists,
   releaseLock,
   writeJsonFile,
@@ -153,40 +156,104 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
     };
     const toFrom = (diskRel: string): string => `payload/sources/${diskRel}`;
 
+    const COPY_CONCURRENCY = 8;
+
+    /** 按字节直拷（目标目录先建好）；目录 payload 本来就不是原子写，与 fs.cp 行为一致。 */
+    async function copyFilePlain(source: string, target: string): Promise<void> {
+      await ensureDirectory(path.dirname(target));
+      await fs.copyFile(source, target);
+    }
+
     /**
-     * Walk a copied directory and mask (or re-inject, when `env` is set)
-     * leaked secret tokens in every text file. Skips files with no leak and
-     * no placeholder so binaries / clean files are never rewritten.
+     * 单遍复制：边读边判断"文本还是二进制"，需要打码（或注入 env）才改写，
+     * 其余直接按字节复制。
+     *
+     * 之前是"整树复制 + 再遍历读一遍打码"，在 Windows 上第二次全量读取
+     * （5.4k 新建文件、200+ MB）往往比复制本身还慢；顺带跳过可再生产物
+     * （.git / node_modules / __pycache__ / *.pyc），减少包体积与每文件开销。
      */
-    async function processDirectoryTexts(dir: string, agent: string): Promise<void> {
-      let entries: Dirent[];
-      try {
-        entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const entry of entries) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          await processDirectoryTexts(full, agent);
-          continue;
-        }
-        let content: string;
+    async function copyDirectoryMasked(sourceRoot: string, targetRoot: string, agent: string): Promise<void> {
+      const files: { abs: string; rel: string }[] = [];
+      const visited = new Set<string>();
+
+      async function walk(dir: string, relBase: string): Promise<void> {
+        let realDir: string;
         try {
-          content = await fs.readFile(full, 'utf8');
+          realDir = await fs.realpath(dir);
         } catch {
-          continue; // unreadable / binary — leave untouched
+          return;
         }
+        if (visited.has(realDir)) {
+          return; // 符号链接成环
+        }
+        visited.add(realDir);
+
+        let entries: Dirent[];
+        try {
+          entries = await fs.readdir(dir, { withFileTypes: true });
+        } catch {
+          return;
+        }
+        for (const entry of entries) {
+          const abs = path.join(dir, entry.name);
+          const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            if (isRegenerableEntry(entry.name, true)) {
+              continue;
+            }
+            await walk(abs, rel);
+            continue;
+          }
+          if (entry.isSymbolicLink()) {
+            // 与原实现（fs.cp dereference:true）一致：跟随链接，目录继续下钻。
+            let stat;
+            try {
+              stat = await fs.stat(abs);
+            } catch {
+              continue;
+            }
+            if (stat.isDirectory()) {
+              await walk(abs, rel);
+              continue;
+            }
+          }
+          if (isRegenerableEntry(entry.name, false)) {
+            continue;
+          }
+          files.push({ abs, rel });
+        }
+      }
+
+      await walk(sourceRoot, '');
+
+      await mapWithConcurrency(files, COPY_CONCURRENCY, async ({ abs, rel }) => {
+        const target = path.join(targetRoot, rel);
+        if (isBinaryPath(abs)) {
+          await copyFilePlain(abs, target);
+          return;
+        }
+        let buffer: Buffer;
+        try {
+          buffer = await fs.readFile(abs);
+        } catch {
+          return;
+        }
+        if (looksBinary(buffer)) {
+          await copyFilePlain(abs, target);
+          return;
+        }
+        const content = buffer.toString('utf8');
         const hasLeak = findSecretLeaks(content).length > 0;
         const hasPlaceholder = env ? /\{\{AGENTDOCK_[A-Z0-9_]+\}\}/.test(content) : false;
         if (!hasLeak && !hasPlaceholder) {
-          continue;
+          await copyFilePlain(abs, target);
+          return;
         }
         const out = env
           ? injectSecretsInText(maskSecretsInText(content, agent, freeTextSecrets), env)
           : maskSecretsInText(content, agent, freeTextSecrets);
-        await writeTextFile(full, out);
-      }
+        await writeTextFile(target, out);
+      });
     }
 
     for (const [agentName, domain] of Object.entries(manifest.agents) as [string, AgentDomain | undefined][]) {
@@ -247,10 +314,9 @@ export async function exportFromScan(options: ScanExportOptions): Promise<ScanEx
         let mergeKeys: string[] | undefined;
 
         if (kind === 'directory') {
-          // recursive copy (skill dirs), then mask/inject any leaked
-          // tokens inside the copied text files (prevents plaintext riding into the package)
-          await copyDirectorySafe(entry.path, targetDisk);
-          await processDirectoryTexts(targetDisk, agent);
+          // 单遍复制：文本文件边读边打码（或注入 env），二进制与干净文件按字节直拷；
+          // 顺带跳过 .git / node_modules / __pycache__ 等可再生产物。
+          await copyDirectoryMasked(entry.path, targetDisk, agent);
         } else if (entry.kind === 'settings') {
           const format = kindFromPath(entry.path);
           if (format === 'text') {

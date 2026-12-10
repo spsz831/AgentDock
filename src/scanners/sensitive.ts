@@ -84,9 +84,23 @@ export function isSensitiveEntry(name: string, value: unknown): boolean {
  * (skills/agents/memory/hooks/plugins) verbatim. `doctor` uses this to catch
  * real tokens that would otherwise ride along on `export`.
  */
+/**
+ * 快速预筛（文件级 + 行级）：只有出现这些前缀（或 `Bearer`）时，才可能命中
+ * `SECRET_VALUE_PATTERNS` / Bearer 规则。扫描 100 MB 级文本时，"逐行切分 +
+ * 逐 token 试 7 个正则"是绝对的 CPU 热点，先用一次线性正则把不可能命中的文件
+ * 和行挡掉，结果集合完全不变（无前缀则任何模式都不可能匹配）。
+ */
+const SECRET_PREFILTER = /sk-|gh[pousr]_|xox[baprs]-|eyJ|AKIA|glpat-|AIza|bearer/i;
+
 export function findSecretLeaks(text: string): string[] {
+  if (!SECRET_PREFILTER.test(text)) {
+    return [];
+  }
   const found = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
+    if (!SECRET_PREFILTER.test(line)) {
+      continue;
+    }
     const tokens = line.split(/[\s"'`=,:;(){}[\]<>]+/).filter(Boolean);
     for (const token of tokens) {
       if (token.length < 8) {

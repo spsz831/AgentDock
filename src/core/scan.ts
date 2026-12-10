@@ -1,12 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
-import { scanClaude } from '../scanners/claude-scanner';
-import { scanCodex } from '../scanners/codex-scanner';
-import { scanAgentSemantic } from '../scanners/semantic-scanner';
 import { renderEnvExample } from '../scanners/sensitive';
 import { AGENT_ADAPTERS, normalizeAgentId, resolveAgentAdapter } from '../agents/registry';
-import { agentSemanticProfile } from '../agents/semantic';
+import { NullScanCache, ScanCache, scanAgentById } from './live-scan';
+import { createPersistentScanIndex } from './scan-index';
 import type { AgentDockManifestV3, AgentDomain, SecretEntry } from '../manifest/types';
 import { ensureDirectory, writeTextFile } from '../utils/fs';
 
@@ -19,6 +17,8 @@ export interface ScanOptions {
   root: string;
   /** Output directory for generated artifacts. */
   out: string;
+  /** 跳过增量索引，强制全量扫描。 */
+  noCache?: boolean;
 }
 
 export interface ScanReportData {
@@ -123,25 +123,6 @@ export interface ScanOutput {
   report: ScanReportData;
 }
 
-async function scanOne(agentId: string, root: string): Promise<{
-  domain: AgentDomain;
-  secrets: SecretEntry[];
-  skipped: string[];
-  notes: string[];
-}> {
-  if (agentId === 'claude') {
-    return scanClaude(root);
-  }
-  if (agentId === 'codex') {
-    return scanCodex(root);
-  }
-  const profile = agentSemanticProfile(agentId);
-  if (!profile) {
-    return { domain: emptyDomain(), secrets: [], skipped: [], notes: [`${agentId} 暂无语义化配置`] };
-  }
-  return scanAgentSemantic(root, profile, agentId);
-}
-
 export async function runScan(options: ScanOptions): Promise<ScanOutput> {
   const agents: AgentDockManifestV3['agents'] = {};
   const secrets: SecretEntry[] = [];
@@ -153,8 +134,19 @@ export async function runScan(options: ScanOptions): Promise<ScanOutput> {
     ? AGENT_ADAPTERS.map((adapter) => adapter.id)
     : [normalizeAgentId(options.agent, false)];
 
+  // 统一的扫描入口（与 doctor / report 共用同一套"哪个工具用哪个扫描器"的逻辑）。
+  // --no-cache 跳过持久化索引，每次全量扫描；否则复用上次结果。
+  const scans: ScanCache = options.noCache === true
+    ? new NullScanCache((agentId) => scanAgentById(options.root, agentId))
+    : await createPersistentScanIndex(options.root);
+
   for (const agentId of agentIds) {
-    const result = await scanOne(agentId, options.root);
+    const result = await scans.scan(agentId) ?? {
+      domain: emptyDomain(),
+      secrets: [],
+      skipped: [],
+      notes: [`${agentId} 暂无语义化配置`],
+    };
     const total = domainTotal(result.domain);
     // `all` 模式下跳过本机未安装 / 无定义的工具，避免产出 30 多个空域。
     if (options.agent === 'all' && total === 0) {
@@ -166,6 +158,8 @@ export async function runScan(options: ScanOptions): Promise<ScanOutput> {
     notes.push(...result.notes);
     counts[agentId] = countDomain(result.domain);
   }
+
+  await scans.persist();
 
   const manifest: AgentDockManifestV3 = {
     version: 3,

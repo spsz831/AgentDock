@@ -158,6 +158,8 @@ export interface ParsedCliOptions {
   ifChanged?: boolean;
   /** `doctor`：与指定快照（id / 路径）做团队基线偏离检查。 */
   baseline?: string;
+  /** `scan` / `doctor` / `report`：跳过增量索引，强制全量扫描。 */
+  noCache?: boolean;
 }
 
 export interface CommandResult {

@@ -97,7 +97,7 @@ export async function runDiffCommand(
           'diff',
           false,
           { packagePath: null, targetPath: targetPath ?? null, overwrite: options.overwrite === true },
-          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, 'Usage: agentdock diff <packagePath> [targetPath] [--overwrite]')],
+          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, t('diff.usage'))],
         )],
         stderr: [],
       };
@@ -105,7 +105,7 @@ export async function runDiffCommand(
     return {
       exitCode: 1,
       stdout: [],
-      stderr: ['Usage: agentdock diff <packagePath> [targetPath] [--overwrite]'],
+      stderr: [t('diff.usage')],
     };
   }
 

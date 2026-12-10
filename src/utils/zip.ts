@@ -2,8 +2,13 @@ import zlib from 'node:zlib';
 
 /**
  * 极简 zip 读写（无第三方依赖）。
- * 写入固定使用 store（不压缩），读取支持 store(0) 与 deflate(8)。
+ *
+ * 写入使用 deflate(8) 压缩可压缩内容，对二进制/已压缩文件回退 store(0)，
+ * 并自动选取较小的那个（绝不比 store 更大）。读取支持 store(0) 与 deflate(8)。
  * 仅面向 AgentDock 同步 bundle（文本/小文件），不支持 zip64、加密与分卷。
+ *
+ * 注意：产出采用固定的 DOS 时间（1980-01-01），保证同内容产物字节一致，
+ * 便于 lock 文件与 zip 之间做校验。
  */
 
 const EOCD_SIG = 0x06054b50;
@@ -13,24 +18,26 @@ const LOCAL_SIG = 0x04034b50;
 const DOS_TIME = 0;
 const DOS_DATE = 0x0021;
 
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
+const DEFLATE_LEVEL = 6;
 
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (const byte of buf) {
-    crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+/** 已知不可再压缩的扩展名：直接 store，省掉 deflate CPU。 */
+const STORED_EXTENSIONS = new Set([
+  '.ttf', '.otf', '.woff', '.woff2',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.avif',
+  '.pdf', '.zip', '.gz', '.tgz', '.7z', '.rar', '.tar',
+  '.i8', '.bin', '.dat', '.pack', '.idx',
+  '.exe', '.dll', '.so', '.dylib', '.node', '.wasm', '.class', '.jar',
+  '.mp4', '.mov', '.avi', '.mkv', '.mp3', '.wav', '.flac', '.ogg',
+  '.pyc', '.pyo', '.sqlite', '.sqlite3', '.db',
+]);
+
+function shouldDeflate(name: string): boolean {
+  const ext = name.slice(name.lastIndexOf('.')).toLowerCase();
+  return !STORED_EXTENSIONS.has(ext);
+}
+
+export function crc32(buf: Buffer): number {
+  return zlib.crc32(buf);
 }
 
 /** 把若干文件打成 zip；key 为 posix 相对路径。 */
@@ -46,37 +53,53 @@ export function createZip(entries: Map<string, Buffer>): Buffer {
     const nameBuf = Buffer.from(name, 'utf8');
     const crc = crc32(data);
 
+    // 先尝试 deflate；若收益不足（或文件不可压缩），则回退 store，绝不比 store 更大。
+    let method = 0; // store
+    let payload = data;
+    if (shouldDeflate(name)) {
+      let compressed: Buffer;
+      try {
+        compressed = zlib.deflateRawSync(data, { level: DEFLATE_LEVEL });
+      } catch {
+        compressed = data;
+      }
+      if (compressed.length < data.length) {
+        method = 8;
+        payload = compressed;
+      }
+    }
+
     const local = Buffer.alloc(30);
     local.writeUInt32LE(LOCAL_SIG, 0);
     local.writeUInt16LE(20, 4); // version needed
-    local.writeUInt16LE(0, 6); // flags
-    local.writeUInt16LE(0, 8); // method: store
+    local.writeUInt16LE(method === 8 ? 8 : 0, 6); // flags: bit 3 = deflate used
+    local.writeUInt16LE(method, 8); // method
     local.writeUInt16LE(DOS_TIME, 10);
     local.writeUInt16LE(DOS_DATE, 12);
     local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
+    local.writeUInt32LE(payload.length, 18); // compressed size
+    local.writeUInt32LE(data.length, 22);   // uncompressed size
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28); // extra len
-    locals.push(local, nameBuf, data);
+    locals.push(local, nameBuf, payload);
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(CENTRAL_SIG, 0);
     central.writeUInt16LE(20, 4); // version made by
     central.writeUInt16LE(20, 6); // version needed
-    central.writeUInt16LE(0, 8);
-    central.writeUInt16LE(0, 10); // method
+    central.writeUInt16LE(method === 8 ? 8 : 0, 8); // general purpose flag bit 3
+    central.writeUInt16LE(method, 10); // method
     central.writeUInt16LE(DOS_TIME, 12);
     central.writeUInt16LE(DOS_DATE, 14);
     central.writeUInt32LE(crc, 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
+    central.writeUInt32LE(payload.length, 20); // compressed size
+    central.writeUInt32LE(data.length, 24);   // uncompressed size
     central.writeUInt16LE(nameBuf.length, 28);
     // extra/comment/disk/intAttr/extAttr 均为 0
     central.writeUInt32LE(offset, 42);
     centrals.push(central, nameBuf);
 
-    offset += 30 + nameBuf.length + data.length;
+    offset += 30 + nameBuf.length + payload.length;
   }
 
   const centralStart = offset;

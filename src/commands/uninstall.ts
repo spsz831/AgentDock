@@ -60,7 +60,7 @@ export async function runUninstallCommand(
           'uninstall',
           false,
           { packagePath: null, targetPath: targetPath ?? null, dryRun: options.dryRun === true, force: options.force === true },
-          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, 'Usage: agentdock uninstall <packagePath> [targetPath] [--force] [--dry-run]')],
+          [toJsonError(COMMAND_ERROR_CODES.UNKNOWN_ERROR, t('uninstall.usage'))],
         )],
         stderr: [],
       };
@@ -68,7 +68,7 @@ export async function runUninstallCommand(
     return {
       exitCode: 1,
       stdout: [],
-      stderr: ['Usage: agentdock uninstall <packagePath> [targetPath] [--force] [--dry-run]'],
+      stderr: [t('uninstall.usage')],
     };
   }
 

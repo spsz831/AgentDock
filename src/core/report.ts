@@ -3,12 +3,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
 import { runDoctor } from './doctor';
+import { NullScanCache, ScanCache, scanAgentById } from './live-scan';
+import { createPersistentScanIndex } from './scan-index';
 import { renderReportHtml } from './report-html';
-import { scanClaude } from '../scanners/claude-scanner';
-import { scanCodex } from '../scanners/codex-scanner';
-import { scanAgentSemantic } from '../scanners/semantic-scanner';
 import { AGENT_ADAPTERS } from '../agents/registry';
-import { agentSemanticProfile } from '../agents/semantic';
 import { ensureDirectory, pathExists, writeJsonFile, writeTextFile } from '../utils/fs';
 import type {
   AgentDockManifestV3,
@@ -35,6 +33,8 @@ export interface ReportOptions {
   out?: string;
   /** `default` = plain health report; `xinchuang` = add heuristic localization checks. */
   profile?: ReportProfile;
+  /** 跳过增量索引，强制全量扫描。 */
+  noCache?: boolean;
 }
 
 // ===== inventory =====
@@ -68,7 +68,7 @@ function makeInventory(agents: ReportInventoryAgent[], secretsCount: number): Re
   };
 }
 
-async function inventoryLive(agentFilter: string, root: string): Promise<ReportInventory> {
+async function inventoryLive(agentFilter: string, root: string, scans: ScanCache): Promise<ReportInventory> {
   const agents: ReportInventoryAgent[] = [];
   let secretsCount = 0;
 
@@ -77,17 +77,8 @@ async function inventoryLive(agentFilter: string, root: string): Promise<ReportI
     : [agentFilter];
 
   for (const agentId of agentIds) {
-    let scan: { domain: AgentDomain; secrets: unknown[] } | undefined;
-    if (agentId === 'claude') {
-      scan = await scanClaude(root);
-    } else if (agentId === 'codex') {
-      scan = await scanCodex(root);
-    } else {
-      const profile = agentSemanticProfile(agentId);
-      if (profile) {
-        scan = await scanAgentSemantic(root, profile, agentId);
-      }
-    }
+    // 与 doctor 共享同一份扫描：report 不再为清单重复采集一次。
+    const scan = await scans.scan(agentId);
     if (!scan) {
       continue;
     }
@@ -118,13 +109,12 @@ function inventoryFromManifest(manifest: AgentDockManifestV3, agentFilter: strin
   return makeInventory(agents, manifest.secrets?.length ?? 0);
 }
 
-async function inventoryFromScan(scanPath: string, agentFilter: string): Promise<ReportInventory> {
+async function readScanManifest(scanPath: string): Promise<AgentDockManifestV3 | null> {
   const manifestPath = path.resolve(scanPath);
   if (!(await pathExists(manifestPath))) {
-    return makeInventory([], 0);
+    return null;
   }
-  const manifest = YAML.parse(await fs.readFile(manifestPath, 'utf8')) as AgentDockManifestV3;
-  return inventoryFromManifest(manifest, agentFilter);
+  return YAML.parse(await fs.readFile(manifestPath, 'utf8')) as AgentDockManifestV3;
 }
 
 async function inventoryFromPackage(pkgDir: string, agentFilter: string): Promise<ReportInventory> {
@@ -285,8 +275,10 @@ export async function runReport(options: ReportOptions): Promise<ReportData> {
   let extraChecks: DoctorCheck[] = [];
 
   if (options.fromScan) {
-    base = await runDoctor({ agent, fromScan: options.fromScan });
-    inventory = await inventoryFromScan(options.fromScan, agent);
+    // 一次解析，doctor 与清单共用同一份 manifest（不再各读一遍）。
+    const manifest = await readScanManifest(options.fromScan);
+    base = await runDoctor({ agent, fromScan: options.fromScan, manifest: manifest ?? undefined });
+    inventory = manifest ? inventoryFromManifest(manifest, agent) : makeInventory([], 0);
     if (profile === 'xinchuang') {
       extraChecks = [xinchuangManualCheck('scan')];
     }
@@ -298,8 +290,13 @@ export async function runReport(options: ReportOptions): Promise<ReportData> {
     }
   } else {
     const root = options.root ?? os.homedir();
-    base = await runDoctor({ agent, root });
-    inventory = await inventoryLive(agent, root);
+    // doctor 与清单共享同一份扫描结果：同一进程内每个工具只扫描一次。
+    const scans: ScanCache = options.noCache === true
+      ? new NullScanCache((agentId) => scanAgentById(root, agentId))
+      : await createPersistentScanIndex(root);
+    base = await runDoctor({ agent, root, scans });
+    inventory = await inventoryLive(agent, root, scans);
+    await scans.persist();
     if (profile === 'xinchuang') {
       extraChecks = await xinchuangChecks(root);
     }

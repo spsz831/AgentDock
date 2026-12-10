@@ -166,6 +166,7 @@ restore/
 | `snapshot` | 采集关键配置文件为本地快照；`list` 查看历史，`--redact` 打码，`--if-changed` 无变化跳过；`push` / `pull` 经共享目录（如内网 Git）分发快照 | `agentdock snapshot --redact` · `agentdock snapshot push ./git-repo` |
 | `history` | 快照时间线：每次变化一行摘要（新增 / 删除 / 修改数量 + 关键路径） | `agentdock history` |
 | `repair` | 汇总本机诊断与可安全自动修复项；默认预览，`--apply` 写入并复诊断 | `agentdock repair --apply` |
+| `fix` | 只处理供应链版本固定：预览未带版本的 `npx -y` / `uvx` 命令，`--apply` 写入前自动创建快照 | `agentdock fix --apply` |
 | `recover` | 按完整度评分列出快照候选并恢复最完整的一份；默认 dry-run，`--apply` 写入，支持 `--undo` | `agentdock recover --apply` |
 | `restore` | 从快照恢复配置：默认 dry-run，`--apply` 才写入；写前自动生成写前快照，`--undo --apply` 可回滚 | `agentdock restore --snapshot latest --apply` |
 | `config` | 管理 AgentDock 自身配置（`agent` / `out` / `env` 默认值），存于 `~/.agentdock/config.json` | `agentdock config set agent codex` |

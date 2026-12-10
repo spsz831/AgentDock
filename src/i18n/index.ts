@@ -11,11 +11,32 @@ const FALLBACK_DICT: Lang = 'en';
 const DICTIONARIES: Record<Lang, Record<string, string>> = {
   en: {
     'cli.usage': 'Usage: agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents|fix|repair> [path]',
-    'cli.help.commands': 'Commands: scan, export, pack, install, verify, attest, keygen, sign, validate, doctor, report, list, diff, config, uninstall, sync, snapshot, history, recover, restore, agents, fix, repair',
     'cli.help.docs': 'Docs: https://github.com/spsz831/AgentDock#readme',
+    'cli.cmd.scan': 'scan: capture your local AI tool configs, isolate secrets, write a portable manifest',
+    'cli.cmd.export': 'export: turn a scan into a portable package (masked by default)',
+    'cli.cmd.pack': 'pack: export plus a per-file SHA-256 lock, optionally --zip',
+    'cli.cmd.install': 'install: restore a package onto a target (--dry-run previews only)',
+    'cli.cmd.verify': 'verify: check a package against its lock file',
+    'cli.cmd.attest': 'attest: write an audit sheet (inventory, secrets, integrity, supply chain)',
+    'cli.cmd.keygen': 'keygen: generate an Ed25519 signing key (private key stays local)',
+    'cli.cmd.sign': 'sign: detached-sign a package lock file',
+    'cli.cmd.validate': 'validate: check that a manifest is valid',
+    'cli.cmd.doctor': 'doctor: health-check an environment or package, with fix advice',
+    'cli.cmd.report': 'report: build a shareable health report (HTML + JSON)',
+    'cli.cmd.list': 'list: list captured MCP / skills / subagents and more',
+    'cli.cmd.diff': 'diff: compare a package with the current machine (writes nothing)',
+    'cli.cmd.config': 'config: manage AgentDock defaults (agent, out, env)',
+    'cli.cmd.uninstall': 'uninstall: remove what a package installed, safely',
+    'cli.cmd.sync': 'sync: pull / push / status across machines (dry-run by default)',
+    'cli.cmd.snapshot': 'snapshot: create, list, push or pull config snapshots',
+    'cli.cmd.history': 'history: snapshot timeline, one summary line per change',
+    'cli.cmd.recover': 'recover: rank snapshots by completeness and restore the best one',
+    'cli.cmd.restore': 'restore: restore configs from a snapshot (dry-run by default)',
+    'cli.cmd.agents': 'agents: list supported tools and what was found on this machine',
+    'cli.cmd.fix': 'fix: pin unversioned npx / uvx commands (--apply writes)',
+    'cli.cmd.repair': 'repair: sum up diagnostics and preview or apply safe fixes',
     'cli.help.agent': 'Tip: --agent accepts a tool id (e.g. claude, codex, grok-build) or all; run `agentdock agents` to list ids on this machine.',
     'cli.version': 'agentdock {version}',
-    'fix.help': 'fix: preview or pin unversioned npx / uvx packages; use --apply to write and create a snapshot',
     'fix.usage': 'Usage: agentdock fix [--agent <id|all>] [--root <dir>] [--apply] [--json]',
     'scan.usage': 'Usage: agentdock scan [--agent <id|all>] [--root <dir>] --out <dir> [--json]',
     'export.usage': 'Usage: agentdock export --from-scan <scan.yml> --out <dir> [--env <file>] [--overwrite]',
@@ -28,7 +49,6 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'uninstall.usage': 'Usage: agentdock uninstall <packageDir|package.zip> <targetDir> [--dry-run]',
     'keygen.usage': 'Usage: agentdock keygen [--key <file>]',
     'repair.usage': 'Usage: agentdock repair [--agent <id|all>] [--root <dir>] [--apply] [--json]',
-    'repair.help': 'repair: check common problems and preview safe fixes; interactive terminals ask before changing files, non-interactive runs preview only; --apply executes directly and --json prints machine-readable output',
     'repair.prompt': 'Apply the listed safe fixes now? Type y to continue, or press Enter to cancel [y/N] ',
     'repair.previewOnly': 'No files were changed. Use --apply to execute in non-interactive mode.',
     'pack.usage': 'Usage: agentdock pack --from-scan <scan.yml> --out <dir> [--zip] [--env <file>] [--overwrite]',
@@ -151,6 +171,21 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'plan.verboseHint': '  Add --verbose to list every entry.',
     'list.agentCounts': '  {name}: {total} items ({parts})',
     'list.verboseHint': 'Tip: add --verbose to list every name and path.',
+    'list.header': 'Inventory ({mode}): {name}',
+    'list.summary': 'Captured {agents}: {count} definitions, {secrets} secrets isolated',
+    'list.summaryNoSecrets': 'Captured {agents}: {count} definitions',
+    'list.part.mcp': 'MCP {count}',
+    'list.part.skills': 'skills {count}',
+    'list.part.agents': 'subagents {count}',
+    'list.part.plugins': 'plugins {count}',
+    'list.part.hooks': 'hooks {count}',
+    'list.part.memory': 'memory {count}',
+    'list.part.settings': 'settings {count}',
+    'list.installPlan': '  install plan: {count} file mappings',
+    'list.reportPath': 'Report: {path}',
+    'export.complete': 'Export completed: {path}',
+    'export.completeFromScan': 'Export from scan completed: {path}',
+    'validate.valid': 'Manifest is valid: {path}',
     'uninstall.summary': '  {removed} removed, {skipped} skipped',
     'uninstall.verboseHint': 'Tip: add --verbose to list every entry.',
     'scan.complete': 'Scan complete (agent={agent})',
@@ -170,11 +205,32 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
   },
   'zh-CN': {
     'cli.usage': '用法：agentdock <scan|export|pack|install|verify|attest|keygen|sign|validate|doctor|report|list|diff|config|uninstall|sync|snapshot|history|recover|restore|agents|fix|repair> [path]',
-    'cli.help.commands': '命令：scan、export、pack、install、verify、attest、keygen、sign、validate、doctor、report、list、diff、config、uninstall、sync、snapshot、history、recover、restore、agents、fix、repair',
     'cli.help.docs': '文档：https://github.com/spsz831/AgentDock#readme',
+    'cli.cmd.scan': 'scan：扫描本机 AI 工具配置，隔离密钥，产出可迁移清单',
+    'cli.cmd.export': 'export：把扫描结果打成可迁移包（默认打码）',
+    'cli.cmd.pack': 'pack：export + 逐文件哈希锁文件，可加 --zip',
+    'cli.cmd.install': 'install：从包还原到目标机（--dry-run 只预览）',
+    'cli.cmd.verify': 'verify：按 lock 校验包是否被改动',
+    'cli.cmd.attest': 'attest：生成审计清单（资产、密钥、完整性、供应链）',
+    'cli.cmd.keygen': 'keygen：生成 Ed25519 签名密钥（私钥只留本机）',
+    'cli.cmd.sign': 'sign：对包的 lock 文件做分离签名',
+    'cli.cmd.validate': 'validate：校验 manifest 是否合法',
+    'cli.cmd.doctor': 'doctor：体检环境或安装包，并给出修复建议',
+    'cli.cmd.report': 'report：生成可分享的健康报告（HTML + JSON）',
+    'cli.cmd.list': 'list：列出已捕获的 MCP / 技能 / 子代理等清单',
+    'cli.cmd.diff': 'diff：对比包内容与目标机现状（不写文件）',
+    'cli.cmd.config': 'config：管理 AgentDock 自身默认值（agent、out、env）',
+    'cli.cmd.uninstall': 'uninstall：按记录安全卸载包安装的内容',
+    'cli.cmd.sync': 'sync：多机 pull / push / status 同步（默认只预览）',
+    'cli.cmd.snapshot': 'snapshot：创建、列出、推送或拉取配置快照',
+    'cli.cmd.history': 'history：快照时间线，每次变化一行摘要',
+    'cli.cmd.recover': 'recover：按完整度挑最完整的快照并恢复',
+    'cli.cmd.restore': 'restore：从快照恢复配置（默认只预览）',
+    'cli.cmd.agents': 'agents：列出支持的工具与本机检测结果',
+    'cli.cmd.fix': 'fix：固定未带版本的 npx / uvx（--apply 才写入）',
+    'cli.cmd.repair': 'repair：汇总诊断，预览或执行安全修复',
     'cli.help.agent': '提示：--agent 接受工具 id（如 claude、codex、grok-build）或 all；运行 `agentdock agents` 可查看本机工具 id。',
     'cli.version': 'agentdock {version}',
-    'fix.help': 'fix：预览并固定 npx / uvx 包版本；使用 --apply 写入，写入前自动创建快照',
     'fix.usage': '用法：agentdock fix [--agent <工具id|all>] [--root <目录>] [--apply] [--json]',
     'scan.usage': '用法：agentdock scan [--agent <工具id|all>] [--root <目录>] --out <目录> [--json]',
     'export.usage': '用法：agentdock export --from-scan <scan.yml> --out <目录> [--env <文件>] [--overwrite]',
@@ -187,7 +243,6 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'uninstall.usage': '用法：agentdock uninstall <包目录|包.zip> <目标目录> [--dry-run]',
     'keygen.usage': '用法：agentdock keygen [--key <文件>]',
     'repair.usage': '用法：agentdock repair [--agent <工具id|all>] [--root <目录>] [--apply] [--json]',
-    'repair.help': 'repair：用中文检查常见问题并预览可自动处理项；交互终端会先询问，非交互环境只预览；--apply 直接执行，--json 输出机器可读结果',
     'repair.prompt': '要现在自动处理上面列出的项目吗？输入 y 继续，直接回车取消 [y/N] ',
     'repair.previewOnly': '目前没有修改任何文件。确认预览内容后，可使用 --apply 执行修改。',
     'pack.usage': '用法：agentdock pack --from-scan <scan.yml> --out <目录> [--zip] [--env <文件>] [--overwrite]',
@@ -313,6 +368,21 @@ const DICTIONARIES: Record<Lang, Record<string, string>> = {
     'plan.verboseHint': '  加 --verbose 可查看逐项清单。',
     'list.agentCounts': '  {name}：{total} 项（{parts}）',
     'list.verboseHint': '提示：加 --verbose 可查看具体名称与路径。',
+    'list.header': '清单（{mode}）：{name}',
+    'list.summary': '已捕获 {agents} 环境，共 {count} 项定义，隔离 {secrets} 个机密',
+    'list.summaryNoSecrets': '已捕获 {agents} 环境，共 {count} 项定义',
+    'list.part.mcp': 'MCP {count}',
+    'list.part.skills': '技能 {count}',
+    'list.part.agents': '子代理 {count}',
+    'list.part.plugins': '插件 {count}',
+    'list.part.hooks': '钩子 {count}',
+    'list.part.memory': '记忆 {count}',
+    'list.part.settings': '设置 {count}',
+    'list.installPlan': '  安装计划：{count} 条文件映射',
+    'list.reportPath': '报告：{path}',
+    'export.complete': '导出完成：{path}',
+    'export.completeFromScan': '导出完成（来自扫描）：{path}',
+    'validate.valid': 'manifest 合法：{path}',
     'uninstall.summary': '  共移除 {removed} 项，跳过 {skipped} 项',
     'uninstall.verboseHint': '提示：加 --verbose 可查看逐项清单。',
     'scan.complete': '扫描完成（工具范围：{agent}）',
@@ -351,6 +421,15 @@ export function getLang(): Lang {
   return currentLang;
 }
 
+/**
+ * 就地双语文本：`zh` 用于中文，`en` 用于英文。
+ * 适合大段说明（如 doctor 的检查项与修复建议），把它们留在使用处的上下文里，
+ * 比在字典里维护上百个一次性 key 更易读。
+ */
+export function pick(zh: string, en: string): string {
+  return currentLang === 'en' ? en : zh;
+}
+
 /** Resolve the active language. Environment overrides config; defaults to DEFAULT_LANG (zh-CN). */
 export async function initI18n(): Promise<void> {
   const envLang = langFromEnv();
@@ -358,13 +437,16 @@ export async function initI18n(): Promise<void> {
     currentLang = envLang;
     return;
   }
+  let resolved: Lang | null = null;
   try {
     const cfg = await loadConfig();
-    const cfgLang = normalizeLang(cfg.lang);
-    if (cfgLang) currentLang = cfgLang;
+    resolved = normalizeLang(cfg.lang);
   } catch {
-    // keep env/default
+    // fall back to default
   }
+  // Always resolve deterministically so a previously forced language (e.g. from an
+  // earlier invocation or test) does not leak into the current run.
+  currentLang = resolved ?? DEFAULT_LANG;
 }
 
 /** Translate a key with optional `{var}` interpolation. */

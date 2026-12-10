@@ -10,6 +10,8 @@
  * 中启用，不在 doctor 的 live 体检里重复报警。
  */
 
+import { pick } from '../i18n';
+
 export type AttestRiskLevel = 'high' | 'medium' | 'low';
 
 export interface AttestRisk {
@@ -73,7 +75,10 @@ export function inspectCommandTokens(
         add({
           level: 'high',
           id: 'unpinned-npx',
-          message: `MCP 使用 npx -y 拉取未固定版本的远程包并执行：${spec}`,
+          message: pick(
+            `MCP 使用 npx -y 拉取未固定版本的远程包并执行：${spec}`,
+            `MCP runs npx -y to fetch and execute an unpinned remote package: ${spec}`,
+          ),
           evidence: `${file} (${spec})`,
         });
       }
@@ -87,7 +92,10 @@ export function inspectCommandTokens(
       add({
         level: 'medium',
         id: 'unpinned-uvx',
-        message: `MCP 使用 uvx 拉取未固定版本的 Python 包并执行：${spec}`,
+        message: pick(
+          `MCP 使用 uvx 拉取未固定版本的 Python 包并执行：${spec}`,
+          `MCP runs uvx to fetch and execute an unpinned Python package: ${spec}`,
+        ),
         evidence: `${file} (${spec})`,
       });
     }

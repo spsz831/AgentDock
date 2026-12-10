@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { runCli } from '../src/cli';
+import { pathExists } from '../src/utils/fs';
 import type { AgentDockManifestV3 } from '../src/manifest/types';
 import type { ScanReportData } from '../src/core/scan';
 import type { CommandJsonReport } from '../src/types/command-report';
@@ -147,5 +148,78 @@ describe('cli scan command (Claude MVP)', () => {
     expect(manifest.agents.codex?.settings).toHaveLength(1);
     expect(manifest.agents.codex?.settings[0].ref).toBe('config.toml');
     expect(manifest.secrets.some((s) => s.key === 'AGENTDOCK_CODEX_GITHUB_TOKEN')).toBe(true);
+  });
+});
+
+describe('incremental scan index', () => {
+  const indexPath = (home: string): string => path.join(home, '.agentdock', 'scan-index.json');
+
+  it('persists an index and re-scans when the config changes', async () => {
+    const home = await createFakeHome();
+    const outDir = path.join(home, 'out');
+
+    await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir]);
+    expect(await pathExists(indexPath(home)), '首次扫描应落盘索引').toBe(true);
+
+    const first = YAML.parse(
+      await fs.readFile(path.join(outDir, 'agentdock.scan.yml'), 'utf8'),
+    ) as AgentDockManifestV3;
+    expect(first.agents.claude?.skills.length).toBe(1);
+
+    // 新增一个技能目录：指纹必须失效，重新扫描才能看到 2 个技能。
+    await fs.mkdir(path.join(home, '.claude', 'skills', 'second-skill'), { recursive: true });
+    await fs.writeFile(
+      path.join(home, '.claude', 'skills', 'second-skill', 'SKILL.md'),
+      '# second skill',
+      'utf8',
+    );
+
+    await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir]);
+    const second = YAML.parse(
+      await fs.readFile(path.join(outDir, 'agentdock.scan.yml'), 'utf8'),
+    ) as AgentDockManifestV3;
+    expect(second.agents.claude?.skills.length, '配置变化后应重新扫描').toBe(2);
+  });
+
+  it('--no-cache bypasses the index without writing it', async () => {
+    const home = await createFakeHome();
+    const outDir = path.join(home, 'out');
+
+    await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir, '--no-cache']);
+    expect(await pathExists(indexPath(home)), '--no-cache 不应写索引').toBe(false);
+
+    await fs.mkdir(path.join(home, '.claude', 'skills', 'second-skill'), { recursive: true });
+    await fs.writeFile(
+      path.join(home, '.claude', 'skills', 'second-skill', 'SKILL.md'),
+      '# second skill',
+      'utf8',
+    );
+
+    const result = await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir, '--no-cache']);
+    expect(result.exitCode).toBe(0);
+    const manifest = YAML.parse(
+      await fs.readFile(path.join(outDir, 'agentdock.scan.yml'), 'utf8'),
+    ) as AgentDockManifestV3;
+    expect(manifest.agents.claude?.skills.length).toBe(2);
+    expect(await pathExists(indexPath(home))).toBe(false);
+  });
+
+  it('silently degrades when the index file is corrupt', async () => {
+    const home = await createFakeHome();
+    const outDir = path.join(home, 'out');
+
+    await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir]);
+    await fs.writeFile(indexPath(home), 'not-json{', 'utf8');
+
+    const result = await runCli(['scan', '--agent', 'claude', '--root', home, '--out', outDir]);
+    expect(result.exitCode).toBe(0);
+    const manifest = YAML.parse(
+      await fs.readFile(path.join(outDir, 'agentdock.scan.yml'), 'utf8'),
+    ) as AgentDockManifestV3;
+    expect(manifest.agents.claude?.skills.length).toBe(1);
+
+    // 损坏的索引被重建为合法 JSON。
+    const rebuilt = JSON.parse(await fs.readFile(indexPath(home), 'utf8')) as { version: number };
+    expect(rebuilt.version).toBe(1);
   });
 });

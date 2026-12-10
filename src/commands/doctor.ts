@@ -3,6 +3,7 @@ import { runDoctor, doctorExitCode } from '../core/doctor';
 import { COMMAND_ERROR_CODES } from '../constants/command-error-codes';
 import type { CommandResult, ParsedCliOptions, DoctorReportData } from '../manifest/types';
 import { toJsonError, toJsonLine } from '../utils/command-json';
+import { pick } from '../i18n';
 
 export async function runDoctorCommand(options: ParsedCliOptions = {}): Promise<CommandResult> {
   const agent = options.agent ?? 'all';
@@ -16,6 +17,7 @@ export async function runDoctorCommand(options: ParsedCliOptions = {}): Promise<
       package: options.package,
       out,
       baseline: options.baseline,
+      noCache: options.noCache,
     });
 
     if (options.json === true) {
@@ -32,7 +34,7 @@ export async function runDoctorCommand(options: ParsedCliOptions = {}): Promise<
       ...report.checks.flatMap((check) => {
         const out2: string[] = [`  [${check.status.toUpperCase()}] ${check.label} — ${check.detail}`];
         if (check.remediation && check.status !== 'pass') {
-          out2.push(`    → 建议: ${check.remediation}`);
+          out2.push(pick(`    → 建议: ${check.remediation}`, `    → Recommendation: ${check.remediation}`));
         }
         return out2;
       }),

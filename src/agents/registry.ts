@@ -14,6 +14,7 @@ import path from 'node:path';
 import { pathExists } from '../utils/fs';
 import { appDataDir, joinRel, vsCodeUser } from './paths';
 import { agentSemanticProfile, semanticPaths } from './semantic';
+import { pick } from '../i18n';
 
 export type AgentConfigKind = 'json' | 'jsonc' | 'yaml' | 'toml' | 'text';
 
@@ -398,9 +399,12 @@ export function normalizeAgentId(value: string, allowAll = true): string {
   }
   const adapter = resolveAgentAdapter(normalized);
   if (!adapter) {
-    const supported = AGENT_ADAPTERS.map((item) => item.id).join('、');
+    const supported = AGENT_ADAPTERS.map((item) => item.id).join(pick('、', ', '));
     throw new Error(
-      `UNKNOWN_AGENT: 不支持的 AI 编程工具 "${value}"；可用：${supported}（运行 \`agentdock agents\` 查看详情）`,
+      pick(
+        `UNKNOWN_AGENT: 不支持的 AI 编程工具 "${value}"；可用：${supported}（运行 \`agentdock agents\` 查看详情）`,
+        `UNKNOWN_AGENT: unsupported AI coding tool "${value}"; available: ${supported} (run \`agentdock agents\` for details)`,
+      ),
     );
   }
   return adapter.id;
@@ -425,7 +429,7 @@ export function agentConfigFiles(agent: string): AgentConfigFile[] {
 
   const adapter = resolveAgentAdapter(agent);
   if (!adapter) {
-    throw new Error(`UNKNOWN_AGENT: 不支持的 AI 编程工具 "${agent}"`);
+    throw new Error(pick(`UNKNOWN_AGENT: 不支持的 AI 编程工具 "${agent}"`, `UNKNOWN_AGENT: unsupported AI coding tool "${agent}"`));
   }
   return adapter.configFiles();
 }

@@ -8,6 +8,7 @@ import { loadManifest } from '../manifest/load';
 import type { ParsedCliOptions } from '../manifest/types';
 import { validateManifest } from '../manifest/validate';
 import { toJsonError, toJsonLine } from '../utils/command-json';
+import { t } from '../i18n';
 import type { CommandResult } from './validate';
 
 export async function runExportCommand(manifestPath?: string, options: ParsedCliOptions = {}): Promise<CommandResult> {
@@ -45,7 +46,7 @@ export async function runExportCommand(manifestPath?: string, options: ParsedCli
 
       return {
         exitCode: 0,
-        stdout: [`Export (from scan) completed: ${exportResult.outputPath}`],
+        stdout: [t('export.completeFromScan', { path: exportResult.outputPath })],
         stderr: [],
       };
     } catch (error) {
@@ -102,7 +103,7 @@ export async function runExportCommand(manifestPath?: string, options: ParsedCli
 
     return {
       exitCode: 0,
-      stdout: [`Export completed: ${exportResult.outputPath}`],
+      stdout: [t('export.complete', { path: exportResult.outputPath })],
       stderr: [],
     };
   } catch (error) {

@@ -191,7 +191,8 @@ describe('report', () => {
       mcpServers: { github: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } },
     }));
     setLangForTest('zh-CN');
-    const result = await runReportCommand({ agent: 'claude', root: home });
+    // 不指定 --out 时会写入 cwd/agentdock-report；测试里显式落到临时目录，避免污染仓库。
+    const result = await runReportCommand({ agent: 'claude', root: home, out: path.join(home, 'report-out') });
     const output = result.stdout.join('\n');
     expect(output).toContain('AgentDock 体检（本机）');
     expect(output).toContain('检查通过');

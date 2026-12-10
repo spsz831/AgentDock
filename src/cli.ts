@@ -1,30 +1,43 @@
 #!/usr/bin/env node
-import { runExportCommand } from './commands/export';
-import { runInstallCommand } from './commands/install';
-import { runScanCommand } from './commands/scan';
-import { runDoctorCommand } from './commands/doctor';
-import { runReportCommand } from './commands/report';
-import { runListCommand } from './commands/list';
-import { runValidateCommand } from './commands/validate';
-import { runDiffCommand } from './commands/diff';
-import { runConfigCommand } from './commands/config';
-import { runUninstallCommand } from './commands/uninstall';
-import { runSyncCommand } from './commands/sync';
-import { runSnapshotCommand } from './commands/snapshot';
-import { runRestoreCommand } from './commands/restore';
-import { runHistoryCommand } from './commands/history';
-import { runRecoverCommand } from './commands/recover';
-import { runAgentsCommand } from './commands/agents';
-import { runFixCommand } from './commands/fix';
-import { runRepairCommand } from './commands/repair';
-import { runPackCommand } from './commands/pack';
-import { runVerifyCommand } from './commands/verify';
-import { runAttestCommand } from './commands/attest';
-import { runKeygenCommand } from './commands/keygen';
-import { runSignCommand } from './commands/sign';
 import { initI18n, t } from './i18n';
 import type { CommandResult, ParsedCliOptions } from './manifest/types';
 import pkg from '../package.json';
+
+/**
+ * 命令实现按需加载（懒加载）。
+ *
+ * 一次性 CLI 的启动成本几乎全在"模块图"上：静态 import 23 个命令，等于把
+ * yaml / ajv / smol-toml / diff 这些重依赖全部加载一遍，`--version` 也要 330 ms。
+ * 改成运行时 require 后，`--version` / `--help` 只付 i18n 的成本，每个命令也只为
+ * 自己的依赖付费。
+ */
+type CommandRunner = (positionals: string[], options: ParsedCliOptions) => Promise<CommandResult>;
+
+const COMMAND_RUNNERS: Record<string, CommandRunner> = {
+  validate: async (p, o) => (await import('./commands/validate')).runValidateCommand(p[0], o),
+  export: async (p, o) => (await import('./commands/export')).runExportCommand(p[0], o),
+  pack: async (_p, o) => (await import('./commands/pack')).runPackCommand(o),
+  install: async (p, o) => (await import('./commands/install')).runInstallCommand(p[0], p[1], o),
+  verify: async (p, o) => (await import('./commands/verify')).runVerifyCommand(p[0], o),
+  attest: async (p, o) => (await import('./commands/attest')).runAttestCommand(p[0], o),
+  keygen: async (_p, o) => (await import('./commands/keygen')).runKeygenCommand(o),
+  sign: async (p, o) => (await import('./commands/sign')).runSignCommand(p[0], o),
+  scan: async (_p, o) => (await import('./commands/scan')).runScanCommand(o),
+  doctor: async (_p, o) => (await import('./commands/doctor')).runDoctorCommand(o),
+  report: async (_p, o) => (await import('./commands/report')).runReportCommand(o),
+  list: async (_p, o) => (await import('./commands/list')).runListCommand(o),
+  diff: async (p, o) => (await import('./commands/diff')).runDiffCommand(p[0], p[1], o),
+  config: async (p, o) => (await import('./commands/config')).runConfigCommand(p, o),
+  uninstall: async (p, o) => (await import('./commands/uninstall')).runUninstallCommand(p[0], p[1], o),
+  sync: async (p, o) => (await import('./commands/sync')).runSyncCommand(p[0], p[1], o),
+  snapshot: async (p, o) => (await import('./commands/snapshot')).runSnapshotCommand(p[0], p[1], o),
+  restore: async (_p, o) => (await import('./commands/restore')).runRestoreCommand(o),
+  history: async (_p, o) => (await import('./commands/history')).runHistoryCommand(o),
+  recover: async (_p, o) => (await import('./commands/recover')).runRecoverCommand(o),
+  agents: async (_p, o) => (await import('./commands/agents')).runAgentsCommand(o),
+  fix: async (_p, o) => (await import('./commands/fix')).runFixCommand(o),
+  repair: async (_p, o) => (await import('./commands/repair')).runRepairCommand(o),
+};
 
 /** 每个命令对应的用法说明 key，用于 `agentdock <命令> --help` 与 `agentdock help <命令>`。 */
 const COMMAND_USAGE: Record<string, string> = {
@@ -202,6 +215,10 @@ function parseCliOptions(args: string[]): { positionals: string[]; options: Pars
       }
       continue;
     }
+    if (arg === '--no-cache') {
+      options.noCache = true;
+      continue;
+    }
     positionals.push(arg);
   }
 
@@ -219,7 +236,14 @@ export async function runCli(args: string[]): Promise<CommandResult> {
     }
     return {
       exitCode: 0,
-      stdout: [t('cli.usage'), t('cli.help.commands'), t('cli.help.agent'), t('fix.help'), t('repair.help'), t('cli.help.docs')],
+      stdout: [
+        t('cli.usage'),
+        '',
+        ...Object.keys(COMMAND_USAGE).map((name) => t(`cli.cmd.${name}`)),
+        '',
+        t('cli.help.agent'),
+        t('cli.help.docs'),
+      ],
       stderr: [],
     };
   }
@@ -241,60 +265,15 @@ export async function runCli(args: string[]): Promise<CommandResult> {
 
   const { positionals, options } = parseCliOptions(rest);
 
-  switch (command) {
-    case 'validate':
-      return runValidateCommand(positionals[0], options);
-    case 'export':
-      return runExportCommand(positionals[0], options);
-    case 'pack':
-      return runPackCommand(options);
-    case 'install':
-      return runInstallCommand(positionals[0], positionals[1], options);
-    case 'verify':
-      return runVerifyCommand(positionals[0], options);
-    case 'attest':
-      return runAttestCommand(positionals[0], options);
-    case 'keygen':
-      return runKeygenCommand(options);
-    case 'sign':
-      return runSignCommand(positionals[0], options);
-    case 'scan':
-      return runScanCommand(options);
-    case 'doctor':
-      return runDoctorCommand(options);
-    case 'report':
-      return runReportCommand(options);
-    case 'list':
-      return runListCommand(options);
-    case 'diff':
-      return runDiffCommand(positionals[0], positionals[1], options);
-    case 'config':
-      return runConfigCommand(positionals, options);
-    case 'uninstall':
-      return runUninstallCommand(positionals[0], positionals[1], options);
-    case 'sync':
-      return runSyncCommand(positionals[0], positionals[1], options);
-    case 'snapshot':
-      return runSnapshotCommand(positionals[0], positionals[1], options);
-    case 'restore':
-      return runRestoreCommand(options);
-    case 'history':
-      return runHistoryCommand(options);
-    case 'recover':
-      return runRecoverCommand(options);
-    case 'agents':
-      return runAgentsCommand(options);
-    case 'fix':
-      return runFixCommand(options);
-    case 'repair':
-      return runRepairCommand(options);
-    default:
-      return {
-        exitCode: 1,
-        stdout: [],
-        stderr: [t('cli.usage')],
-      };
+  const runner = COMMAND_RUNNERS[command];
+  if (!runner) {
+    return {
+      exitCode: 1,
+      stdout: [],
+      stderr: [t('cli.usage')],
+    };
   }
+  return runner(positionals, options);
 }
 
 async function main() {

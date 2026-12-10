@@ -19,6 +19,7 @@ export async function runReportCommand(options: ParsedCliOptions = {}): Promise<
       package: options.package,
       out,
       profile,
+      noCache: options.noCache,
     });
 
     if (options.json === true) {
