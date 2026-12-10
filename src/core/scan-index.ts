@@ -11,8 +11,9 @@
  *    - 会递归读取的（hooks、configDirs）按对应深度取样；
  *    - 直接把 `.claude` 整个目录递归是不行的——里面可能包含 projects / cache
  *      等运行态大目录，会让指纹比扫描本身还慢。
- * 2. 指纹基于"相对路径 + mtimeMs + size"。误报重扫只是浪费时间，结果仍正确；
- *    漏报才危险，因此覆盖范围必须与扫描器一致。
+ * 2. 指纹基于"相对路径 + mtimeMs + ctimeMs + size"。ctime 在内容被改写时也会
+ *    变化，可降低时间戳精度较粗的文件系统上的漏判；误报重扫只是浪费时间，
+ *    结果仍正确，漏报才危险，因此覆盖范围必须与扫描器一致。
  * 3. 索引文件位于 `<root>/.agentdock/scan-index.json`，不在指纹范围内，
  *    不会因为写索引而让缓存自我失效。
  * 4. `--no-cache` 绕过索引，强制全量扫描。
@@ -100,7 +101,9 @@ async function hashEntry(hash: crypto.Hash, abs: string, rel: string, depth: num
   }
 
   if (!stat.isDirectory() || stat.isSymbolicLink() || depth <= 0) {
-    hash.update(`${rel}\0${stat.mtimeMs}\0${stat.size}\0`);
+    // 同时用 mtime + ctime + size：ctime 在内容被改写时也会变化，
+    // 可降低“同尺寸、时间戳精度粗”场景下的漏判概率。
+    hash.update(`${rel}\0${stat.mtimeMs}\0${stat.ctimeMs}\0${stat.size}\0`);
     return;
   }
 
@@ -126,7 +129,7 @@ async function hashEntry(hash: crypto.Hash, abs: string, rel: string, depth: num
         hash.update(`${childRel}[stat-failed]\0`);
         continue;
       }
-      hash.update(`${childRel}\0${childStat.mtimeMs}\0${childStat.size}\0`);
+      hash.update(`${childRel}\0${childStat.mtimeMs}\0${childStat.ctimeMs}\0${childStat.size}\0`);
     }
   }
 }

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import packageJson from '../../package.json';
 import { readZip } from '../utils/zip';
@@ -70,6 +71,44 @@ function toPosix(rel: string): string {
 }
 
 /**
+ * 列出包目录内的文件（posix 相对路径 + 绝对路径），按目录遍历顺序返回。
+ * 跳过运行时锁文件与 `agentdock.lock.json` 自身，供 `pack` 流式打 zip 使用。
+ */
+export async function listPackageFiles(packageDir: string): Promise<{ rel: string; abs: string }[]> {
+  const root = path.resolve(packageDir);
+  const out: { rel: string; abs: string }[] = [];
+  async function walk(rel: string): Promise<void> {
+    const dirents = await fs.readdir(path.join(root, rel), { withFileTypes: true });
+    for (const dirent of dirents) {
+      const childRel = rel ? `${rel}/${dirent.name}` : dirent.name;
+      if (dirent.isDirectory()) {
+        await walk(childRel);
+      } else if (
+        dirent.isFile()
+        && !isRuntimeLockFile(childRel)
+        && childRel !== PACKAGE_LOCK_FILENAME
+      ) {
+        out.push({ rel: childRel, abs: path.join(root, childRel) });
+      }
+    }
+  }
+  await walk('');
+  return out;
+}
+
+/** 流式计算文件大小与 SHA-256，避免把大文件整体读进内存。 */
+async function hashFile(absPath: string): Promise<{ size: number; sha256: string }> {
+  const hash = crypto.createHash('sha256');
+  let size = 0;
+  for await (const chunk of createReadStream(absPath)) {
+    const buf = chunk as Buffer;
+    size += buf.length;
+    hash.update(buf);
+  }
+  return { size, sha256: hash.digest('hex') };
+}
+
+/**
  * 读取包的完整文件集合（目录或 .zip），供 verify / attest / pack(zip) 复用。
  * 运行时锁文件（`.agentdock*.lock`）不参与校验与打包。
  */
@@ -122,21 +161,31 @@ export async function readPackageContents(targetPath: string): Promise<PackageCo
   return { kind: 'directory', files };
 }
 
-function readPackageMetadata(contents: PackageContents): PackageLock['package'] {
-  const buf = contents.files.get('package.json');
-  if (buf) {
-    try {
-      const parsed = JSON.parse(buf.toString('utf8')) as Record<string, unknown>;
-      return {
-        name: typeof parsed.name === 'string' ? parsed.name : 'agentdock-package',
-        version: typeof parsed.version === 'string' ? parsed.version : '0.0.0',
-        project: typeof parsed.project === 'string' ? parsed.project : undefined,
-      };
-    } catch {
-      // fall through to defaults
-    }
+function parsePackageMetadata(raw: string): PackageLock['package'] {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : 'agentdock-package',
+      version: typeof parsed.version === 'string' ? parsed.version : '0.0.0',
+      project: typeof parsed.project === 'string' ? parsed.project : undefined,
+    };
+  } catch {
+    // fall through to defaults
   }
   return { name: 'agentdock-package', version: '0.0.0' };
+}
+
+function readPackageMetadata(contents: PackageContents): PackageLock['package'] {
+  const buf = contents.files.get('package.json');
+  return buf ? parsePackageMetadata(buf.toString('utf8')) : { name: 'agentdock-package', version: '0.0.0' };
+}
+
+async function readPackageMetadataFromDir(packageDir: string): Promise<PackageLock['package']> {
+  try {
+    return parsePackageMetadata(await fs.readFile(path.join(path.resolve(packageDir), 'package.json'), 'utf8'));
+  } catch {
+    return { name: 'agentdock-package', version: '0.0.0' };
+  }
 }
 
 export interface WritePackageLockInput {
@@ -149,27 +198,40 @@ export interface WritePackageLockInput {
  * 为已生成的安装包写 `agentdock.lock.json`：逐文件 SHA-256 + 聚合哈希。
  * lock 自身不参与哈希；`.agentdock*.lock` 运行时锁文件也不参与。
  *
- * `preloaded` 允许调用方（如 `pack`）复用已经读进内存的包内容，
- * 避免"写完包 → 再全量读一遍 → 再读一遍打 zip"的重复 IO。
+ * 默认从磁盘**流式**计算每个文件的哈希（内存与包体积无关）；
+ * `preloaded` 仅供已持有内存内容的调用方复用。
  */
 export async function writePackageLock(
   packageDir: string,
   input: WritePackageLockInput,
   preloaded?: PackageContents,
 ): Promise<{ lock: PackageLock; lockPath: string }> {
-  const contents = preloaded ?? await readPackageContents(packageDir);
-  const files: PackageLockFileEntry[] = [];
-  for (const rel of [...contents.files.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
-    if (rel === PACKAGE_LOCK_FILENAME) {
-      continue;
-    }
-    const data = contents.files.get(rel) as Buffer;
-    files.push({ path: rel, size: data.length, sha256: sha256Buffer(data) });
+  let files: PackageLockFileEntry[];
+  let metadata: PackageLock['package'];
+
+  if (preloaded) {
+    files = [...preloaded.files.keys()]
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .filter((rel) => rel !== PACKAGE_LOCK_FILENAME)
+      .map((rel) => {
+        const data = preloaded.files.get(rel) as Buffer;
+        return { path: rel, size: data.length, sha256: sha256Buffer(data) };
+      });
+    metadata = readPackageMetadata(preloaded);
+  } else {
+    const refs = (await listPackageFiles(packageDir))
+      .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+    // 有界并发流式哈希：既不把整包读进内存，也不在大包上串行排队。
+    files = await mapWithConcurrency(refs, 4, async (ref) => {
+      const { size, sha256 } = await hashFile(ref.abs);
+      return { path: ref.rel, size, sha256 };
+    });
+    metadata = await readPackageMetadataFromDir(packageDir);
   }
 
   const lock: PackageLock = {
     schemaVersion: 1,
-    package: readPackageMetadata(contents),
+    package: metadata,
     source: {
       kind: 'scan',
       manifest: path.basename(input.manifestPath),

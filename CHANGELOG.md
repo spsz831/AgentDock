@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.7] - 2026-12-10
+
+### Changed
+- `pack --zip` 改为**流式打包**：边读文件、边压缩、边写目标 zip，内存占用与包体积无关（64 MB 不可压缩文件峰值 307 MB → 89 MB）；产物与内存版 `createZip` 逐字节一致。
+- `pack` 的 lock 计算改为有界并发流式 SHA-256，不再把整包读入内存。
+
+### Fixed
+- CRC32 增加纯 JS 回退：Node 18/20（无 `zlib.crc32`）上 `pack --zip` 不再崩溃。
+- 增量索引指纹加入 `ctimeMs`，进一步降低时间戳精度较粗场景下的漏判概率。
+
+### Tests
+- 新增流式 zip 测试：与内存版逐字节一致、roundtrip 正确（含空文件、中文路径、不可压缩回退 store）。
+
 ## [1.9.6] - 2026-12-10
 
 ### Added
@@ -12,7 +25,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - `verify` 目录包缺 `agentdock.lock.json` 时先报错再读内容：错误路径从冷缓存下的 42 s 压到 ~80 ms；`readPackageContents` 目录遍历改为 8 路并发，目录包 verify 2.4 s → ~1.1 s。
 - `pack` 包内容只读一次：lock 哈希与 zip 组包共用同一份内存数据，取消“写完包 → 全量读一遍算哈希 → 再全量读一遍打 zip”；51 s → 17 s。
-- `pack --zip` 改用 deflate(8) 压缩（不可压缩文件回退 store，绝不比 store 更大），CRC32 改用原生 `zlib.crc32`：包体积 203 MB → 123 MB，pack 时间 17 s → ~13 s；旧版 store zip 仍可正常校验。
+- `pack --zip` 改用 deflate(6) 压缩（不可压缩文件回退 store，绝不比 store 更大），CRC32 改用原生 `zlib.crc32`：包体积 203 MB → 123 MB，pack 时间 17 s → ~13 s；旧版 store zip 仍可正常校验。
 
 ### Changed
 - CLI 命令实现改为按需加载（动态 `import`）：`--version` / `--help` 从 330 ms 压到 65–83 ms，全部命令启动更轻；`--version` / `--help` 测试无回归。
