@@ -1,0 +1,50 @@
+name: 功能建议
+description: 提出新功能或改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有 Issue 与 [Discussions](https://github.com/spsz831/AgentDock/discussions)，避免重复。
+        描述**遇到的问题**比直接给方案更有帮助，便于评估通用性。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的问题 / 场景
+      description: 例如换机、多机同步、团队共享配置、内网离线交付、审计合规
+      placeholder: 我在……场景下需要……，目前只能……
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案
+      description: 你希望 AgentDock 提供什么能力或命令
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 你目前怎么绕过（可选）
+      description: 现用的替代方案与不足
+    validations:
+      required: false
+  - type: dropdown
+    id: agents
+    attributes:
+      label: 涉及的工具（可选）
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Gemini CLI
+        - TRAE
+        - Cursor
+        - Cline
+        - Windsurf
+        - GitHub Copilot
+        - OpenCode
+        - 多个 / 全部
+    validations:
+      required: false

@@ -10,6 +10,17 @@
 
 > 动图为流程示意。实际输出为中文摘要：工具数量、文件名与统计数字以本机为准；需要逐项明细时，在 `install` / `uninstall` / `list` / `diff` 后加 `--verbose`。
 
+## 30 秒体验
+
+无需安装、不改任何配置，先生成一份本机 AI 编码环境体检报告：
+
+```bash
+npx agentdock-cli report --agent all --out ./report
+# 打开 ./report/agentdock-report.html
+```
+
+报告包含：环境评分、各工具资产清单、配置健康检查、密钥泄露检查与修复建议。
+
 ## 为什么需要 AgentDock
 
 你花几周调好的 AI 编码环境，换台机器就归零。现有办法都不靠谱：
@@ -17,6 +28,13 @@
 - **chezmoi / dotbot / yadm** —— 只搬文件、做模板，**不懂** Claude 的 `settings.json` 与 `.claude.json` 区别，不知道 `settings.env` 里混着 token，更不会自动跳过 `auth.json`。
 - **git + 手动提交** —— 容易把 `auth.json`、真实 token 一起提交；跨机器绝对路径失效。
 - **rsync / 云盘** —— 全量复制，`sqlite`/`cache` 也跟着走，机密与定义混在一起无法审计。
+
+| 方案 | 搬运配置 | 识别并隔离 token | 完整性校验 | 跨工具语义化 |
+|---|---|---|---|---|
+| chezmoi / dotbot / yadm | ✅ 文件级 | ❌ 不懂配置结构 | ❌ | ❌ |
+| git + 手动提交 | ✅ | ❌ 全靠人工 | 部分 | ❌ |
+| rsync / 云盘 | ✅ 全量 | ❌ | ❌ | ❌ |
+| **AgentDock** | ✅ | ✅ 自动打码为占位符 | ✅ 逐文件 SHA-256 lock | ✅ 22 款工具 |
 
 AgentDock 要做的：让「重建一套顺手的 AI 编码环境」从「半天手工拷贝 + 祈祷别漏别泄密」，变成「一条命令 + 一份填好的 `.env`」。
 

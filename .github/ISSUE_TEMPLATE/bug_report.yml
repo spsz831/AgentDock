@@ -1,0 +1,84 @@
+name: Bug 报告
+description: 报告一个可复现的问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先查看 [排障文档](https://github.com/spsz831/AgentDock/blob/master/docs/troubleshooting.md)。
+
+        **请勿粘贴真实 token、密钥或私钥内容**；日志与截图请先打码。安全漏洞请勿公开提交，见下方入口。
+  - type: input
+    id: version
+    attributes:
+      label: AgentDock 版本
+      description: 运行 `agentdock --version` 的输出
+      placeholder: agentdock 1.9.7
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: 运行环境
+      description: 操作系统 + Node 版本
+      placeholder: Windows 11 / Node 22.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: agents
+    attributes:
+      label: 涉及的工具
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Gemini CLI
+        - TRAE
+        - Cursor
+        - Cline
+        - Windsurf
+        - GitHub Copilot
+        - OpenCode
+        - 其他 / 不确定
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请给出可直接执行的命令与顺序
+      placeholder: |
+        1. 执行 `agentdock scan --agent claude --root ~ --out ./out`
+        2. 执行 `agentdock pack --from-scan ./out/agentdock.scan.yml --out ./pkg --zip`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 错误信息或异常行为；请先移除敏感内容
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图（可选）
+      description: 建议使用 `--verbose` 获取更多信息，并先打码
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已确认日志与截图中不含真实 token、密钥或私钥
+          required: true

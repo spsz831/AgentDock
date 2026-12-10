@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问题与讨论
+    url: https://github.com/spsz831/AgentDock/discussions
+    about: 安装、用法、迁移方案、适配新工具等开放式问题请到 Discussions
+  - name: 报告安全漏洞
+    url: https://github.com/spsz831/AgentDock/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全问题，使用私密漏洞报告
