@@ -5,6 +5,7 @@
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![website](https://img.shields.io/badge/介绍页-spsz831.github.io-3ddc97)](https://spsz831.github.io/AgentDock/)
 
 ![AgentDock 3 分钟快速上手](https://raw.githubusercontent.com/spsz831/AgentDock/master/docs/assets/demo.gif)
 
