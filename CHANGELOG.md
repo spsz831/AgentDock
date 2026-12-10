@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.5] - 2026-12-10
+
+### Fixed
+- 测试用例不再在系统 `%TEMP%` 目录留下残留：新增 `test/setup.ts`，为每个测试文件创建独立临时根目录并重定向 `TEMP/TMP/TMPDIR`，用例结束（含失败）时整目录清理；同时先解除测试创建的符号链接 / 目录联接，避免 Windows 下 `ENOTEMPTY` 导致清理中断。
+
 ## [1.9.4] - 2026-12-09
 
 ### Changed
