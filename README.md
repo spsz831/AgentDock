@@ -7,9 +7,9 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![website](https://img.shields.io/badge/介绍页-spsz831.github.io-3ddc97)](https://spsz831.github.io/AgentDock/)
 
-![AgentDock 3 分钟快速上手](https://raw.githubusercontent.com/spsz831/AgentDock/master/docs/assets/demo.gif)
+![AgentDock 扫描、打包、校验与还原预览演示](docs/assets/demo-synthetic.gif)
 
-> 动图为流程示意。实际输出为中文摘要：工具数量、文件名与统计数字以本机为准；需要逐项明细时，在 `install` / `uninstall` / `list` / `diff` 后加 `--verbose`。
+> 演示使用合成配置，根据实际命令输出制作，路径已脱敏，并非实时录屏。输出内容和数量会因本机环境而异。
 
 ## 本机验证范围
 
