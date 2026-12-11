@@ -1,7 +1,7 @@
 # AgentDock
 
 > 你的 AI 编码环境（Claude Code、Codex、Gemini CLI、TRAE、Cursor / Grok Build、Cline、Windsurf、GitHub Copilot、OpenCode 等 22 款工具）的**诊断 · 迁移 · 交付**工具。
-> 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**原样、安全、可复现**地搬到另一台机器 —— **而且绝不把 token 一起带走。**
+> 一条命令体检环境，生成中文 HTML 报告与修复建议；再把 MCP Server、Skill、Agent、Plugin、Hook、记忆**可复现**地搬到另一台机器，并尝试将识别到的密钥替换为占位符。
 
 [![npm version](https://img.shields.io/npm/v/agentdock-cli)](https://www.npmjs.com/package/agentdock-cli)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -20,7 +20,7 @@ npx agentdock-cli report --agent all --out ./report
 # 打开 ./report/agentdock-report.html
 ```
 
-报告包含：环境评分、各工具资产清单、配置健康检查、密钥泄露检查与修复建议。
+报告包含：环境评分、各工具资产清单、配置健康检查、密钥泄露检查与修复建议。报告写入指定目录；默认还会在扫描根目录的 `.agentdock/` 中保存扫描索引，可通过 `--no-cache` 绕过。有体检警告时命令可能返回退出码 1，即使报告已生成。
 
 ## 为什么需要 AgentDock
 
@@ -35,7 +35,7 @@ npx agentdock-cli report --agent all --out ./report
 | chezmoi / dotbot / yadm | ✅ 文件级 | ❌ 不懂配置结构 | ❌ | ❌ |
 | git + 手动提交 | ✅ | ❌ 全靠人工 | 部分 | ❌ |
 | rsync / 云盘 | ✅ 全量 | ❌ | ❌ | ❌ |
-| **AgentDock** | ✅ | ✅ 自动打码为占位符 | ✅ 逐文件 SHA-256 lock | ✅ 22 款工具 |
+| **AgentDock** | ✅ | ✅ 识别到的敏感值打码为占位符 | ✅ 逐文件 SHA-256 lock | ✅ 22 款工具 |
 
 AgentDock 要做的：让「重建一套顺手的 AI 编码环境」从「半天手工拷贝 + 祈祷别漏别泄密」，变成「一条命令 + 一份填好的 `.env`」。
 
@@ -55,13 +55,13 @@ npx agentdock-cli --help
 
 ## Quickstart：3 分钟跑通
 
-目标：不碰任何真实密钥，把本机 AI 编码环境完整搬运到一个演练目录，走完「扫描 → 打包 → 校验 → 还原」闭环。以下示例假定已全局安装；未安装时把 `agentdock` 换成 `npx agentdock-cli` 即可。
+目标：默认不回注真实密钥，把本机 AI 编码环境搬运到一个演练目录，走完「扫描 → 打包 → 校验 → 还原」闭环。以下示例假定已全局安装；未安装时把 `agentdock` 换成 `npx agentdock-cli` 即可。
 
 ```bash
 # 0. 体检（可选但推荐）：生成中文 HTML 报告，先看清环境现状
 agentdock report --agent all --out ./report
 
-# 1. 扫描：提取环境定义，密钥自动隔离为占位符
+# 1. 扫描：提取环境定义，将识别到的敏感值替换为占位符
 agentdock scan --agent all --root ~ --out ./scan-out
 #    产出：agentdock.scan.yml（资产清单）、.env.example（待填密钥列表）、scan-report.md
 
@@ -75,10 +75,10 @@ agentdock verify ./pkg.zip
 # 4. 还原：先预览要动什么，再真正写入演练目录
 agentdock install --dry-run ./pkg ./try-restore
 agentdock install ./pkg ./try-restore
-#    还原产物里所有密钥都是 {{占位符}}；真实值始终在你手里的 .env 中
+#    默认将识别到的敏感值保留为 {{占位符}}；分享产物前请人工检查
 ```
 
-两分钟检查结果：`agentdock list --package ./pkg` 看搬了什么；确认无误后 `agentdock uninstall ./pkg ./try-restore` 可一键摘除演练目录。真实迁移只是把 `./pkg.zip` 拷到目标机重复第 3–4 步；需要真实密钥时用 `pack --env <你的.env>`（或 `export --env`）重新打包含值的包。
+两分钟检查结果：`agentdock list --package ./pkg` 看搬了什么；确认无误后 `agentdock uninstall ./pkg ./try-restore` 可一键摘除演练目录。真实迁移只是把 `./pkg.zip` 拷到目标机重复第 3–4 步；需要真实密钥时用 `pack --env <你的.env>`（或 `export --env`）重新打包；`--env` 会将真实值注入产物，分享前请人工检查。
 
 遇到报错先看 [常见问题排查](./docs/troubleshooting.md)；关心密钥与安全机制 → [安全说明](./docs/security.md)。
 
@@ -105,7 +105,7 @@ agentdock install ./pkg ~
 agentdock list --package ./pkg
 ```
 
-`scan` 永不读取 `auth.json` / `logs.sqlite` 等运行态文件；真实 token 值不会写入任何产物。`doctor --package` 会二次校验包内无真实令牌泄露。
+`scan` 会跳过已识别的运行态和登录态文件，并尝试将敏感值替换为占位符。`doctor --package` 可检查包中可能泄露的令牌，但不能保证识别所有敏感信息；分享前请人工检查产物。
 
 ## 真实示例：一次迁移到底发生了什么
 
@@ -124,7 +124,7 @@ agentdock list --package ./pkg
 | Codex | `config.toml` / `AGENTS.md` | 1 / 1 |
 | | MCP（含在 `config.toml` 内）| 9 |
 
-同时自动隔离出 **7 个密钥**；运行态文件（`.codex/auth.json`、`cache`、`sessions`）被强制跳过，连读都不读。
+该示例中识别出 **7 个密钥**；运行态文件（`.codex/auth.json`、`cache`、`sessions`）被跳过。
 
 **第 2 步 · 密钥是怎么被保护的（真实片段）**
 
@@ -136,7 +136,7 @@ agentdock list --package ./pkg
 }
 ```
 
-`export` 打包后，落盘的只有占位符 —— **真实值从未写入任何产物**：
+该示例默认 `export` 打包后，识别到的敏感值被替换为占位符：
 
 ```json
 "jimeng": {
@@ -144,7 +144,7 @@ agentdock list --package ./pkg
 }
 ```
 
-原值进了 `.env.example`，等你在新机填好 `.env` 后，再 `export --from-scan <scan> --env <你的.env>` 回注即可。
+`.env.example` 只包含待填写的占位符或空值，不包含原值。填好 `.env` 后，可以用 `export --from-scan <scan> --env <你的.env>` 将真实值注入包中；分享前请人工检查。
 
 **第 3 步 · `install` 还原出了什么**
 
@@ -160,9 +160,9 @@ restore/
     └── config.toml
 ```
 
-7 个密钥在还原产物里全部以 `{{占位符}}` 形式存在，**真实值 0 落盘**。
+该示例中识别到的 7 个密钥在还原产物里以 `{{占位符}}` 形式存在。
 
-> 一句话：你的整套环境（9 MCP / 95 Skill / 4 Agent / 2 Plugin / 5 Hook + Codex 配置）完整搬到了新目录，而 7 把钥匙始终攥在你自己手里的 `.env` 中。
+> 该示例将环境配置（9 MCP / 95 Skill / 4 Agent / 2 Plugin / 5 Hook + Codex 配置）搬到了新目录，并将识别到的密钥替换为占位符。
 
 ## 命令速查
 
@@ -175,7 +175,7 @@ restore/
 | `attest` | 生成中文审计清单：资产清单、密钥处理、完整性、供应链风险；`--json` 机读，`--out` 落盘，`--strict` 有高风险退出 2 | `agentdock attest ./pkg --out audit.md` |
 | `keygen` | 生成 Ed25519 签名密钥（默认 `~/.agentdock/signing.key`，0600；只打印公钥与指纹） | `agentdock keygen` |
 | `sign` | 对包的 `agentdock.lock.json` 做 detached 签名，默认写出 `<包>.sig`；目录与 zip 均支持 | `agentdock sign ./pkg.zip` |
-| `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 只预览不落盘 | `agentdock install ./pkg ~` |
+| `install` | 从包安全还原到目标机（越界校验 / 锁 / 原子写 / 幂等）；`--dry-run` 预览安装操作 | `agentdock install ./pkg ~` |
 | `validate` | 校验 manifest 合法性 | `agentdock validate ./pkg/manifest.resolved.json` |
 | `doctor` | 体检环境 / 包：配置健康度、可迁移性、是否泄密、MCP 重复定义（每项附**修复建议**）；`--baseline` 与指定团队基线比对 | `agentdock doctor --baseline <id>` |
 | `report` | 生成可分享的环境健康报告（评分 / 清单 / 检查 / 修复建议，HTML + JSON）；`--profile xinchuang` 追加信创适配启发式检查（需人工确认） | `agentdock report --agent all --out ./report` |
@@ -297,7 +297,7 @@ exclude:
 
 **冲突与回滚**：默认 dry-run；`--apply` 执行时冲突项跳过并显式列出，`--overwrite` 覆盖，`--backup` 覆盖前先备份。每次 `pull --apply` 会在 `~/.agentdock/sync-backups/` 留下快照，`agentdock sync --undo` 按「内容是否仍是同步时写入的」做一致性校验后回滚，同步后被你改过的文件保持不动。
 
-**加密 .env 通道（`--with-env`）**：默认只同步定义（密钥保持 `{{占位符}}`，真实值不过网）。确需携带 `.env` 时，`--with-env` 用 AES-256-GCM + scrypt 加密为 `.env.agentdock.enc` 一并同步；口令来自交互输入（不回显）或环境变量 `AGENTDOCK_SYNC_PASSPHRASE`，不写入任何文件；pull 侧解密后以 `0600` 权限原子写入，旧 `.env` 自动纳入快照可回滚。
+**加密 .env 通道（`--with-env`）**：默认只同步定义（识别到的敏感值替换为 `{{占位符}}`）；分享前请人工检查。确需携带 `.env` 时，`--with-env` 用 AES-256-GCM + scrypt 加密为 `.env.agentdock.enc` 一并同步；口令来自交互输入（不回显）或环境变量 `AGENTDOCK_SYNC_PASSPHRASE`，不写入任何文件；pull 侧解密后以 `0600` 权限原子写入，旧 `.env` 自动纳入快照可回滚。
 
 ```bash
 # 推送时加密携带 .env（默认读 <root>/.env，可用 --env 指定）
@@ -350,7 +350,7 @@ agentdock recover --undo --apply                # 撤销
 
 ## 离线交付（pack / verify / attest）
 
-外网调好的环境打成**无网络依赖、密钥零落盘、可校验**的离线包，拷进内网机器一条命令还原。
+外网调好的环境打成**可校验**的离线包，拷进内网机器一条命令还原。
 
 ```bash
 # 打包：安装包 + agentdock.lock.json；--zip 同时产出压缩包
@@ -382,8 +382,8 @@ agentdock verify ./pkg               # 自动发现 ./pkg.sig 并验签
 
 ## 安全承诺
 
-- **敏感三层隔离**：字段名 + 值形态双重识别，命中即替换为 `{{AGENTDOCK_<AGENT>_<KEY>}}`，原值进 `.env.example`，绝不下盘。
-- **运行态强制跳过**：`auth.json` / `.credentials.json` / `logs.sqlite` / `cache/` 等纯凭据 / 运行产物，即使用户强制也拦下（连读都不读）。
+- **敏感值识别**：按字段名和敏感值形态识别，命中的值替换为 `{{AGENTDOCK_<AGENT>_<KEY>}}`；`.env.example` 只含占位符或空值，不含原值。识别不能保证覆盖所有敏感信息，分享前请人工检查产物；使用 `--env` 会将真实值注入包中。
+- **运行态跳过**：扫描会跳过已识别的凭据和运行态文件，例如 `auth.json` / `.credentials.json` / `logs.sqlite` / `cache/`。
 - **引擎防御**：`install` 对每目标路径做越界校验（阻止 `../../` 穿越）；输出 / 目标目录持排他锁防并发交错；所有写为 tmp+rename 原子写；已存在且内容相同的文件自动跳过（幂等）。
 
 > 安全 KPI：敏感泄露事故数 = 0（硬性目标）。

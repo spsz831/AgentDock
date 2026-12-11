@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.8] - 2026-12-11
+
+### Documentation
+- 修正密钥隔离与 `.env.example` 的说明，明确识别范围、手动检查及 `--env` 回注的安全边界。
+- 更新项目介绍页与首次体验说明，澄清扫描索引、体检警告退出码及签名验证方式。
+- 从公开仓库移除推广草稿。
+
 ## [1.9.7] - 2026-12-10
 
 ### Changed

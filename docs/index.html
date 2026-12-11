@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>AgentDock - 把你的 AI 编码环境，安全搬到任何机器</title>
-<meta name="description" content="扫描、打包、校验、还原 Claude Code、Codex、Gemini CLI、TRAE、Cursor、Cline、Windsurf、Copilot、OpenCode 等 22 款 AI 编程工具的配置。密钥自动隔离，绝不随包外泄。" />
+<meta name="description" content="扫描、打包、校验、还原 Claude Code、Codex、Gemini CLI、TRAE、Cursor、Cline、Windsurf、Copilot、OpenCode 等 22 款 AI 编程工具的配置。支持识别敏感信息并替换为占位符，分享前请检查交付包。" />
 <meta property="og:title" content="AgentDock - 把你的 AI 编码环境，安全搬到任何机器" />
 <meta property="og:description" content="一条命令迁移 22 款 AI 编程工具的 MCP、Skill、Agent、Hook 与记忆；token 自动打码，产物带 SHA-256 完整性校验。" />
 <meta property="og:type" content="website" />
@@ -208,7 +208,7 @@
     <div class="sec-head">
       <div class="eyebrow">WORKFLOW</div>
       <h2>四步闭环：体检 → 隔离 → 打包 → 还原</h2>
-      <p class="sec-sub">不碰运行态缓存与登录态文件，所有密钥自动替换为占位符，真实值始终留在你手里的 .env 中。</p>
+      <p class="sec-sub">扫描会跳过已知的运行态路径，并尝试将检测到的敏感信息替换为占位符。分享前请检查导出内容与警告。</p>
     </div>
     <div class="grid-4">
       <div class="card">
@@ -219,12 +219,12 @@
       <div class="card">
         <div class="step">02 / SCAN</div>
         <h3>语义提取与密钥隔离</h3>
-        <p>识别 MCP、Skill、Agent、Plugin、Hook 与记忆文件，自动将 token 抽离为占位符与 .env.example。</p>
+        <p>识别配置资产，将检测到的敏感值替换为占位符，并生成待填写的 .env.example。</p>
       </div>
       <div class="card">
         <div class="step">03 / PACK &amp; VERIFY</div>
         <h3>流式打包与完整性校验</h3>
-        <p>生成离线包与逐文件 SHA-256 lock（可选 Ed25519 签名），支持目录与 zip，内网离线也能验真。</p>
+        <p>生成离线包与逐文件 SHA-256 lock，支持目录与 zip；签名验证时需通过可信渠道核对公钥指纹。</p>
       </div>
       <div class="card">
         <div class="step">04 / INSTALL</div>
@@ -238,7 +238,7 @@
     <div class="sec-head">
       <div class="eyebrow">QUICKSTART</div>
       <h2>3 分钟在演练目录跑通完整迁移</h2>
-      <p class="sec-sub">全程只写入临时演练目录 ./try-restore，不会改动你的真实环境。</p>
+      <p class="sec-sub">报告、扫描结果和包会写入指定目录；默认扫描索引写入用户目录下的 .agentdock。还原先用 --dry-run 预览。</p>
     </div>
     <div class="terminal">
       <div class="term-bar"><span class="term-dot"></span><span class="term-dot"></span><span class="term-dot"></span><span>terminal · Node.js &gt;= 18</span></div>
@@ -248,15 +248,16 @@
 
 <span class="t-comment"># 2. 扫描本机 AI 编码环境，自动隔离密钥为占位符</span>
 <span class="t-prompt">$</span> agentdock scan --agent all --root ~ --out ./scan-out
-<span class="t-ok">✓ 已捕获 Claude Code (9 MCP / 95 Skill / 4 Agent) + Codex (9 MCP)，隔离 7 个密钥</span>
+<span class="t-comment"># 实际检测结果随本机环境变化</span>
 
 <span class="t-comment"># 3. 打包为可交付压缩包（附带 agentdock.lock.json 逐文件 SHA-256）</span>
 <span class="t-prompt">$</span> agentdock pack --from-scan ./scan-out/agentdock.scan.yml --out ./pkg --zip
-<span class="t-info">→ ./pkg.zip (123 MB) + ./pkg/agentdock.lock.json</span>
+<span class="t-comment"># 生成 ./pkg.zip 和 ./pkg/agentdock.lock.json</span>
 
-<span class="t-comment"># 4. 校验并还原到演练目录（所有密钥均为 {{占位符}}，真实值 0 落盘）</span>
-<span class="t-prompt">$</span> agentdock verify ./pkg.zip &amp;&amp; agentdock install ./pkg ./try-restore
-<span class="t-ok">✓ 校验通过，已安全还原到 ./try-restore</span>
+<span class="t-comment"># 4. 校验并预览；检查包与预览结果后再实际还原</span>
+<span class="t-prompt">$</span> agentdock verify ./pkg.zip
+<span class="t-prompt">$</span> agentdock install --dry-run ./pkg ./try-restore
+<span class="t-prompt">$</span> agentdock install ./pkg ./try-restore
       </div>
     </div>
   </section>
@@ -273,7 +274,7 @@
       <tbody>
         <tr><td>理解各工具配置语义（合并 MCP 而非覆盖整文件）</td><td class="no">文件级模板</td><td class="no">文件级</td><td class="no">整目录覆盖</td><td class="yes">22 款工具语义适配器</td></tr>
         <tr><td>自动识别并隔离 API Key / Token</td><td class="no">需手写模板</td><td class="no">极易误提交</td><td class="no">明文随包走</td><td class="yes">自动替换占位符 + 复检</td></tr>
-        <tr><td>自动跳过缓存、SQLite 与登录态（auth.json）</td><td class="no">手写 ignore</td><td class="no">手写 .gitignore</td><td class="no">全量复制</td><td class="yes">内置运行态白/黑名单</td></tr>
+        <tr><td>排除已知运行态路径</td><td class="no">手写规则</td><td class="no">手写 .gitignore</td><td class="no">全量复制</td><td class="yes">按工具识别已知路径</td></tr>
         <tr><td>离线交付完整性校验与签名</td><td class="no">无</td><td class="no">依赖远端仓库</td><td class="no">无</td><td class="yes">SHA-256 lock + Ed25519</td></tr>
         <tr><td>配置健康体检与快照回滚</td><td class="no">无</td><td class="no">仅版本历史</td><td class="no">无</td><td class="yes">doctor / report / recover</td></tr>
       </tbody>
@@ -296,19 +297,8 @@
       <span class="tool-tag">Windsurf</span>
       <span class="tool-tag">GitHub Copilot</span>
       <span class="tool-tag">OpenCode</span>
-      <span class="tool-tag">Roo Code</span>
-      <span class="tool-tag">Kilo Code</span>
-      <span class="tool-tag">Continue</span>
-      <span class="tool-tag">Aider</span>
-      <span class="tool-tag">Zed</span>
-      <span class="tool-tag">Amazon Q</span>
-      <span class="tool-tag">Augment</span>
-      <span class="tool-tag">Amp</span>
-      <span class="tool-tag">Goose</span>
       <span class="tool-tag">Qoder</span>
-      <span class="tool-tag">Lingma</span>
-      <span class="tool-tag">CodeBuddy</span>
-      <span class="tool-tag">Droid</span>
+      <span class="tool-tag">WorkBuddy</span>
     </div>
   </section>
 
@@ -320,11 +310,11 @@
     <div class="faq">
       <details>
         <summary>AgentDock 会把我的 API Key 上传或写进打包文件吗？</summary>
-        <p>不会。工具纯本地运行、零遥测；scan 阶段不读取 auth.json 等登录态，所有检测到的密钥会被替换为占位符，真实值只输出到你本地的 .env.example（供你自行保管），doctor 还会对交付包做二次防泄密复检。</p>
+        <p>默认会将识别出的敏感信息替换为占位符；.env.example 只列出待填写项，不保存原值。识别规则可能遗漏内容，导出警告也需留意，请在分享前检查交付包。显式使用 --env 时，真实值会写入导出内容。</p>
       </details>
       <details>
         <summary>安装包有多大？会占多少内存？</summary>
-        <p>npm 包体积约 145 KB，全局安装磁盘占用约 3–4 MB；日常命令常驻内存约 50–56 MB，pack --zip 采用流式读写，打包大体积目录内存也不会随包膨胀。</p>
+        <p>npm 包约 145 KB，全局安装约 3–4 MB；实际占用因环境而异。ZIP 写入采用流式处理，完整打包流程的内存仍受文件大小和数量影响。</p>
       </details>
       <details>
         <summary>支持内网或离线环境交付吗？</summary>
