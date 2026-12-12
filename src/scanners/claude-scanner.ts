@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { collectSkills } from './skills';
 import {
   collectSecrets,
   maskSecret,
@@ -151,17 +152,12 @@ export async function scanClaude(homeDir: string): Promise<ScanResult> {
 
   // skills/* (directories containing SKILL.md)
   const skillsDir = path.join(claudeDir, 'skills');
-  if (await exists(skillsDir)) {
-    const entries = await fs.readdir(skillsDir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isDirectory()) {
-        pushEntry(domain, 'skills', {
-          id: `skill-${entry.name}`,
-          kind: 'skill',
-          path: path.join(skillsDir, entry.name),
-        });
-      }
-    }
+  for (const skill of await collectSkills(skillsDir)) {
+    pushEntry(domain, 'skills', {
+      id: `skill-${path.basename(skill)}`,
+      kind: 'skill',
+      path: skill,
+    });
   }
 
   // agents/*.md

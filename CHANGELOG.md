@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.9] - 2026-12-12
+
+### Fixed
+- 按 `SKILL.md` 识别 Claude Code、Codex 和已配置工具技能目录中的技能及目录链接。
+- 更新扫描缓存指纹，技能文件增删时重新扫描。
+
+### Added
+- 实时报告单独展示 `.agents/skills` 共享技能的识别情况，并说明统计范围和运行时验证边界；共享技能尚不包含在扫描交付包中。
+
 ## [1.9.8] - 2026-12-11
 
 ### Documentation

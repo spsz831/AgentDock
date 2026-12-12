@@ -6,7 +6,7 @@
  *
  * 正确性优先（correctness-first）：
  * 1. 指纹只覆盖该工具**扫描器实际读取的路径**，并且按扫描器的读取深度取样：
- *    - 只列一层目录的（skills / agents / ruleDirs）只对一级条目取元数据，
+ *    - agents / ruleDirs 只对一级条目取元数据；skills 额外检查一级目录及链接的 SKILL.md，
  *      不递归整棵子树；
  *    - 会递归读取的（hooks、configDirs）按对应深度取样；
  *    - 直接把 `.claude` 整个目录递归是不行的——里面可能包含 projects / cache
@@ -24,6 +24,7 @@ import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
+import { collectSkills } from '../scanners/skills';
 import { scanClaude } from '../scanners/claude-scanner';
 import { scanCodex } from '../scanners/codex-scanner';
 import { scanAgentSemantic } from '../scanners/semantic-scanner';
@@ -31,13 +32,14 @@ import { agentSemanticProfile } from '../agents/semantic';
 import type { LiveScanResult } from './live-scan';
 import { pathExists } from '../utils/fs';
 
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
 const INDEX_FILENAME = 'scan-index.json';
 
 /** 指纹取样点：`depth` 为向下遍历的目录层数（0 表示只看该路径自身）。 */
 interface ScanSpec {
   rel: string;
   depth: number;
+  skills?: boolean;
 }
 
 export interface ScanIndexEntry {
@@ -58,7 +60,7 @@ function scanSpecsFor(agentId: string): ScanSpec[] {
     return [
       { rel: '.claude.json', depth: 0 },
       { rel: '.claude/settings.json', depth: 0 },
-      { rel: '.claude/skills', depth: 1 },
+      { rel: '.claude/skills', depth: 1, skills: true },
       { rel: '.claude/agents', depth: 1 },
       { rel: '.claude/plugins/installed_plugins.json', depth: 0 },
       { rel: '.claude/plugins/known_marketplaces.json', depth: 0 },
@@ -69,8 +71,7 @@ function scanSpecsFor(agentId: string): ScanSpec[] {
     ];
   }
   if (agentId === 'codex') {
-    // 扫描器只读取 .codex 下的具名文件，并用一层列表判断运行态文件是否存在。
-    return [{ rel: '.codex', depth: 1 }];
+    return [{ rel: '.codex', depth: 1 }, { rel: '.codex/skills', depth: 1, skills: true }];
   }
 
   const profile = agentSemanticProfile(agentId);
@@ -82,7 +83,7 @@ function scanSpecsFor(agentId: string): ScanSpec[] {
   for (const item of profile.configs ?? []) specs.push({ rel: item.relPath, depth: 0 });
   for (const item of profile.instructions ?? []) specs.push({ rel: item.relPath, depth: 0 });
   for (const dir of profile.ruleDirs ?? []) specs.push({ rel: dir, depth: 1 });
-  for (const dir of profile.skillDirs ?? []) specs.push({ rel: dir, depth: 1 });
+  for (const dir of profile.skillDirs ?? []) specs.push({ rel: dir, depth: 1, skills: true });
   for (const dir of profile.agentDirs ?? []) specs.push({ rel: dir, depth: 1 });
   for (const dir of profile.agentJsonDirs ?? []) specs.push({ rel: dir, depth: 1 });
   for (const dir of profile.configDirs ?? []) specs.push({ rel: dir, depth: 2 });
@@ -145,6 +146,11 @@ async function fingerprintSpecs(root: string, specs: ScanSpec[]): Promise<string
   for (const rel of [...merged.keys()].sort()) {
     const abs = path.join(root, ...rel.split('/'));
     await hashEntry(hash, abs, rel, merged.get(rel) ?? 0);
+    if (specs.some((spec) => spec.rel === rel && spec.skills)) {
+      for (const skill of await collectSkills(abs)) {
+        hash.update(`skill:${path.basename(skill)}\0`);
+      }
+    }
   }
   return hash.digest('hex');
 }

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { collectSkills } from './skills';
 import {
   collectSecrets,
   maskSecret,
@@ -261,26 +262,13 @@ export async function scanAgentSemantic(
     }
   }
 
-  // --- 技能目录（每个子目录一个技能） ---
+  // --- 技能目录 ---
   for (const dirRel of profile.skillDirs ?? []) {
-    const dirFull = abs(root, dirRel);
-    let entries;
-    try {
-      entries = await fs.readdir(dirFull, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
-      if (!entry.isDirectory()) {
-        continue;
-      }
-      const full = path.join(dirFull, entry.name);
-      if (skillSeen.has(full)) {
-        continue;
-      }
+    for (const full of await collectSkills(abs(root, dirRel))) {
+      if (skillSeen.has(full)) continue;
       skillSeen.add(full);
       domain.skills.push({
-        id: `skill-${entry.name}`,
+        id: `skill-${path.basename(full)}`,
         kind: 'skill',
         path: full,
       });

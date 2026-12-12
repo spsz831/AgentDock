@@ -11,7 +11,7 @@
  * - `configs`：需要整文件迁移的普通配置（模型、供应商等）。
  * - `instructions`：单文件形式的全局指令（CLAUDE.md / AGENTS.md / GEMINI.md ...）。
  * - `ruleDirs`：规则目录，目录下的 md / mdc / txt 作为 memory 采集。
- * - `skillDirs`：技能目录，每个子目录视为一个技能。
+ * - `skillDirs`：技能目录，含 SKILL.md 的一级目录或目录链接视为技能。
  * - `agentDirs` / `agentJsonDirs`：子代理目录（md / json）。
  * - `configDirs`：目录下的结构化配置文件（profile / 补丁）。
  *

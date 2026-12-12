@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { collectSkills } from './skills';
 import { parse as parseToml } from 'smol-toml';
 import {
   collectSecrets,
@@ -134,6 +135,14 @@ export async function scanCodex(homeDir: string): Promise<ScanResult> {
       kind: 'memory',
       path: agentsMdPath,
       ref: 'AGENTS.md',
+    });
+  }
+
+  for (const skill of await collectSkills(path.join(codexDir, 'skills'))) {
+    pushEntry(domain, 'skills', {
+      id: `skill-${path.basename(skill)}`,
+      kind: 'skill',
+      path: skill,
     });
   }
 

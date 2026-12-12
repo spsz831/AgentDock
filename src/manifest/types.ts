@@ -222,7 +222,15 @@ export interface ReportInventory {
   secretsCount: number;
 }
 
+export interface ReportSharedSkills {
+  path: string;
+  recognized: number;
+  unrecognized: number;
+  note: string;
+}
+
 export interface ReportData extends DoctorReportData {
+  sharedSkills?: ReportSharedSkills;
   profile: ReportProfile;
   score: number;
   grade: ReportGrade;

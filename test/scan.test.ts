@@ -151,6 +151,39 @@ describe('cli scan command (Claude MVP)', () => {
   });
 });
 
+describe('skill discovery and cached scans', () => {
+  it.each([
+    ['claude', '.claude/skills'],
+    ['codex', '.codex/skills'],
+    ['workbuddy', '.workbuddy/skills'],
+  ])('discovers valid directories and links for %s and invalidates the cache', async (agent, relDir) => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), 'agentdock-skills-'));
+    const skillsDir = path.join(home, relDir);
+    const target = path.join(home, 'linked-target');
+    const shared = path.join(home, '.agents', 'skills', 'shared');
+    await Promise.all([
+      fs.mkdir(path.join(skillsDir, 'ordinary'), { recursive: true }),
+      fs.mkdir(target, { recursive: true }),
+      fs.mkdir(shared, { recursive: true }),
+    ]);
+    await fs.writeFile(path.join(shared, 'SKILL.md'), '# shared');
+    await fs.symlink(target, path.join(skillsDir, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+    const out = path.join(home, 'out');
+    const scan = async (): Promise<string[]> => {
+      const result = await runCli(['scan', '--agent', agent, '--root', home, '--out', out]);
+      expect(result.exitCode).toBe(0);
+      const manifest = YAML.parse(await fs.readFile(path.join(out, 'agentdock.scan.yml'), 'utf8')) as AgentDockManifestV3;
+      return (manifest.agents[agent]?.skills ?? []).map((entry) => entry.path).sort();
+    };
+    expect(await scan()).toEqual([]);
+    await fs.writeFile(path.join(skillsDir, 'ordinary', 'SKILL.md'), '# ordinary');
+    await fs.writeFile(path.join(target, 'SKILL.md'), '# linked');
+    expect(await scan()).toEqual([path.join(skillsDir, 'linked'), path.join(skillsDir, 'ordinary')].sort());
+    await fs.rm(path.join(target, 'SKILL.md'));
+    expect(await scan()).toEqual([path.join(skillsDir, 'ordinary')]);
+  });
+});
+
 describe('incremental scan index', () => {
   const indexPath = (home: string): string => path.join(home, '.agentdock', 'scan-index.json');
 
@@ -220,6 +253,6 @@ describe('incremental scan index', () => {
 
     // 损坏的索引被重建为合法 JSON。
     const rebuilt = JSON.parse(await fs.readFile(indexPath(home), 'utf8')) as { version: number };
-    expect(rebuilt.version).toBe(1);
+    expect(rebuilt.version).toBe(2);
   });
 });

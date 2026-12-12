@@ -91,6 +91,40 @@ describe('report', () => {
     expect(json.inventory.totalEntries).toBe(4);
   });
 
+  it('live all: discovers shared skills separately from tool inventory', async () => {
+    const home = await makeClaudeHome();
+    const shared = path.join(home, '.agents', 'skills');
+    await writeFile(path.join(shared, 'valid', 'SKILL.md'), '# skill');
+    await writeFile(path.join(shared, 'another', 'SKILL.md'), '# another skill');
+    await fs.mkdir(path.join(shared, 'missing'));
+    await fs.mkdir(path.join(shared, 'invalid', 'SKILL.md'), { recursive: true });
+    await writeFile(path.join(shared, 'file.txt'), 'not a skill');
+    const out = path.join(home, 'report-out');
+    const report = await runReport({ agent: 'all', root: home, out, noCache: true });
+
+    expect(report.sharedSkills).toMatchObject({ path: '<root>/.agents/skills', recognized: 2, unrecognized: 3 });
+    expect(JSON.stringify(report.sharedSkills)).not.toContain(home);
+    expect(JSON.stringify(report.sharedSkills)).toContain('其他工具可能遗漏');
+    expect(report.inventory.totalEntries).toBe(4);
+    const json = JSON.parse(await fs.readFile(report.jsonPath!, 'utf8')) as ReportData;
+    expect(json.sharedSkills).toEqual(report.sharedSkills);
+    const html = await fs.readFile(report.htmlPath!, 'utf8');
+    expect(html).toContain('共享 Skills 目录');
+    expect(html).toContain('仅依据文件发现');
+    expect(html).toContain('未验证工具运行时是否加载');
+    expect(html).toContain('不加入工具条目总数');
+    expect(html).toContain('其他工具可能遗漏');
+    expect(html).not.toContain(shared);
+    const single = await runReport({ agent: 'claude', root: home, noCache: true });
+    expect(single.sharedSkills).toEqual(report.sharedSkills);
+  });
+
+  it('live all: missing shared skills directory is an empty discovery', async () => {
+    const home = await makeTmp();
+    const report = await runReport({ agent: 'all', root: home, noCache: true });
+    expect(report.sharedSkills).toMatchObject({ path: '<root>/.agents/skills', recognized: 0, unrecognized: 0 });
+  });
+
   it('live: unpinned npx -y lowers the score and surfaces the supply-chain check', async () => {
     const home = await makeTmp();
     await writeFile(path.join(home, '.claude', 'settings.json'), JSON.stringify({ theme: 'dark' }));

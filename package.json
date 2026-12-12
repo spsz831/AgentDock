@@ -1,6 +1,6 @@
 {
   "name": "agentdock-cli",
-  "version": "1.9.8",
+  "version": "1.9.9",
   "description": "Diagnose, migrate, and back up your AI coding environment — Claude Code, Codex, Gemini CLI, TRAE, Cursor/Grok Build, Cline, Windsurf, Copilot, OpenCode and more — with config snapshots, restore, and secret isolation.",
   "keywords": [
     "claude-code",

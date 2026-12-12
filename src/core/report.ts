@@ -7,6 +7,7 @@ import { NullScanCache, ScanCache, scanAgentById } from './live-scan';
 import { createPersistentScanIndex } from './scan-index';
 import { renderReportHtml } from './report-html';
 import { AGENT_ADAPTERS } from '../agents/registry';
+import { collectSkills } from '../scanners/skills';
 import { ensureDirectory, pathExists, writeJsonFile, writeTextFile } from '../utils/fs';
 import type {
   AgentDockManifestV3,
@@ -19,6 +20,7 @@ import type {
   ReportInventory,
   ReportInventoryAgent,
   ReportProfile,
+  ReportSharedSkills,
 } from '../manifest/types';
 
 export interface ReportOptions {
@@ -92,6 +94,24 @@ async function inventoryLive(agentFilter: string, root: string, scans: ScanCache
   }
 
   return makeInventory(agents, secretsCount);
+}
+
+async function discoverSharedSkills(root: string): Promise<ReportSharedSkills> {
+  const directory = path.join(root, '.agents', 'skills');
+  let entries: string[];
+  try {
+    entries = await fs.readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') entries = [];
+    else return { path: '<root>/.agents/skills', recognized: 0, unrecognized: 0, note: '共享目录无法读取，数量不可确认；未验证工具运行时是否加载。' };
+  }
+  const skills = await collectSkills(directory);
+  return {
+    path: '<root>/.agents/skills',
+    recognized: skills.length,
+    unrecognized: entries.length - skills.length,
+    note: '仅依据文件发现直接子目录中的 SKILL.md，未验证工具运行时是否加载；不归属具体工具，不加入工具条目总数；其他工具可能遗漏。',
+  };
 }
 
 function inventoryFromManifest(manifest: AgentDockManifestV3, agentFilter: string): ReportInventory {
@@ -272,6 +292,7 @@ export async function runReport(options: ReportOptions): Promise<ReportData> {
 
   let base: DoctorReportData;
   let inventory: ReportInventory;
+  let sharedSkills: ReportSharedSkills | undefined;
   let extraChecks: DoctorCheck[] = [];
 
   if (options.fromScan) {
@@ -296,6 +317,7 @@ export async function runReport(options: ReportOptions): Promise<ReportData> {
       : await createPersistentScanIndex(root);
     base = await runDoctor({ agent, root, scans });
     inventory = await inventoryLive(agent, root, scans);
+    sharedSkills = await discoverSharedSkills(root);
     await scans.persist();
     if (profile === 'xinchuang') {
       extraChecks = await xinchuangChecks(root);
@@ -317,6 +339,7 @@ export async function runReport(options: ReportOptions): Promise<ReportData> {
     score,
     grade,
     inventory,
+    ...(sharedSkills ? { sharedSkills } : {}),
   };
 
   if (options.out) {

@@ -390,6 +390,13 @@ export function renderReportHtml(report: ReportData): string {
     ${renderInventory(report)}
   </section>
 
+  ${report.sharedSkills ? `<section class="card">
+    <h2>共享 Skills 目录</h2>
+    <p>共享目录：<code>${escapeHtml(report.sharedSkills.path)}</code></p>
+    <p>发现含 SKILL.md 的直接子目录 <strong>${report.sharedSkills.recognized}</strong> 个；不可识别的直接子项（无 SKILL.md 或断链等）<strong>${report.sharedSkills.unrecognized}</strong> 个。</p>
+    <p class="muted">${escapeHtml(report.sharedSkills.note)}</p>
+  </section>` : ''}
+
   <section class="card">
     <h2>检查明细</h2>
     ${report.checks.map((check) => renderCheck(check)).join('')}
